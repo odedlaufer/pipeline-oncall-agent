@@ -9,6 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       ONCALL_APP_PASSWORD: ${ONCALL_APP_PASSWORD:?set in .env}
       ONCALL_RO_PASSWORD: ${ONCALL_RO_PASSWORD:?set in .env}
+      LITELLM_DB_PASSWORD: ${LITELLM_DB_PASSWORD:?set in .env}
     ports:
       - "127.0.0.1:55432:5432"
     volumes:
@@ -19,6 +20,32 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    restart: unless-stopped
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    profiles: [core]
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?set in .env}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set in .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set in .env}
+      STORE_MODEL_IN_DB: "False"
+    volumes:
+      - ./gateway/litellm.yaml:/app/config.yaml:ro
+    ports:
+      - "127.0.0.1:54000:4000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
     restart: unless-stopped
 
 volumes:
