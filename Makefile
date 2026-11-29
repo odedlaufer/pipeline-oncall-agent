@@ -19,3 +19,17 @@ test:
 	uv run pytest
 
 check: lint typecheck test
+
+.PHONY: up down ps logs
+
+up:
+	docker compose --profile core up -d --wait
+
+down:
+	docker compose --profile core down
+
+ps:
+	docker compose --profile core ps
+
+logs:
+	docker compose --profile core logs -f --tail=100
