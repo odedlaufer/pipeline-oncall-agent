@@ -29,7 +29,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["lab", "intake", "workflows", "agent", "mcp_servers", "knowledge", "slack_app", "evals", "gateway", "tests"]
+files = ["lab", "intake", "workflows", "agent", "mcp_servers", "knowledge", "slack_app", "evals", "gateway", "tests", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -63,6 +63,12 @@ services:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set in .env}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set in .env}
       STORE_MODEL_IN_DB: "False"
+      LITELLM_OTEL_V2: "true"
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?set in .env}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?set in .env}
+      LITELLM_OTEL_LANGFUSE_SPAN_SCOPE: llm_only
+      OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: span_only
     volumes:
       - ./gateway/litellm.yaml:/app/config.yaml:ro
     ports:
@@ -90,6 +96,7 @@ services:
       LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:59090
       LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
       AUTH_DISABLE_SIGNUP: "true"
+      HOSTNAME: "0.0.0.0"
       LANGFUSE_INIT_ORG_ID: oncall
       LANGFUSE_INIT_ORG_NAME: pipeline-oncall-agent
       LANGFUSE_INIT_PROJECT_ID: oncall-agent
@@ -101,6 +108,12 @@ services:
       LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_ADMIN_PASSWORD:?set in .env}
     ports:
       - "127.0.0.1:53000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/public/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
     depends_on:
       postgres: {condition: service_healthy}
       clickhouse: {condition: service_healthy}
@@ -114,6 +127,7 @@ services:
     environment:
       <<: *langfuse-env
     depends_on:
+      langfuse-web: {condition: service_healthy}
       postgres: {condition: service_healthy}
       clickhouse: {condition: service_healthy}
       redis: {condition: service_healthy}
