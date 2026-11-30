@@ -34,3 +34,8 @@ ps:
 
 logs:
 	$(COMPOSE) logs -f --tail=100
+
+.PHONY: check-tracing
+
+check-tracing:
+	set -a; . ./.env; set +a; uv run python scripts/check_tracing.py
