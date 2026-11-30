@@ -188,9 +188,21 @@ services:
       retries: 20
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [observability]
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./infra/loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+    ports:
+      - "127.0.0.1:53100:3100"
+    restart: unless-stopped
+
 volumes:
   pgdata:
   clickhouse_data:
   clickhouse_logs:
   minio_data:
   redis_data:
+  loki_data:
