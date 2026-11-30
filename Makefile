@@ -86,3 +86,11 @@ gate-phase0: check-tracing check-lab-logs
 
 lab-c-reset:
 	uv run python -m lab.lab_c.reset
+
+FAULT ?= upstream_column_rename
+SCENARIO_OUT ?= evals/datasets/lab_c
+
+.PHONY: lab-c-scenario
+
+lab-c-scenario:
+	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT)

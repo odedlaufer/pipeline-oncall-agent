@@ -1,0 +1,155 @@
+"""Scenario runner (FR-LAB2, FR-LAB5).
+
+reset lab -> clean DAG history -> healthy history runs -> inject fault -> run the faulty day ->
+snapshot evidence -> revert fault -> write the incident (alert, ground truth, evidence).
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import duckdb
+
+from lab.faults.base import Fault, LabContext
+from lab.lab_c import data
+from lab.lab_c.reset import reset
+from lab.lab_c.workspace import git
+from lab.scenarios import stack
+
+
+def incident_id(fault_id: str, day: str, variant: str = "") -> str:
+    base = f"lab_c__{fault_id}__{day}"
+    return f"{base}__{variant}" if variant else base
+
+
+def _landing_schema(landing_dir: Path, day: str) -> list[dict[str, str]]:
+    partition = landing_dir / f"delivery_date={day}"
+    if not list(partition.glob("*.parquet")):
+        return []
+    with duckdb.connect() as con:
+        rows = con.execute(
+            f"DESCRIBE SELECT * FROM read_parquet({data._lit(partition / '*.parquet')}, "
+            "hive_partitioning = false)"
+        ).fetchall()
+    return [{"column": str(r[0]), "type": str(r[1])} for r in rows]
+
+
+def _warehouse(warehouse: Path) -> dict[str, Any]:
+    with duckdb.connect(str(warehouse), read_only=True) as con:
+        columns = con.execute("DESCRIBE raw.green_trips").fetchall()
+        counts = con.execute(
+            "SELECT CAST(delivery_date AS VARCHAR), count(*) FROM raw.green_trips "
+            "GROUP BY 1 ORDER BY 1"
+        ).fetchall()
+    return {
+        "raw.green_trips": {
+            "columns": [{"column": str(c[0]), "type": str(c[1])} for c in columns],
+            "rows_by_delivery_date": {str(d): int(n) for d, n in counts},
+        }
+    }
+
+
+def collect_evidence(
+    ctx: LabContext, day: str, run_id: str, logs: list[dict[str, Any]]
+) -> dict[str, Any]:
+    prev = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+    baseline = git(ctx.workspace, "rev-list", "--max-parents=0", "HEAD")
+    return {
+        "airflow_dag_run.json": stack.dag_run(run_id),
+        "airflow_task_instances.json": stack.task_instances(run_id),
+        "airflow_recent_runs.json": stack.recent_runs(),
+        "logs.jsonl": logs,
+        "git_log.txt": git(ctx.workspace, "log", "--date=iso", "--format=%H %ad %an %s"),
+        "git_diff_since_baseline.patch": git(ctx.workspace, "diff", f"{baseline}..HEAD"),
+        "landing_schemas.json": {
+            day: _landing_schema(ctx.landing_dir, day),
+            prev: _landing_schema(ctx.landing_dir, prev),
+        },
+        "warehouse.json": _warehouse(ctx.warehouse),
+    }
+
+
+def build_alert(run: dict[str, Any], tasks: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "source": "airflow",
+        "dag_id": stack.DAG_ID,
+        "run_id": run.get("run_id"),
+        "logical_date": run.get("logical_date"),
+        "state": run.get("state"),
+        "failed_tasks": [t["task_id"] for t in tasks if t.get("state") == "failed"],
+    }
+
+
+def write_incident(out_dir: Path, files: dict[str, Any]) -> list[str]:
+    shutil.rmtree(out_dir, ignore_errors=True)
+    for name, payload in files.items():
+        path = out_dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if name.endswith(".jsonl"):
+            path.write_text("".join(json.dumps(row) + "\n" for row in payload))
+        elif name.endswith(".json"):
+            path.write_text(json.dumps(payload, indent=2, default=str) + "\n")
+        else:
+            text = str(payload)
+            path.write_text(text if not text or text.endswith("\n") else text + "\n")
+    return sorted(files)
+
+
+def run_scenario(
+    fault: Fault, day: str, out_root: Path, difficulty: str = "L1", history_days: int = 2
+) -> dict[str, Any]:
+    day = date.fromisoformat(day).isoformat()
+    iid = incident_id(fault.fault_id, day)
+    started = datetime.now(UTC)
+
+    reset()
+    stack.reset_dag_history()
+    for offset in range(history_days, 0, -1):
+        hday = (date.fromisoformat(day) - timedelta(days=offset)).isoformat()
+        stack.trigger(hday, f"manual__{hday}")
+        state = stack.wait_run(hday)
+        if state != "success":
+            raise RuntimeError(f"history run {hday} ended in state {state}")
+
+    ctx = LabContext()
+    truth = fault.inject(ctx)
+    run_id = f"manual__{day}"
+    try:
+        stack.trigger(day, run_id)
+        run_state = stack.wait_run(day)
+        logs = stack.wait_for_logs(run_id)
+        evidence = collect_evidence(ctx, day, run_id, logs)
+    finally:
+        fault.revert(ctx)
+
+    scenario = {
+        "incident_id": iid,
+        "lab": "lab_c",
+        "fault_id": fault.fault_id,
+        "params": dict(vars(fault)),
+        "day": day,
+        "difficulty": difficulty,
+        "history_days": history_days,
+        "run_state": run_state,
+        "started_at": started.isoformat(),
+        "finished_at": datetime.now(UTC).isoformat(),
+    }
+    files = {
+        "alert.json": build_alert(
+            evidence["airflow_dag_run.json"], evidence["airflow_task_instances.json"]
+        ),
+        "ground_truth.json": truth.to_dict(),
+        "scenario.json": scenario,
+        **{f"evidence/{name}": payload for name, payload in evidence.items()},
+    }
+    written = write_incident(out_root / iid, files)
+    return {
+        "incident_id": iid,
+        "run_state": run_state,
+        "files": len(written),
+        "log_lines": len(logs),
+    }
