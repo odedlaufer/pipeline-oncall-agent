@@ -74,3 +74,10 @@ lab-c-down:
 
 lab-c-trigger:
 	$(LAB_C_COMPOSE) exec -T airflow airflow dags trigger lab_c_daily --run-id manual__$(LAB_C_DAY) --logical-date $(LAB_C_DAY)T00:00:00+00:00
+
+.PHONY: check-lab-logs gate-phase0
+
+check-lab-logs:
+	uv run python scripts/check_lab_logs.py
+
+gate-phase0: check-tracing check-lab-logs

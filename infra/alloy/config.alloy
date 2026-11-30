@@ -1,0 +1,63 @@
+// Ship Lab C Airflow task logs to Loki.
+// Airflow 3 writes one file per task attempt:
+//   dag_id=<dag>/run_id=<run>/task_id=<task>/attempt=<n>.log
+
+local.file_match "airflow" {
+  path_targets = [{"__path__" = "/airflow-logs/dag_id=*/run_id=*/task_id=*/*.log"}]
+  sync_period  = "5s"
+}
+
+discovery.relabel "airflow" {
+  targets = local.file_match.airflow.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/dag_id=([^/]+)/run_id=([^/]+)/task_id=([^/]+)/attempt=([0-9]+)\\.log"
+    target_label  = "dag_id"
+    replacement   = "$1"
+  }
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/dag_id=([^/]+)/run_id=([^/]+)/task_id=([^/]+)/attempt=([0-9]+)\\.log"
+    target_label  = "run_id"
+    replacement   = "$2"
+  }
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/dag_id=([^/]+)/run_id=([^/]+)/task_id=([^/]+)/attempt=([0-9]+)\\.log"
+    target_label  = "task_id"
+    replacement   = "$3"
+  }
+  rule {
+    source_labels = ["__path__"]
+    regex         = ".*/dag_id=([^/]+)/run_id=([^/]+)/task_id=([^/]+)/attempt=([0-9]+)\\.log"
+    target_label  = "attempt"
+    replacement   = "$4"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "airflow"
+  }
+  rule {
+    target_label = "lab"
+    replacement  = "lab-c"
+  }
+}
+
+loki.source.file "airflow" {
+  targets    = discovery.relabel.airflow.output
+  forward_to = [loki.process.airflow.receiver]
+}
+
+loki.process "airflow" {
+  stage.label_drop {
+    values = ["filename"]
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
