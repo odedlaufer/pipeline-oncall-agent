@@ -16,19 +16,19 @@ from lab.lab_c.data import ROOT
 TEMPLATE = Path(__file__).resolve().parent
 WORKSPACE = Path(os.environ.get("LAB_C_WORKSPACE", ROOT / "workspace"))
 TRACKED = ("dbt", "dags")
-BOT_NAME = "Lab C Bot"
-BOT_EMAIL = "lab-c-bot@example.invalid"
+BOT = ("Lab C Bot", "lab-c-bot@example.invalid")
 IGNORE = "target/\nlogs/\ndbt_packages/\n.user.yml\n__pycache__/\n"
 
 
-def git(workspace: Path, *args: str) -> str:
-    """Run git in the workspace as the lab bot, ignoring global hooks and signing."""
+def git(workspace: Path, *args: str, author: tuple[str, str] | None = None) -> str:
+    """Run git in the workspace, ignoring global hooks and signing."""
+    name, email = author or BOT
     env = {
         **os.environ,
-        "GIT_AUTHOR_NAME": BOT_NAME,
-        "GIT_AUTHOR_EMAIL": BOT_EMAIL,
-        "GIT_COMMITTER_NAME": BOT_NAME,
-        "GIT_COMMITTER_EMAIL": BOT_EMAIL,
+        "GIT_AUTHOR_NAME": name,
+        "GIT_AUTHOR_EMAIL": email,
+        "GIT_COMMITTER_NAME": name,
+        "GIT_COMMITTER_EMAIL": email,
     }
     result = subprocess.run(  # noqa: S603 - fixed git binary, internal arguments
         ["git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", *args],  # noqa: S607
@@ -41,9 +41,14 @@ def git(workspace: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
-def commit(workspace: Path, message: str) -> str:
+def commit(workspace: Path, message: str, author: tuple[str, str] | None = None) -> str:
     git(workspace, "add", "-A")
-    git(workspace, "commit", "-q", "-m", message)
+    git(workspace, "commit", "-q", "-m", message, author=author)
+    return git(workspace, "rev-parse", "HEAD")
+
+
+def revert_commit(workspace: Path, sha: str) -> str:
+    git(workspace, "revert", "--no-edit", sha)
     return git(workspace, "rev-parse", "HEAD")
 
 

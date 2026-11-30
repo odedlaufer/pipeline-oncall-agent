@@ -27,14 +27,18 @@ def incident_id(fault_id: str, day: str, variant: str = "") -> str:
 
 
 def _landing_schema(landing_dir: Path, day: str) -> list[dict[str, str]]:
+    """Columns of a day's landing file; an unreadable file is recorded as evidence, not raised."""
     partition = landing_dir / f"delivery_date={day}"
     if not list(partition.glob("*.parquet")):
         return []
-    with duckdb.connect() as con:
-        rows = con.execute(
-            f"DESCRIBE SELECT * FROM read_parquet({data._lit(partition / '*.parquet')}, "
-            "hive_partitioning = false)"
-        ).fetchall()
+    try:
+        with duckdb.connect() as con:
+            rows = con.execute(
+                f"DESCRIBE SELECT * FROM read_parquet({data._lit(partition / '*.parquet')}, "
+                "hive_partitioning = false)"
+            ).fetchall()
+    except duckdb.IOException as exc:
+        return [{"error": str(exc)}]
     return [{"column": str(r[0]), "type": str(r[1])} for r in rows]
 
 

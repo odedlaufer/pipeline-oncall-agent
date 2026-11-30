@@ -47,3 +47,25 @@ def test_write_incident_formats_by_extension(tmp_path: Path) -> None:
     assert json.loads((out / "alert.json").read_text()) == {"a": 1}
     assert len((out / "evidence" / "logs.jsonl").read_text().splitlines()) == 2
     assert (out / "evidence" / "diff.patch").read_text() == ""
+
+
+def test_landing_schema_records_unreadable_file(tmp_path: Path) -> None:
+    import os
+
+    import duckdb
+    import pytest
+
+    from lab.scenarios.runner import _landing_schema
+
+    if os.geteuid() == 0:
+        pytest.skip("root ignores file permissions")
+    part = tmp_path / "delivery_date=2024-01-02"
+    part.mkdir()
+    target = part / "data_0.parquet"
+    duckdb.execute(f"COPY (SELECT 1 AS x) TO '{target}' (FORMAT parquet)")
+    target.chmod(0o000)
+    try:
+        result = _landing_schema(tmp_path, "2024-01-02")
+    finally:
+        target.chmod(0o644)
+    assert "Permission denied" in result[0]["error"]

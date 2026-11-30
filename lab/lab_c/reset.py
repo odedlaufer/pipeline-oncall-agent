@@ -31,6 +31,8 @@ def dbt_build(workspace: Path = WORKSPACE, warehouse: Path = data.WAREHOUSE) -> 
 
 def reset(baseline_days: tuple[str, ...] = BASELINE_DAYS) -> dict[str, object]:
     sha = reset_workspace()
+    for path in data.LANDING_DIR.glob("delivery_date=*/*.parquet"):
+        path.chmod(0o644)
     shutil.rmtree(data.LANDING_DIR, ignore_errors=True)
     partitions = data.split_daily()
     for path in (data.WAREHOUSE, Path(f"{data.WAREHOUSE}.wal")):

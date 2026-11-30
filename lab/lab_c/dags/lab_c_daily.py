@@ -30,7 +30,7 @@ with DAG(
     dbt_build = BashOperator(
         task_id="dbt_build",
         bash_command=(
-            f"cd {DBT_DIR} && {VENV_BIN}/dbt build --profiles-dir . "
+            f"cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . "
             "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs"
         ),
     )
