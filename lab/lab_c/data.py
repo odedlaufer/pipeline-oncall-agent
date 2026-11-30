@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import sys
 import urllib.request
 from datetime import date
@@ -69,6 +70,25 @@ def split_daily(
             """
         )
     return len(list(landing_dir.glob("delivery_date=*")))
+
+
+def restore_landing_day(
+    day: str, month: str = MONTH, source_dir: Path = SOURCE_DIR, landing_dir: Path = LANDING_DIR
+) -> Path:
+    """Rewrite one day's landing partition from the source month (undoes injected faults)."""
+    day = date.fromisoformat(day).isoformat()
+    partition = landing_dir / f"delivery_date={day}"
+    shutil.rmtree(partition, ignore_errors=True)
+    partition.mkdir(parents=True)
+    src = source_dir / f"green_tripdata_{month}.parquet"
+    target = partition / "data_0.parquet"
+    with duckdb.connect() as con:
+        con.execute(
+            f"COPY (SELECT * FROM read_parquet({_lit(src)}) "
+            f"WHERE CAST(lpep_pickup_datetime AS DATE) = DATE '{day}') "
+            f"TO {_lit(target)} (FORMAT parquet)"
+        )
+    return target
 
 
 def load_zones(source_dir: Path = SOURCE_DIR, warehouse: Path = WAREHOUSE) -> int:
