@@ -39,3 +39,8 @@ logs:
 
 check-tracing:
 	set -a; . ./.env; set +a; uv run python scripts/check_tracing.py
+
+.PHONY: check-logs
+
+check-logs:
+	uv run python scripts/check_logs.py
