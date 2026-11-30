@@ -242,6 +242,21 @@ services:
       start_period: 120s
     restart: unless-stopped
 
+  alloy:
+    image: grafana/alloy:v1.22.0
+    profiles: [lab-c]
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - airflow_logs:/airflow-logs:ro
+      - alloy_data:/var/lib/alloy/data
+    ports:
+      - "127.0.0.1:52345:12345"
+    mem_limit: 256m
+    depends_on:
+      loki: {condition: service_started}
+    restart: unless-stopped
+
 volumes:
   pgdata:
   clickhouse_data:
@@ -250,3 +265,4 @@ volumes:
   redis_data:
   loki_data:
   airflow_logs:
+  alloy_data:
