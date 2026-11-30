@@ -81,3 +81,8 @@ check-lab-logs:
 	uv run python scripts/check_lab_logs.py
 
 gate-phase0: check-tracing check-lab-logs
+
+.PHONY: lab-c-reset
+
+lab-c-reset:
+	uv run python -m lab.lab_c.reset

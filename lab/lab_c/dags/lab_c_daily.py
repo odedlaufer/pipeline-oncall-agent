@@ -11,7 +11,7 @@ from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
 
 VENV_BIN = "/opt/airflow/dbt-venv/bin"
-DBT_DIR = "/opt/oncall/lab/lab_c/dbt"
+DBT_DIR = "/opt/oncall/data/lab_c/workspace/dbt"
 
 with DAG(
     dag_id="lab_c_daily",
