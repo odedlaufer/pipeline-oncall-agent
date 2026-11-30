@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: green_trips
+        description: Daily deliveries of NYC TLC green taxi trips.
+        config:
+          loaded_at_field: loaded_at
+          freshness:
+            warn_after: {count: 26, period: hour}
+            error_after: {count: 48, period: hour}
+      - name: taxi_zones
+        description: TLC taxi zone lookup.

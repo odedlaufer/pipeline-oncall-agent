@@ -1,0 +1,7 @@
+lab_c:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('LAB_C_WAREHOUSE') }}"
+      threads: 2

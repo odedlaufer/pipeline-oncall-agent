@@ -1,0 +1,9 @@
+version: 2
+
+models:
+  - name: fct_daily_zone_revenue
+    columns:
+      - name: trip_date
+        data_tests: [not_null]
+      - name: trips
+        data_tests: [not_null]

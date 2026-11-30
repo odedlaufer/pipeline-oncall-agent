@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: stg_green_trips
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]
+      - name: pickup_at
+        data_tests: [not_null]
+      - name: pickup_zone_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_taxi_zones')
+                field: zone_id
+  - name: stg_taxi_zones
+    columns:
+      - name: zone_id
+        data_tests: [unique, not_null]

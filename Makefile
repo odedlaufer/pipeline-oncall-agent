@@ -44,3 +44,20 @@ check-tracing:
 
 check-logs:
 	uv run python scripts/check_logs.py
+
+LAB_C_DAY ?= 2024-01-01
+LAB_C_WAREHOUSE ?= $(CURDIR)/data/lab_c/warehouse.duckdb
+
+.PHONY: lab-c-data lab-c-run lab-c-dbt
+
+lab-c-data:
+	uv run python -m lab.lab_c.data fetch
+	uv run python -m lab.lab_c.data split
+	uv run python -m lab.lab_c.data load-zones
+
+lab-c-run:
+	uv run python -m lab.lab_c.data ingest --day $(LAB_C_DAY)
+	$(MAKE) lab-c-dbt
+
+lab-c-dbt:
+	cd lab/lab_c/dbt && LAB_C_WAREHOUSE=$(LAB_C_WAREHOUSE) uv run dbt build --profiles-dir .

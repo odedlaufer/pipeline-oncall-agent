@@ -28,3 +28,9 @@ data/
 .DS_Store
 .idea/
 .vscode/
+
+# dbt
+lab/lab_c/dbt/target/
+lab/lab_c/dbt/logs/
+lab/lab_c/dbt/dbt_packages/
+lab/lab_c/dbt/.user.yml
