@@ -78,6 +78,8 @@ def restore_landing_day(
     """Rewrite one day's landing partition from the source month (undoes injected faults)."""
     day = date.fromisoformat(day).isoformat()
     partition = landing_dir / f"delivery_date={day}"
+    for path in partition.glob("*.parquet"):
+        path.chmod(0o644)
     shutil.rmtree(partition, ignore_errors=True)
     partition.mkdir(parents=True)
     src = source_dir / f"green_tripdata_{month}.parquet"
@@ -108,8 +110,12 @@ def ingest(day: str, landing_dir: Path = LANDING_DIR, warehouse: Path = WAREHOUS
     """Load one daily landing partition into raw.green_trips; re-running replaces the day."""
     day = date.fromisoformat(day).isoformat()
     partition = landing_dir / f"delivery_date={day}"
-    if not list(partition.glob("*.parquet")):
+    files = sorted(partition.glob("*.parquet"))
+    if not files:
         raise FileNotFoundError(f"no landing file for {day} in {partition}")
+    for path in files:  # surface the real cause: DuckDB reports unreadable files as missing
+        with path.open("rb"):
+            pass
     warehouse.parent.mkdir(parents=True, exist_ok=True)
     src = f"read_parquet({_lit(partition / '*.parquet')}, hive_partitioning = false)"
     with duckdb.connect(str(warehouse)) as con:
