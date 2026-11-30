@@ -1,0 +1,168 @@
+"""Wrappers around the running lab stack: Airflow CLI, Airflow metadata DB and Loki."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import time
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[2]
+COMPOSE = [
+    "docker",
+    "compose",
+    "--profile",
+    "core",
+    "--profile",
+    "observability",
+    "--profile",
+    "lab-c",
+]
+LOKI_URL = os.environ.get("LOKI_URL", "http://localhost:53100")
+DAG_ID = "lab_c_daily"
+_RUN_ID = re.compile(r"^[A-Za-z0-9_.:+-]+$")
+
+
+def _run(args: list[str], check: bool = True) -> str:
+    result = subprocess.run(  # noqa: S603 - docker compose with internal arguments
+        args, cwd=REPO, check=check, capture_output=True, text=True
+    )
+    return result.stdout.strip()
+
+
+def airflow(*args: str, check: bool = True) -> str:
+    return _run([*COMPOSE, "exec", "-T", "airflow", "airflow", *args], check=check)
+
+
+def _sql_json(sql: str) -> Any:
+    cmd = [*COMPOSE, "exec", "-T", "postgres", "psql", "-U", "postgres", "-d", "airflow"]
+    out = _run([*cmd, "-tAc", sql])
+    return json.loads(out) if out else []
+
+
+def _safe_run_id(run_id: str) -> str:
+    if not _RUN_ID.match(run_id):
+        raise ValueError(f"unsafe run_id: {run_id}")
+    return run_id
+
+
+def logical_date(day: str) -> str:
+    return f"{day}T00:00:00+00:00"
+
+
+def wait_for(predicate: Callable[[], bool], timeout_s: float, what: str) -> None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(3)
+    raise TimeoutError(f"timed out waiting for {what}")
+
+
+def reset_dag_history() -> None:
+    """Delete all runs of the lab DAG and re-register it, so each scenario starts clean."""
+    airflow("dags", "delete", DAG_ID, "-y", check=False)
+    airflow("dags", "reserialize", check=False)
+    wait_for(
+        lambda: DAG_ID in airflow("dags", "list", "-o", "plain", check=False),
+        180,
+        "DAG registration",
+    )
+
+
+def trigger(day: str, run_id: str) -> None:
+    rid = _safe_run_id(run_id)
+    airflow("dags", "trigger", DAG_ID, "--run-id", rid, "--logical-date", logical_date(day))
+
+
+def wait_run(day: str, timeout_s: float = 600) -> str:
+    deadline = time.monotonic() + timeout_s
+    state = ""
+    while time.monotonic() < deadline:
+        lines = airflow("dags", "state", DAG_ID, logical_date(day), check=False).splitlines()
+        state = lines[-1].strip() if lines else ""
+        if state in ("success", "failed"):
+            return state
+        time.sleep(5)
+    return state or "timeout"
+
+
+def dag_run(run_id: str) -> Any:
+    rid = _safe_run_id(run_id)
+    rows = _sql_json(
+        "select coalesce(json_agg(r), '[]') from ("
+        "select run_id, run_type, state, logical_date, start_date, end_date "
+        f"from dag_run where dag_id = '{DAG_ID}' and run_id = '{rid}') r"
+    )
+    return rows[0] if rows else {}
+
+
+def task_instances(run_id: str) -> Any:
+    rid = _safe_run_id(run_id)
+    return _sql_json(
+        "select coalesce(json_agg(t order by t.start_date), '[]') from ("
+        "select task_id, state, try_number, start_date, end_date, duration "
+        f"from task_instance where dag_id = '{DAG_ID}' and run_id = '{rid}') t"
+    )
+
+
+def recent_runs(limit: int = 10) -> Any:
+    return _sql_json(
+        "select coalesce(json_agg(r order by r.logical_date desc), '[]') from ("
+        "select run_id, state, logical_date, start_date, end_date "
+        f"from dag_run where dag_id = '{DAG_ID}' order by logical_date desc limit {int(limit)}) r"
+    )
+
+
+def _get_json(url: str) -> Any:
+    if not url.startswith(("http://", "https://")):
+        raise ValueError(f"refusing non-http URL: {url}")
+    req = urllib.request.Request(url)  # noqa: S310 - scheme validated above
+    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - scheme validated above
+        return json.load(resp)
+
+
+def parse_streams(data: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = [
+        {
+            "ts": ts,
+            "task_id": stream["stream"].get("task_id"),
+            "attempt": stream["stream"].get("attempt"),
+            "line": line,
+        }
+        for stream in data["data"]["result"]
+        for ts, line in stream["values"]
+    ]
+    return sorted(rows, key=lambda r: int(r["ts"]))
+
+
+def loki_logs(run_id: str, window_s: int = 3600) -> list[dict[str, Any]]:
+    now = time.time_ns()
+    params = {
+        "query": f'{{job="airflow", dag_id="{DAG_ID}", run_id="{_safe_run_id(run_id)}"}}',
+        "start": str(now - window_s * 10**9),
+        "end": str(now),
+        "limit": "5000",
+        "direction": "forward",
+    }
+    url = f"{LOKI_URL}/loki/api/v1/query_range?{urllib.parse.urlencode(params)}"
+    return parse_streams(_get_json(url))
+
+
+def wait_for_logs(run_id: str, timeout_s: float = 60) -> list[dict[str, Any]]:
+    """Poll Loki until the run's log line count stops growing."""
+    deadline = time.monotonic() + timeout_s
+    last: list[dict[str, Any]] = []
+    while time.monotonic() < deadline:
+        time.sleep(6)
+        current = loki_logs(run_id)
+        if current and len(current) == len(last):
+            return current
+        last = current
+    return last
