@@ -1,0 +1,16 @@
+name: lab_c
+version: "1.0.0"
+config-version: 2
+profile: lab_c
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+models:
+  lab_c:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
