@@ -1,4 +1,7 @@
-.PHONY: install lint fmt typecheck test check
+PROFILES ?= core observability
+COMPOSE = docker compose $(addprefix --profile ,$(PROFILES))
+
+.PHONY: install lint fmt typecheck test check up down ps logs
 
 install:
 	uv sync
@@ -20,16 +23,14 @@ test:
 
 check: lint typecheck test
 
-.PHONY: up down ps logs
-
 up:
-	docker compose --profile core up -d --wait
+	$(COMPOSE) up -d --wait
 
 down:
-	docker compose --profile core down
+	$(COMPOSE) down
 
 ps:
-	docker compose --profile core ps
+	$(COMPOSE) ps
 
 logs:
-	docker compose --profile core logs -f --tail=100
+	$(COMPOSE) logs -f --tail=100
