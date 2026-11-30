@@ -38,6 +38,11 @@ python_version = "3.12"
 strict = true
 files = ["lab", "intake", "workflows", "agent", "mcp_servers", "knowledge", "slack_app", "evals", "gateway", "tests", "scripts"]
 
+[[tool.mypy.overrides]]
+# Airflow runs only inside its container image, not in the uv environment.
+module = ["airflow.*", "pendulum"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

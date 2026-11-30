@@ -61,3 +61,16 @@ lab-c-run:
 
 lab-c-dbt:
 	cd lab/lab_c/dbt && LAB_C_WAREHOUSE=$(LAB_C_WAREHOUSE) uv run dbt build --profiles-dir .
+
+LAB_C_COMPOSE = docker compose --profile core --profile observability --profile lab-c
+
+.PHONY: lab-c-up lab-c-down lab-c-trigger
+
+lab-c-up:
+	$(LAB_C_COMPOSE) up -d --build --wait
+
+lab-c-down:
+	$(LAB_C_COMPOSE) stop airflow
+
+lab-c-trigger:
+	$(LAB_C_COMPOSE) exec -T airflow airflow dags trigger lab_c_daily --run-id manual__$(LAB_C_DAY) --logical-date $(LAB_C_DAY)T00:00:00+00:00
