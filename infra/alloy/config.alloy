@@ -61,3 +61,44 @@ loki.write "default" {
     url = "http://loki:3100/loki/api/v1/push"
   }
 }
+
+// Airflow service logs (scheduler, dag-processor, api-server) from the container's stdout.
+// Docker is reached through the read-only docker-socket-proxy, never the raw socket, and the
+// Docker Engine returns only this project's airflow container (both labels must match).
+discovery.docker "lab" {
+  host = "tcp://docker-socket-proxy:2375"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=oncall", "com.docker.compose.service=airflow"]
+  }
+}
+
+discovery.relabel "airflow_service" {
+  targets = discovery.docker.lab.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "oncall"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "airflow"
+    action        = "keep"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "airflow-service"
+  }
+  rule {
+    target_label = "lab"
+    replacement  = "lab-c"
+  }
+}
+
+loki.source.docker "airflow_service" {
+  host       = "tcp://docker-socket-proxy:2375"
+  targets    = discovery.relabel.airflow_service.output
+  forward_to = [loki.write.default.receiver]
+}

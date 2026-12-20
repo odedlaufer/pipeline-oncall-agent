@@ -255,6 +255,22 @@ services:
     mem_limit: 256m
     depends_on:
       loki: {condition: service_started}
+      docker-socket-proxy: {condition: service_started}
+    restart: unless-stopped
+
+  # Read-only Docker API for Alloy: GET/HEAD on containers and networks only (no POST, exec,
+  # images, volumes), so the log shipper cannot start, stop or change any container on the host.
+  # discovery.docker reads /networks to build its network labels, so NETWORKS is needed too.
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:3.4
+    profiles: [lab-c]
+    environment:
+      CONTAINERS: "1"
+      NETWORKS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m
     restart: unless-stopped
 
 volumes:

@@ -7,7 +7,9 @@ from lab.faults.code_regression import StagingColumnRename
 from lab.faults.dependency import DbtVersionPin
 from lab.faults.dq import DuplicateRows, NullSpike
 from lab.faults.missing import MissingDelivery
+from lab.faults.orchestration import MissingPool
 from lab.faults.permissions import LandingPermissionRevoked
+from lab.faults.resources import MemoryCap
 from lab.faults.schema_change import UpstreamColumnRename
 
 REGISTRY: dict[str, type[Fault]] = {
@@ -20,5 +22,7 @@ REGISTRY: dict[str, type[Fault]] = {
         StagingColumnRename,
         DbtVersionPin,
         LandingPermissionRevoked,
+        MemoryCap,
+        MissingPool,
     )
 }
