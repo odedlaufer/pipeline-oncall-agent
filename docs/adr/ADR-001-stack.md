@@ -5,8 +5,8 @@
 
 ## Context
 
-The agent investigates data pipeline incidents on a single laptop (24 GB RAM, Docker capped at
-~11.7 GB, Apple Silicon) with no paid infrastructure. It must run durably, call tools through a
+The agent investigates data pipeline incidents on a single laptop (Apple Silicon, Docker Desktop
+capped at 6 GB, shared with other projects) with no paid infrastructure. It must run durably, call tools through a
 standard protocol, use local and optionally hosted models behind one API, and trace every model
 and tool call for evaluation. The systems it investigates (Airflow, dbt, Postgres, DuckDB, and
 later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
@@ -44,7 +44,8 @@ later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
   containers and networks (`CONTAINERS=1`, `NETWORKS=1`, `POST=0`), never the raw socket, and asks
   only for this project's airflow container. Alloy's Docker discovery reads `/networks` for its
   labels and fails without it.
-- **Lab C Airflow runs in standalone mode** (single container, LocalExecutor, 2 GB cap) to fit
+- **Lab C Airflow runs in standalone mode** (single container, LocalExecutor, 1.5 GB cap,
+  parallelism 2, one DAG-parsing process) to fit
   the memory budget; dbt is installed in a separate venv in the image to avoid dependency
   conflicts with Airflow.
 - **One Postgres, one role and database per service** (oncall, litellm, langfuse, airflow),
@@ -72,3 +73,21 @@ later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
   evals that do not need the live stack.
 - Langfuse v4 ties us to OTel ingestion and v2 read APIs; any custom ingestion must emit OTel spans.
 - Local models are weaker; results are reported separately for local and hosted models.
+
+## Memory budget (Docker capped at 6 GB)
+
+Every service has a `mem_limit`, set from measured use (`make mem`, idle full stack: 4.4 GB) plus
+headroom (Alloy grew to 252 of 256 MiB while shipping Airflow's service logs, so it has 512 MiB;
+it sets its own GOMEMLIMIT to 90% of the limit; Node sizes its heap from the limit, so the
+Langfuse containers set `--max-old-space-size` explicitly, below their limits). Limits make a runaway
+service fail fast on its own instead of the Docker VM running out
+of memory. ClickHouse uses a low-memory config (smaller mark cache, no system-log tables).
+
+| Set | Services | Sum of limits |
+| --- | --- | --- |
+| `core observability` | postgres, litellm, Langfuse (web, worker, ClickHouse, MinIO, Redis), loki | ~5.3 GB |
+| `lab-c` | airflow, alloy, docker-socket-proxy, postgres, loki | ~2.8 GB |
+| all | both | ~7 GB: over budget, refused by `make up` unless `ALLOW_OVERCOMMIT=1` |
+
+The remaining ~0.5 GB next to `core observability` is for Temporal (Phase 0); an end-to-end run
+that needs the lab and Langfuse together (Phase 4) revisits these limits.
