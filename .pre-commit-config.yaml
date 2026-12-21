@@ -10,11 +10,11 @@ repos:
       - id: check-added-large-files
       - id: detect-private-key
   - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.0
+    rev: v8.30.1
     hooks:
       - id: gitleaks
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix]

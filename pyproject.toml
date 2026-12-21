@@ -5,8 +5,8 @@ description = "AI on-call agent for data pipeline incidents"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "dbt-core>=1.12.7",
-    "dbt-duckdb>=1.11.1",
+    "dbt-core>=1.12.8",
+    "dbt-duckdb>=1.12.0",
     "duckdb>=2.0.1",
 ]
 

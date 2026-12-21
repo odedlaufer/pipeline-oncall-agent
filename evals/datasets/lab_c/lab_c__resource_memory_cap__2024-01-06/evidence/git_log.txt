@@ -1,2 +1,0 @@
-81a86f2851fd4a2556cca18f07c723b1e83d2273 2026-12-21 11:56:57 +0200 Platform Ops ops: cap dbt task memory at 600 MB on the shared worker
-a7c0612177ae7b5327a5e0b681c34c85ac6ba08c 2026-12-21 11:56:31 +0200 Lab C Bot baseline: Lab C pipeline

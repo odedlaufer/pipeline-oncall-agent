@@ -23,7 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--param", action="append", default=[], help="key=value")
     parser.add_argument("--difficulty", default="L1", choices=["L1", "L2", "L3"])
     parser.add_argument("--history", type=int, default=2)
-    parser.add_argument("--out", default="evals/datasets/lab_c")
+    # Runs are local working output (gitignored); the labelled dataset is written on purpose.
+    parser.add_argument("--out", default="data/scenarios/lab_c")
     args = parser.parse_args(argv)
 
     params: dict[str, str] = {}
