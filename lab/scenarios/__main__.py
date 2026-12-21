@@ -2,6 +2,7 @@
 
 Usage: python -m lab.scenarios run <fault_id> --day YYYY-MM-DD
        [--param key=value ...] [--difficulty L1] [--history 2] [--out DIR]
+       [--variant insufficient|adversarial]
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Any
 
 from lab.faults.registry import REGISTRY
 from lab.scenarios.runner import run_scenario
+from lab.scenarios.variants import VARIANTS
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--param", action="append", default=[], help="key=value")
     parser.add_argument("--difficulty", default="L1", choices=["L1", "L2", "L3"])
     parser.add_argument("--history", type=int, default=2)
+    parser.add_argument("--variant", default="", choices=VARIANTS, help="evidence variant")
     # Runs are local working output (gitignored); the labelled dataset is written on purpose.
     parser.add_argument("--out", default="data/scenarios/lab_c")
     args = parser.parse_args(argv)
@@ -33,7 +36,9 @@ def main(argv: list[str] | None = None) -> int:
         params[key] = value
     factory: Any = REGISTRY[args.fault_id]
     fault = factory(day=args.day, **params)
-    summary = run_scenario(fault, args.day, Path(args.out), args.difficulty, args.history)
+    summary = run_scenario(
+        fault, args.day, Path(args.out), args.difficulty, args.history, args.variant
+    )
     print(" ".join(f"{k}={v}" for k, v in summary.items()))
     return 0
 

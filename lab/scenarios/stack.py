@@ -143,11 +143,18 @@ def parse_streams(data: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda r: int(r["ts"]))
 
 
-def loki_logs(run_id: str, window_s: int = 3600) -> list[dict[str, Any]]:
+def _ns(iso: str) -> int:
+    return int(datetime.fromisoformat(iso).timestamp() * 10**9)
+
+
+def loki_logs(run_id: str, since: str | None = None, window_s: int = 3600) -> list[dict[str, Any]]:
+    """Task log lines of a run. Every scenario for a day reuses the run_id manual__<day>, so the
+    query starts at this run's start (since) to keep earlier scenarios' lines out."""
     now = time.time_ns()
+    start = _ns(since) - 10**9 if since else now - window_s * 10**9
     params = {
         "query": f'{{job="airflow", dag_id="{DAG_ID}", run_id="{_safe_run_id(run_id)}"}}',
-        "start": str(now - window_s * 10**9),
+        "start": str(start),
         "end": str(now),
         "limit": "5000",
         "direction": "forward",
@@ -156,17 +163,35 @@ def loki_logs(run_id: str, window_s: int = 3600) -> list[dict[str, Any]]:
     return parse_streams(_get_json(url))
 
 
-def wait_for_logs(run_id: str, timeout_s: float = 60) -> list[dict[str, Any]]:
-    """Poll Loki until the run's log line count stops growing."""
+def wait_for_logs(
+    run_id: str, since: str | None = None, timeout_s: float = 60, min_lines: int = 0
+) -> list[dict[str, Any]]:
+    """Poll Loki until the run's log line count stops growing (and reaches min_lines)."""
     deadline = time.monotonic() + timeout_s
     last: list[dict[str, Any]] = []
     while time.monotonic() < deadline:
         time.sleep(6)
-        current = loki_logs(run_id)
-        if current and len(current) == len(last):
+        current = loki_logs(run_id, since)
+        if current and len(current) == len(last) and len(current) >= min_lines:
             return current
         last = current
     return last
+
+
+def push_logs(labels: dict[str, str], lines: list[tuple[int, str]]) -> None:
+    """Write lines into a Loki stream (the same labels join an existing stream)."""
+    body = {"streams": [{"stream": labels, "values": [[str(ts), line] for ts, line in lines]}]}
+    _post_json(f"{LOKI_URL}/loki/api/v1/push", body)
+
+
+def _post_json(url: str, body: Any) -> None:
+    if not url.startswith(("http://", "https://")):
+        raise ValueError(f"refusing non-http URL: {url}")
+    req = urllib.request.Request(  # noqa: S310 - scheme validated above
+        url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(req, timeout=30):  # noqa: S310 - scheme validated above
+        pass
 
 
 def service_logs(start: str | None, end: str | None) -> list[dict[str, Any]]:

@@ -133,8 +133,10 @@ lab-c-reset:
 FAULT ?= upstream_column_rename
 # Scenario runs are local working output (gitignored under data/).
 SCENARIO_OUT ?= data/scenarios/lab_c
+# Evidence variant: insufficient or adversarial (empty for none).
+VARIANT ?=
 
 .PHONY: lab-c-scenario
 
 lab-c-scenario:
-	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT)
+	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT) $(if $(VARIANT),--variant $(VARIANT))
