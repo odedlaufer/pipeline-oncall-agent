@@ -45,3 +45,13 @@ def test_pre_commit_ruff_matches_lock() -> None:
     config = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text())
     rev = next(r["rev"] for r in config["repos"] if r["repo"].endswith("ruff-pre-commit"))
     assert rev == f"v{version('ruff')}"
+
+
+def test_temporal_images_share_one_version() -> None:
+    tags = {SERVICES[n]["image"].rsplit(":", 1)[1] for n in ("temporal", "temporal-schema")}
+    assert tags == {SERVICES["temporal-namespace"]["image"].rsplit(":", 1)[1]}
+    assert len(tags) == 1
+
+
+def test_temporal_db_job_uses_the_postgres_image() -> None:
+    assert SERVICES["temporal-db-init"]["image"] == SERVICES["postgres"]["image"]

@@ -31,7 +31,7 @@ def test_every_service_has_a_memory_limit() -> None:
     assert [n for n, s in COMPOSE["services"].items() if "mem_limit" not in s] == []
 
 
-@pytest.mark.parametrize("profiles", ["core observability", "lab-c", "storage", "ci"])
+@pytest.mark.parametrize("profiles", ["core observability", "lab-c", "temporal", "storage", "ci"])
 def test_working_sets_fit_6gb(profiles: str) -> None:
     assert sum(mem_budget.budget(COMPOSE, profiles.split()).values()) <= DOCKER_6GB
 

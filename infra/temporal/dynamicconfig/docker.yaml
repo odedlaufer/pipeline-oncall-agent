@@ -1,0 +1,4 @@
+# Temporal dynamic config for the local single-node server.
+limit.maxIDLength:
+  - value: 255
+    constraints: {}

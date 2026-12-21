@@ -39,6 +39,12 @@ later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
   (LiteLLM `langfuse_otel` callback); reads use the Observations API v2, because the v1
   traces/observations read APIs return 404 in this mode.
 - **Alloy instead of Promtail** for log shipping; Promtail is deprecated in favour of Alloy.
+- **Temporal on the shared Postgres** with the supported `temporalio/server` and
+  `temporalio/admin-tools` images (`auto-setup` is deprecated and the old docker-compose repository
+  is archived). One-off jobs create the `temporal` role and databases (in the postgres image, since
+  admin-tools has no psql), apply the schemas and create the `oncall` namespace; all are safe to
+  re-run. Profile `temporal` (~1.5 GB of limits); next to `core observability` it is over the 6 GB
+  budget, which Phase 4 revisits.
 - **SeaweedFS instead of MinIO** for Langfuse's S3 storage: MinIO stopped publishing community
   images in October 2025 and archived its repository in April 2026. `weed mini` runs the whole
   store in one container; the access key from the environment is an admin identity and the
