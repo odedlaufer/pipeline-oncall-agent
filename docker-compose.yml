@@ -45,7 +45,7 @@ x-langfuse-env: &langfuse-env
 services:
   # ---------- core ----------
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine
     profiles: [core, storage, llm, tracing, observability, lab-c, ci]
     mem_limit: 512m
     environment:
@@ -69,7 +69,7 @@ services:
     restart: unless-stopped
 
   litellm:
-    image: ghcr.io/berriai/litellm:main-stable
+    image: ghcr.io/berriai/litellm:v1.114.2
     profiles: [core, llm]
     mem_limit: 1280m
     command: ["--config", "/app/config.yaml", "--port", "4000"]
@@ -103,7 +103,7 @@ services:
 
   # ---------- observability (Langfuse v4) ----------
   langfuse-web:
-    image: docker.langfuse.com/langfuse/langfuse:4
+    image: docker.langfuse.com/langfuse/langfuse:4.101.0
     profiles: [observability, tracing]
     mem_limit: 1024m
     environment:
@@ -141,7 +141,7 @@ services:
     restart: unless-stopped
 
   langfuse-worker:
-    image: docker.langfuse.com/langfuse/langfuse-worker:4
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.101.0
     profiles: [observability, tracing]
     mem_limit: 768m
     environment:
@@ -198,7 +198,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7
+    image: redis:7.4.12
     profiles: [observability, tracing]
     mem_limit: 128m
     command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_AUTH:?set in .env}", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
@@ -230,11 +230,11 @@ services:
     build:
       context: ./infra/airflow
       args:
-        AIRFLOW_VERSION: "3.4.0"
-        DBT_CORE_VERSION: "1.12.7"
-        DBT_DUCKDB_VERSION: "1.11.1"
+        AIRFLOW_VERSION: "3.4.1"
+        DBT_CORE_VERSION: "1.12.8"
+        DBT_DUCKDB_VERSION: "1.12.0"
         DUCKDB_VERSION: "2.0.1"
-    image: oncall-airflow:3.4.0
+    image: oncall-airflow:3.4.1
     profiles: [lab-c]
     mem_limit: 1536m
     command: standalone
@@ -272,7 +272,7 @@ services:
     restart: unless-stopped
 
   alloy:
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.23.0
     profiles: [lab-c]
     mem_limit: 512m
     command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]

@@ -123,7 +123,8 @@ lab-c-reset:
 	uv run python -m lab.lab_c.reset
 
 FAULT ?= upstream_column_rename
-SCENARIO_OUT ?= evals/datasets/lab_c
+# Scenario runs are local working output (gitignored under data/).
+SCENARIO_OUT ?= data/scenarios/lab_c
 
 .PHONY: lab-c-scenario
 
