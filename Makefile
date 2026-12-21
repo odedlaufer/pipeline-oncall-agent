@@ -1,7 +1,18 @@
-PROFILES ?= core observability
-COMPOSE = docker compose $(addprefix --profile ,$(PROFILES))
+# bash (3.2 on macOS) with pipefail, so a failing command piped into tail/head still fails.
+SHELL := /bin/bash
+.SHELLFLAGS := -eo pipefail -c
 
-.PHONY: install lint fmt typecheck test check up down ps logs
+PROJECT := oncall
+# Profiles that up/solo start; see the profile list at the top of docker-compose.yml.
+PROFILES ?= core observability lab-c
+COMPOSE = docker compose $(addprefix --profile ,$(PROFILES))
+# Every profile, so down/ps/logs/clean reach all of this project's containers and nothing else.
+COMPOSE_ALL = docker compose --profile '*'
+WAIT_TIMEOUT ?= 600
+LOG_LINES ?= 200
+SERVICE ?=
+
+.PHONY: install lint fmt typecheck test check solo up down ps logs mem clean-docker
 
 install:
 	uv sync
@@ -23,17 +34,34 @@ test:
 
 check: lint typecheck test
 
-up:
-	$(COMPOSE) up -d --wait
+# Stop every running container outside this project (kept, not removed), then build and start
+# PROFILES and wait until healthy.
+solo:
+	@sh scripts/docker_scope.sh stop-others $(PROJECT)
+	$(COMPOSE) up -d --build --wait --wait-timeout $(WAIT_TIMEOUT) 2>&1 | tail -n 30
+	@$(MAKE) --no-print-directory ps
 
+up:
+	$(COMPOSE) up -d --build --wait --wait-timeout $(WAIT_TIMEOUT) 2>&1 | tail -n 30
+	@$(MAKE) --no-print-directory ps
+
+# Stops containers only; volumes and data are kept.
 down:
-	$(COMPOSE) down
+	$(COMPOSE_ALL) stop 2>&1 | tail -n 30
 
 ps:
-	$(COMPOSE) ps
+	@$(COMPOSE_ALL) ps -a --format 'table {{.Service}}\t{{.State}}\t{{.Status}}' | head -n 30
 
+# Last LOG_LINES lines (default 200) of this project's logs, or of one SERVICE=<name>; no follow.
 logs:
-	$(COMPOSE) logs -f --tail=100
+	@$(COMPOSE_ALL) logs --no-color --tail=$(LOG_LINES) $(SERVICE) 2>&1 | tail -n $(LOG_LINES)
+
+mem:
+	@sh scripts/docker_scope.sh mem $(PROJECT)
+
+# This project's stopped containers and dangling images only; never volumes, data/ or build cache.
+clean-docker:
+	@sh scripts/docker_scope.sh clean $(PROJECT)
 
 .PHONY: check-tracing
 
@@ -62,15 +90,15 @@ lab-c-run:
 lab-c-dbt:
 	cd lab/lab_c/dbt && LAB_C_WAREHOUSE=$(LAB_C_WAREHOUSE) uv run dbt build --profiles-dir .
 
-LAB_C_COMPOSE = docker compose --profile core --profile observability --profile lab-c
+LAB_C_COMPOSE = docker compose --profile lab-c
 
 .PHONY: lab-c-up lab-c-down lab-c-trigger
 
 lab-c-up:
-	$(LAB_C_COMPOSE) up -d --build --wait
+	$(MAKE) --no-print-directory up PROFILES=lab-c
 
 lab-c-down:
-	$(LAB_C_COMPOSE) stop airflow
+	$(LAB_C_COMPOSE) stop airflow alloy docker-socket-proxy 2>&1 | tail -n 10
 
 lab-c-trigger:
 	$(LAB_C_COMPOSE) exec -T airflow airflow dags trigger lab_c_daily --run-id manual__$(LAB_C_DAY) --logical-date $(LAB_C_DAY)T00:00:00+00:00

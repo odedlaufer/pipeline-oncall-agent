@@ -3,3 +3,30 @@
 AI first responder for data pipeline incidents: investigates failures with read-only tools,
 produces a cited root-cause report, and proposes fixes behind human approval.
 Measured on a labelled incident dataset against rule-based and single-prompt baselines.
+
+## Running locally
+
+Docker Desktop is capped at 6 GB, so the Makefile only ever touches this project's containers
+(compose project `oncall`).
+
+| Command | What it does |
+| --- | --- |
+| `make solo` | Stops every running container outside this project (kept, not removed), then builds and starts `PROFILES` and waits until healthy |
+| `make up` / `make down` | Start `PROFILES` / stop all of this project's containers; volumes and `data/` are kept |
+| `make ps` / `make logs` | Status / last `LOG_LINES` (default 200) log lines; one service with `SERVICE=<name>` |
+| `make mem` | Memory of each running container and the total against Docker's memory |
+| `make clean-docker` | Removes this project's stopped containers and dangling images, with `docker system df` before and after; never volumes, `data/` or the build cache |
+
+`PROFILES` defaults to `core observability lab-c`. Start parts with, for example,
+`make up PROFILES=storage` or `make up PROFILES=lab-c`.
+
+| Profile | Services |
+| --- | --- |
+| `storage` | postgres |
+| `llm` | litellm (+ postgres) |
+| `tracing` | Langfuse web and worker, ClickHouse, MinIO, Redis (+ postgres) |
+| `logs` | loki |
+| `lab-c` | airflow, alloy, docker-socket-proxy (+ postgres, loki); no Langfuse |
+| `core` | postgres, litellm |
+| `observability` | tracing + logs |
+| `ci` | postgres only; never anything that runs scheduled jobs |
