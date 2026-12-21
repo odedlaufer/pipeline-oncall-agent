@@ -10,6 +10,7 @@ from lab.faults.dq import DuplicateRows, NullSpike
 from lab.faults.missing import MissingDelivery
 from lab.faults.orchestration import MissingPool
 from lab.faults.permissions import LandingPermissionRevoked
+from lab.faults.rate_limit import ZoneApiQuotaCut
 from lab.faults.resources import MemoryCap
 from lab.faults.schema_change import UpstreamColumnRename
 
@@ -26,5 +27,6 @@ REGISTRY: dict[str, type[Fault]] = {
         MemoryCap,
         MissingPool,
         PaymentTypeCodeBreak,
+        ZoneApiQuotaCut,
     )
 }

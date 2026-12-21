@@ -267,6 +267,7 @@ services:
       PYTHONPATH: /opt/oncall
       LAB_C_DATA_DIR: /opt/oncall/data/lab_c
       LAB_C_WAREHOUSE: /opt/oncall/data/lab_c/warehouse.duckdb
+      LAB_C_API_URL: http://lab-api:8000
     volumes:
       - ./lab:/opt/oncall/lab:ro
       - ./data/lab_c:/opt/oncall/data/lab_c
@@ -275,6 +276,7 @@ services:
       - "127.0.0.1:58080:8080"
     depends_on:
       postgres: {condition: service_healthy}
+      lab-api: {condition: service_healthy}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/v2/monitor/health >/dev/null"]
       interval: 15s
@@ -283,6 +285,30 @@ services:
       start_period: 120s
     restart: unless-stopped
 
+  # Mock zone-reference API: the external source the DAG's fetch task calls. The rate-limit fault
+  # writes its quota to data/lab_c/api/config.json; standard-library Python, no dependencies.
+  lab-api:
+    image: python:3.12.16-alpine
+    profiles: [lab-c]
+    mem_limit: 64m
+    command: ["python", "-m", "lab.lab_c.mock_api"]
+    working_dir: /opt/oncall
+    user: "65534:65534"
+    environment:
+      PYTHONPATH: /opt/oncall
+      PYTHONDONTWRITEBYTECODE: "1"
+      LAB_C_DATA_DIR: /opt/oncall/data/lab_c
+    volumes:
+      - ./lab:/opt/oncall/lab:ro
+      - ./data/lab_c:/opt/oncall/data/lab_c:ro
+    ports:
+      - "127.0.0.1:58000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
   alloy:
     image: grafana/alloy:v1.23.0
     profiles: [lab-c]

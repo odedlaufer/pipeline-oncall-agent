@@ -33,7 +33,14 @@ def test_expected_profiles() -> None:
     assert in_profile("storage") == {"postgres"}
     assert in_profile("ci") == {"postgres"}
     assert in_profile("logs") == {"loki"}
-    assert in_profile("lab-c") == {"postgres", "loki", "airflow", "alloy", "docker-socket-proxy"}
+    assert in_profile("lab-c") == {
+        "postgres",
+        "loki",
+        "airflow",
+        "alloy",
+        "docker-socket-proxy",
+        "lab-api",
+    }
     assert in_profile("core") == {"postgres", "litellm"}
     assert in_profile("temporal") == {
         "postgres",

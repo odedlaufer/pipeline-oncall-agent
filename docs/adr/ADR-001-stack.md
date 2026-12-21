@@ -45,6 +45,10 @@ later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
   admin-tools has no psql), apply the schemas and create the `oncall` namespace; all are safe to
   re-run. Profile `temporal` (~1.5 GB of limits); next to `core observability` it is over the 6 GB
   budget, which Phase 4 revisits.
+- **Lab C calls a mock zone-reference API** (`lab-api`, standard-library Python on
+  `python:3.12.16-alpine`) so external-API failures like rate limits can be injected; its quota
+  is read from `data/lab_c/api/config.json`. The DAG runs fetch, ingest and dbt in order because
+  each writes the same DuckDB file, which allows one writing process.
 - **SeaweedFS instead of MinIO** for Langfuse's S3 storage: MinIO stopped publishing community
   images in October 2025 and archived its repository in April 2026. `weed mini` runs the whole
   store in one container; the access key from the environment is an admin identity and the
@@ -96,7 +100,7 @@ of memory. ClickHouse uses a low-memory config (smaller mark cache, no system-lo
 | Set | Services | Sum of limits |
 | --- | --- | --- |
 | `core observability` | postgres, litellm, Langfuse (web, worker, ClickHouse, SeaweedFS, Redis), loki | ~5.3 GB |
-| `lab-c` | airflow, alloy, docker-socket-proxy, postgres, loki | ~2.8 GB |
+| `lab-c` | airflow, alloy, docker-socket-proxy, lab-api, postgres, loki | ~2.9 GB |
 | all | both | ~7 GB: over budget, refused by `make up` unless `ALLOW_OVERCOMMIT=1` |
 
 The remaining ~0.5 GB next to `core observability` is for Temporal (Phase 0); an end-to-end run
