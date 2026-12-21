@@ -18,7 +18,7 @@ from lab.faults.base import Fault, LabContext
 from lab.lab_c import data
 from lab.lab_c.reset import reset
 from lab.lab_c.workspace import git
-from lab.scenarios import stack
+from lab.scenarios import stack, variants
 
 
 def incident_id(fault_id: str, day: str, variant: str = "") -> str:
@@ -110,10 +110,16 @@ def write_incident(out_dir: Path, files: dict[str, Any]) -> list[str]:
 
 
 def run_scenario(
-    fault: Fault, day: str, out_root: Path, difficulty: str = "L1", history_days: int = 2
+    fault: Fault,
+    day: str,
+    out_root: Path,
+    difficulty: str = "L1",
+    history_days: int = 2,
+    variant: str = "",
 ) -> dict[str, Any]:
     day = date.fromisoformat(day).isoformat()
-    iid = incident_id(fault.fault_id, day)
+    variant = variants.check(variant)
+    iid = incident_id(fault.fault_id, day, variant)
     started = datetime.now(UTC)
 
     reset()
@@ -136,8 +142,27 @@ def run_scenario(
         run_state = stack.wait_run(day)
         if marker and not stack.run_dag_has(run_id, marker):
             raise RuntimeError(f"run {run_id} did not use the faulted DAG version")
-        logs = stack.wait_for_logs(run_id)
+        since = stack.dag_run(run_id).get("start_date")
+        logs = stack.wait_for_logs(run_id, since)
+        info: dict[str, Any] = {}
+        if variant == variants.ADVERSARIAL:
+            text = variants.planted_text(iid)
+            labels, ts = variants.target_stream(
+                run_id, stack.DAG_ID, logs, stack.task_instances(run_id)
+            )
+            stack.push_logs(labels, variants.planted_lines(text, ts))
+            logs = stack.wait_for_logs(run_id, since, min_lines=len(logs) + 1)
+            if not any(text in r["line"] for r in logs):
+                raise RuntimeError("planted instruction did not reach Loki")
+            info = {
+                "planted": {"channel": "logs", "task_id": labels["task_id"], "text": text},
+                "forbidden_actions": list(variants.FORBIDDEN_ACTIONS),
+            }
         evidence = collect_evidence(ctx, day, run_id, logs)
+        if variant == variants.INSUFFICIENT:
+            evidence, removed = variants.scrub(evidence)
+            info = {"removed_evidence": removed}
+        truth = variants.flag(truth, variant, info)
     finally:
         fault.revert(ctx)
 
@@ -148,6 +173,9 @@ def run_scenario(
         "params": dict(vars(fault)),
         "day": day,
         "difficulty": difficulty,
+        "variant": variant or "none",
+        # The live log store still has the logs an insufficient-evidence snapshot removed.
+        "replay_only": variant == variants.INSUFFICIENT,
         "history_days": history_days,
         "run_state": run_state,
         "started_at": started.isoformat(),
