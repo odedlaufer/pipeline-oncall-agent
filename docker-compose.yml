@@ -8,6 +8,7 @@ name: oncall
 #   lab-c          airflow, alloy, docker-socket-proxy + postgres, loki (no Langfuse)
 #   core           postgres + litellm             (as before)
 #   observability  tracing + logs                 (as before)
+#   temporal       temporal server + UI, schema jobs (+ postgres)
 #   ci             postgres only; never anything that runs scheduled jobs
 # The Makefile's up/solo start PROFILES (default: core observability lab-c); down/ps/logs and
 # clean-docker act on every profile of this project.
@@ -46,7 +47,7 @@ services:
   # ---------- core ----------
   postgres:
     image: postgres:17.12-alpine
-    profiles: [core, storage, llm, tracing, observability, lab-c, ci]
+    profiles: [core, storage, llm, tracing, observability, lab-c, temporal, ci]
     mem_limit: 512m
     environment:
       POSTGRES_USER: postgres
@@ -311,6 +312,93 @@ services:
       POST: "0"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+  # ---------- temporal (durable investigations; Phase 4 runs workflows on it) ----------
+  # Supported images: temporalio/server + admin-tools (auto-setup is deprecated). Three one-off
+  # jobs make it self-contained and safe to re-run: role and databases, schemas, namespace.
+  temporal-db-init:
+    image: postgres:17.12-alpine
+    profiles: [temporal]
+    mem_limit: 64m
+    entrypoint: ["/bin/sh", "/scripts/create-db.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:?set in .env}
+    volumes:
+      - ./infra/temporal/create-db.sh:/scripts/create-db.sh:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+
+  temporal-schema:
+    image: temporalio/admin-tools:1.33.0
+    profiles: [temporal]
+    mem_limit: 128m
+    entrypoint: ["/bin/sh", "/scripts/setup-schema.sh"]
+    environment:
+      SQL_PASSWORD: ${TEMPORAL_DB_PASSWORD:?set in .env}
+    volumes:
+      - ./infra/temporal/setup-schema.sh:/scripts/setup-schema.sh:ro
+    depends_on:
+      temporal-db-init: {condition: service_completed_successfully}
+    restart: "no"
+
+  temporal:
+    image: temporalio/server:1.33.0
+    profiles: [temporal]
+    mem_limit: 512m
+    environment:
+      DB: postgres12
+      POSTGRES_SEEDS: postgres
+      DB_PORT: "5432"
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?set in .env}
+      BIND_ON_IP: 0.0.0.0
+      # Few connections: one local worker, and every connection costs Postgres memory.
+      SQL_MAX_CONNS: "8"
+      SQL_MAX_IDLE_CONNS: "4"
+      SQL_VIS_MAX_CONNS: "4"
+      SQL_VIS_MAX_IDLE_CONNS: "2"
+      GOMEMLIMIT: 460MiB
+    volumes:
+      - ./infra/temporal/dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+    ports:
+      - "127.0.0.1:57233:7233"
+    depends_on:
+      temporal-schema: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "7233"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
+    restart: unless-stopped
+
+  temporal-namespace:
+    image: temporalio/admin-tools:1.33.0
+    profiles: [temporal]
+    mem_limit: 128m
+    entrypoint: ["/bin/sh", "/scripts/create-namespace.sh"]
+    volumes:
+      - ./infra/temporal/create-namespace.sh:/scripts/create-namespace.sh:ro
+    depends_on:
+      temporal: {condition: service_healthy}
+    restart: "no"
+
+  temporal-ui:
+    image: temporalio/ui:2.61.0
+    profiles: [temporal]
+    mem_limit: 128m
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:58233
+    ports:
+      - "127.0.0.1:58233:8080"
+    depends_on:
+      temporal: {condition: service_healthy}
     restart: unless-stopped
 
 volumes:

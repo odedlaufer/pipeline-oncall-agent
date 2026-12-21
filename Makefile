@@ -110,6 +110,14 @@ lab-c-down:
 lab-c-trigger:
 	$(LAB_C_COMPOSE) exec -T airflow airflow dags trigger lab_c_daily --run-id manual__$(LAB_C_DAY) --logical-date $(LAB_C_DAY)T00:00:00+00:00
 
+.PHONY: check-temporal
+
+# Temporal answers, the oncall namespace exists and the UI serves (start with PROFILES=temporal).
+check-temporal:
+	$(COMPOSE_ALL) run --rm --no-deps --entrypoint temporal temporal-namespace operator cluster health --address temporal:7233 2>&1 | tail -n 3
+	$(COMPOSE_ALL) run --rm --no-deps --entrypoint temporal temporal-namespace operator namespace describe -n oncall --address temporal:7233 2>&1 | grep -E 'Name|State' | head -n 4
+	curl -fsS -o /dev/null -w 'temporal ui http %{http_code}\n' http://localhost:58233/
+
 .PHONY: check-lab-logs gate-phase0
 
 check-lab-logs:

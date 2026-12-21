@@ -34,4 +34,5 @@ would start and refuse if the total is more than Docker's memory; `core observab
 | `lab-c` | airflow, alloy, docker-socket-proxy (+ postgres, loki); no Langfuse |
 | `core` | postgres, litellm |
 | `observability` | tracing + logs |
+| `temporal` | Temporal server and UI, with one-off jobs for its role, schemas and namespace (+ postgres) |
 | `ci` | postgres only; never anything that runs scheduled jobs |
