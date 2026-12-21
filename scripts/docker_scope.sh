@@ -82,6 +82,11 @@ mem() {
         END {
             printf "%-40s %8.0f MiB of %.0f MiB Docker memory\n", "total", sum, total / 1048576
         }'
+    # Memory kills fail fast and show here instead of hiding behind a restart.
+    # shellcheck disable=SC2086 # one id per word is intended
+    docker inspect --format '{{.Name}}|{{.State.OOMKilled}}|{{.RestartCount}}' $ids |
+        awk -F'|' '$2 == "true" || $3 > 0 { sub(/^\//, "", $1); printf "WARNING %s: oom_killed=%s restarts=%s\n", $1, $2, $3; n++ }
+                   END { if (n == 0) print "no OOM kills or restarts" }'
 }
 
 case $cmd in

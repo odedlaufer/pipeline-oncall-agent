@@ -3,14 +3,19 @@ SHELL := /bin/bash
 .SHELLFLAGS := -eo pipefail -c
 
 PROJECT := oncall
-# Profiles that up/solo start; see the profile list at the top of docker-compose.yml.
-PROFILES ?= core observability lab-c
+# Profiles that up/solo start; see the profile list at the top of docker-compose.yml. The default
+# fits Docker's 6 GB; everything at once does not (make up refuses, see mem_budget.py).
+PROFILES ?= core observability
 COMPOSE = docker compose $(addprefix --profile ,$(PROFILES))
 # Every profile, so down/ps/logs/clean reach all of this project's containers and nothing else.
 COMPOSE_ALL = docker compose --profile '*'
 WAIT_TIMEOUT ?= 600
 LOG_LINES ?= 200
 SERVICE ?=
+# Limits of the services PROFILES would start plus this project's services already running.
+MEM_BUDGET = uv run -q python scripts/mem_budget.py --profiles "$(PROFILES)" \
+	--docker-mem-bytes "$$(docker info --format '{{.MemTotal}}')" \
+	--running "$$($(COMPOSE_ALL) ps --services --status running | tr '\n' ' ')"
 
 .PHONY: install lint fmt typecheck test check solo up down ps logs mem clean-docker
 
@@ -37,11 +42,13 @@ check: lint typecheck test
 # Stop every running container outside this project (kept, not removed), then build and start
 # PROFILES and wait until healthy.
 solo:
+	@$(MEM_BUDGET)
 	@sh scripts/docker_scope.sh stop-others $(PROJECT)
 	$(COMPOSE) up -d --build --wait --wait-timeout $(WAIT_TIMEOUT) 2>&1 | tail -n 30
 	@$(MAKE) --no-print-directory ps
 
 up:
+	@$(MEM_BUDGET)
 	$(COMPOSE) up -d --build --wait --wait-timeout $(WAIT_TIMEOUT) 2>&1 | tail -n 30
 	@$(MAKE) --no-print-directory ps
 

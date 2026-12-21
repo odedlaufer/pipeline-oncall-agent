@@ -47,6 +47,7 @@ services:
   postgres:
     image: postgres:17-alpine
     profiles: [core, storage, llm, tracing, observability, lab-c, ci]
+    mem_limit: 512m
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
@@ -70,6 +71,7 @@ services:
   litellm:
     image: ghcr.io/berriai/litellm:main-stable
     profiles: [core, llm]
+    mem_limit: 1280m
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
       DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?set in .env}@postgres:5432/litellm
@@ -103,8 +105,12 @@ services:
   langfuse-web:
     image: docker.langfuse.com/langfuse/langfuse:4
     profiles: [observability, tracing]
+    mem_limit: 1024m
     environment:
       <<: *langfuse-env
+      # Node sizes its heap from the container limit (~420 MB here), too small for startup; set it
+      # explicitly and leave ~300 MB of the limit for memory outside the JS heap.
+      NODE_OPTIONS: --max-old-space-size=704
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?set in .env}
       LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:59090
       LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
@@ -137,8 +143,10 @@ services:
   langfuse-worker:
     image: docker.langfuse.com/langfuse/langfuse-worker:4
     profiles: [observability, tracing]
+    mem_limit: 768m
     environment:
       <<: *langfuse-env
+      NODE_OPTIONS: --max-old-space-size=512
     depends_on:
       langfuse-web: {condition: service_healthy}
       postgres: {condition: service_healthy}
@@ -150,6 +158,7 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:26.3.62.3
     profiles: [observability, tracing]
+    mem_limit: 1280m
     user: "101:101"
     environment:
       CLICKHOUSE_DB: default
@@ -158,6 +167,7 @@ services:
     volumes:
       - clickhouse_data:/var/lib/clickhouse
       - clickhouse_logs:/var/log/clickhouse-server
+      - ./infra/clickhouse/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"]
       interval: 5s
@@ -169,6 +179,7 @@ services:
   minio:
     image: cgr.dev/chainguard/minio
     profiles: [observability, tracing]
+    mem_limit: 192m
     entrypoint: sh
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
     environment:
@@ -189,7 +200,8 @@ services:
   redis:
     image: redis:7
     profiles: [observability, tracing]
-    command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_AUTH:?set in .env}", "--maxmemory-policy", "noeviction"]
+    mem_limit: 128m
+    command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_AUTH:?set in .env}", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
     environment:
       REDISCLI_AUTH: ${LANGFUSE_REDIS_AUTH:?set in .env}
     volumes:
@@ -204,6 +216,7 @@ services:
   loki:
     image: grafana/loki:3.7.11
     profiles: [observability, logs, lab-c]
+    mem_limit: 256m
     command: ["-config.file=/etc/loki/config.yaml"]
     volumes:
       - ./infra/loki/config.yaml:/etc/loki/config.yaml:ro
@@ -223,10 +236,15 @@ services:
         DUCKDB_VERSION: "2.0.1"
     image: oncall-airflow:3.4.0
     profiles: [lab-c]
+    mem_limit: 1536m
     command: standalone
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set in .env}@postgres:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      # Sized to the 1.5 GB cap: at most 2 task processes and 1 DAG-parsing process.
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
+      AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__DAGS_FOLDER: /opt/oncall/data/lab_c/workspace/dags
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
@@ -243,7 +261,6 @@ services:
       - airflow_logs:/opt/airflow/logs
     ports:
       - "127.0.0.1:58080:8080"
-    mem_limit: 2g
     depends_on:
       postgres: {condition: service_healthy}
     healthcheck:
@@ -257,6 +274,7 @@ services:
   alloy:
     image: grafana/alloy:v1.22.0
     profiles: [lab-c]
+    mem_limit: 512m
     command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
     volumes:
       - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
@@ -264,7 +282,6 @@ services:
       - alloy_data:/var/lib/alloy/data
     ports:
       - "127.0.0.1:52345:12345"
-    mem_limit: 256m
     depends_on:
       loki: {condition: service_started}
       docker-socket-proxy: {condition: service_started}
@@ -276,13 +293,13 @@ services:
   docker-socket-proxy:
     image: tecnativa/docker-socket-proxy:3.4
     profiles: [lab-c]
+    mem_limit: 64m
     environment:
       CONTAINERS: "1"
       NETWORKS: "1"
       POST: "0"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    mem_limit: 64m
     restart: unless-stopped
 
 volumes:

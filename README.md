@@ -14,11 +14,16 @@ Docker Desktop is capped at 6 GB, so the Makefile only ever touches this project
 | `make solo` | Stops every running container outside this project (kept, not removed), then builds and starts `PROFILES` and waits until healthy |
 | `make up` / `make down` | Start `PROFILES` / stop all of this project's containers; volumes and `data/` are kept |
 | `make ps` / `make logs` | Status / last `LOG_LINES` (default 200) log lines; one service with `SERVICE=<name>` |
-| `make mem` | Memory of each running container and the total against Docker's memory |
+| `make mem` | Memory of each running container, the total against Docker's memory, and any OOM kills or restarts |
 | `make clean-docker` | Removes this project's stopped containers and dangling images, with `docker system df` before and after; never volumes, `data/` or the build cache |
 
-`PROFILES` defaults to `core observability lab-c`. Start parts with, for example,
+`PROFILES` defaults to `core observability`. Start parts with, for example,
 `make up PROFILES=storage` or `make up PROFILES=lab-c`.
+
+Every service has a memory limit. `make up` and `make solo` add up the limits of the services they
+would start and refuse if the total is more than Docker's memory; `core observability` (about
+5.3 GB) and `lab-c` (about 2.8 GB) each fit 6 GB, all of them together does not. Set
+`ALLOW_OVERCOMMIT=1` to start anyway.
 
 | Profile | Services |
 | --- | --- |

@@ -1,0 +1,19 @@
+<!--
+  ClickHouse sized for a 1 GB container (Langfuse traces only, low volume).
+  Per the ClickHouse docs for hosts under 16 GB: smaller mark cache, and no background system-log
+  tables, whose merges keep reserving memory. The server cap stays the default 0.9 x the
+  container's memory limit, which ClickHouse reads from the cgroup.
+-->
+<clickhouse>
+    <mark_cache_size>268435456</mark_cache_size>
+    <index_mark_cache_size>0</index_mark_cache_size>
+    <uncompressed_cache_size>0</uncompressed_cache_size>
+
+    <asynchronous_metric_log remove="1"/>
+    <metric_log remove="1"/>
+    <text_log remove="1"/>
+    <trace_log remove="1"/>
+    <query_thread_log remove="1"/>
+    <processors_profile_log remove="1"/>
+    <opentelemetry_span_log remove="1"/>
+</clickhouse>
