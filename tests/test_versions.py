@@ -12,8 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVICES: dict[str, dict[str, Any]] = yaml.safe_load((ROOT / "docker-compose.yml").read_text())[
     "services"
 ]
-# Replaced in the next change (MinIO publishes no community images any more).
-UNPINNED_ALLOWED = {"minio"}
+UNPINNED_ALLOWED: set[str] = set()
 
 
 @pytest.mark.parametrize(
