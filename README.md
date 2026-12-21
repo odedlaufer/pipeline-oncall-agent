@@ -29,7 +29,7 @@ would start and refuse if the total is more than Docker's memory; `core observab
 | --- | --- |
 | `storage` | postgres |
 | `llm` | litellm (+ postgres) |
-| `tracing` | Langfuse web and worker, ClickHouse, MinIO, Redis (+ postgres) |
+| `tracing` | Langfuse web and worker, ClickHouse, SeaweedFS, Redis (+ postgres) |
 | `logs` | loki |
 | `lab-c` | airflow, alloy, docker-socket-proxy (+ postgres, loki); no Langfuse |
 | `core` | postgres, litellm |

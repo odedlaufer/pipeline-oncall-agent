@@ -3,7 +3,7 @@ name: oncall
 # Profiles (a service can be in several; it starts if any of its profiles is active):
 #   storage        postgres only
 #   llm            litellm (+ postgres)
-#   tracing        langfuse web/worker + clickhouse, minio, redis (+ postgres)
+#   tracing        langfuse web/worker + clickhouse, seaweedfs, redis (+ postgres)
 #   logs           loki
 #   lab-c          airflow, alloy, docker-socket-proxy + postgres, loki (no Langfuse)
 #   core           postgres + litellm             (as before)
@@ -25,16 +25,16 @@ x-langfuse-env: &langfuse-env
   CLICKHOUSE_CLUSTER_ENABLED: "false"
   LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
   LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
-  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
-  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?set in .env}
-  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_S3_SECRET_KEY:-${LANGFUSE_MINIO_PASSWORD:?set LANGFUSE_S3_SECRET_KEY in .env}}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://seaweedfs:8333
   LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
   LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
   LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
   LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
-  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
-  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?set in .env}
-  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_S3_SECRET_KEY:-${LANGFUSE_MINIO_PASSWORD:?set LANGFUSE_S3_SECRET_KEY in .env}}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://seaweedfs:8333
   LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
   LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
   REDIS_HOST: redis
@@ -113,7 +113,7 @@ services:
       NODE_OPTIONS: --max-old-space-size=704
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?set in .env}
       LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://localhost:59090
-      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://seaweedfs:8333
       AUTH_DISABLE_SIGNUP: "true"
       HOSTNAME: "0.0.0.0"
       LANGFUSE_INIT_ORG_ID: oncall
@@ -137,7 +137,7 @@ services:
       postgres: {condition: service_healthy}
       clickhouse: {condition: service_healthy}
       redis: {condition: service_healthy}
-      minio: {condition: service_healthy}
+      seaweedfs: {condition: service_healthy}
     restart: unless-stopped
 
   langfuse-worker:
@@ -152,7 +152,7 @@ services:
       postgres: {condition: service_healthy}
       clickhouse: {condition: service_healthy}
       redis: {condition: service_healthy}
-      minio: {condition: service_healthy}
+      seaweedfs: {condition: service_healthy}
     restart: unless-stopped
 
   clickhouse:
@@ -176,25 +176,36 @@ services:
       start_period: 5s
     restart: unless-stopped
 
-  minio:
-    image: cgr.dev/chainguard/minio
+  # S3 storage for Langfuse events and media (MinIO's community edition is archived). `weed mini`
+  # runs master, volume, filer and S3 in one process; the parts Langfuse does not use are off.
+  # The env key becomes an admin identity and the bucket is created on startup.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
     profiles: [observability, tracing]
-    mem_limit: 192m
-    entrypoint: sh
-    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    mem_limit: 256m
+    command:
+      - mini
+      - -dir=/data
+      - -webdav=false
+      - -admin.ui=false
+      - -mq.broker=false
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+      - -master.telemetry=false
     environment:
-      MINIO_ROOT_USER: minio
-      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_PASSWORD:?set in .env}
+      AWS_ACCESS_KEY_ID: langfuse
+      AWS_SECRET_ACCESS_KEY: ${LANGFUSE_S3_SECRET_KEY:-${LANGFUSE_MINIO_PASSWORD:?set LANGFUSE_S3_SECRET_KEY in .env}}
+      S3_BUCKET: langfuse
     ports:
-      - "127.0.0.1:59090:9000"
+      - "127.0.0.1:59090:8333"
     volumes:
-      - minio_data:/data
+      - seaweedfs_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 2s
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8333/healthz >/dev/null"]
+      interval: 3s
       timeout: 5s
-      retries: 20
-      start_period: 2s
+      retries: 30
+      start_period: 5s
     restart: unless-stopped
 
   redis:
@@ -306,7 +317,7 @@ volumes:
   pgdata:
   clickhouse_data:
   clickhouse_logs:
-  minio_data:
+  seaweedfs_data:
   redis_data:
   loki_data:
   airflow_logs:

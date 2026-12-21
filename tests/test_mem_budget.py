@@ -61,7 +61,7 @@ def test_already_running_services_count(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("ALLOW_OVERCOMMIT", raising=False)
-    running = "postgres litellm langfuse-web langfuse-worker clickhouse minio redis loki"
+    running = "postgres litellm langfuse-web langfuse-worker clickhouse seaweedfs redis loki"
     args = ["--profiles", "lab-c", "--docker-mem-bytes", str(DOCKER_6GB)]
     assert mem_budget.main(args) == 0
     assert mem_budget.main([*args, "--running", running]) == 1

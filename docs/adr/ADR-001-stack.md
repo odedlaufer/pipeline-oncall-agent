@@ -39,6 +39,10 @@ later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
   (LiteLLM `langfuse_otel` callback); reads use the Observations API v2, because the v1
   traces/observations read APIs return 404 in this mode.
 - **Alloy instead of Promtail** for log shipping; Promtail is deprecated in favour of Alloy.
+- **SeaweedFS instead of MinIO** for Langfuse's S3 storage: MinIO stopped publishing community
+  images in October 2025 and archived its repository in April 2026. `weed mini` runs the whole
+  store in one container; the access key from the environment is an admin identity and the
+  `langfuse` bucket is created at startup.
 - **Airflow service logs** (scheduler, dag-processor) only go to stdout, so Alloy reads them
   through the Docker API. It reaches Docker via `docker-socket-proxy` with only read access to
   containers and networks (`CONTAINERS=1`, `NETWORKS=1`, `POST=0`), never the raw socket, and asks
@@ -85,7 +89,7 @@ of memory. ClickHouse uses a low-memory config (smaller mark cache, no system-lo
 
 | Set | Services | Sum of limits |
 | --- | --- | --- |
-| `core observability` | postgres, litellm, Langfuse (web, worker, ClickHouse, MinIO, Redis), loki | ~5.3 GB |
+| `core observability` | postgres, litellm, Langfuse (web, worker, ClickHouse, SeaweedFS, Redis), loki | ~5.3 GB |
 | `lab-c` | airflow, alloy, docker-socket-proxy, postgres, loki | ~2.8 GB |
 | all | both | ~7 GB: over budget, refused by `make up` unless `ALLOW_OVERCOMMIT=1` |
 
