@@ -19,6 +19,9 @@ from pathlib import Path
 
 import duckdb
 
+from lab.lab_c.contract import Contract, ContractViolationError
+from lab.lab_c.contract import load as load_contract
+
 TLC_BASE = "https://d37ci6vzurychx.cloudfront.net"
 MONTH = "2024-01"
 ROOT = Path(
@@ -106,8 +109,18 @@ def load_zones(source_dir: Path = SOURCE_DIR, warehouse: Path = WAREHOUSE) -> in
     return int(row[0]) if row else 0
 
 
-def ingest(day: str, landing_dir: Path = LANDING_DIR, warehouse: Path = WAREHOUSE) -> int:
-    """Load one daily landing partition into raw.green_trips; re-running replaces the day."""
+def ingest(
+    day: str,
+    landing_dir: Path = LANDING_DIR,
+    warehouse: Path = WAREHOUSE,
+    rules: Contract | None = None,
+) -> int:
+    """Load one daily landing partition into raw.green_trips; re-running replaces the day.
+
+    Rows that break the data contract go to raw.green_trips_quarantine with their reasons. If more
+    than the contract's max_reject_ratio of the day breaks it, the whole day is rejected: nothing
+    is loaded, the rejected rows stay in quarantine, and ContractViolationError is raised.
+    """
     day = date.fromisoformat(day).isoformat()
     partition = landing_dir / f"delivery_date={day}"
     files = sorted(partition.glob("*.parquet"))
@@ -116,6 +129,7 @@ def ingest(day: str, landing_dir: Path = LANDING_DIR, warehouse: Path = WAREHOUS
     for path in files:  # surface the real cause: DuckDB reports unreadable files as missing
         with path.open("rb"):
             pass
+    rules = rules or load_contract()
     warehouse.parent.mkdir(parents=True, exist_ok=True)
     src = f"read_parquet({_lit(partition / '*.parquet')}, hive_partitioning = false)"
     with duckdb.connect(str(warehouse)) as con:
@@ -125,13 +139,50 @@ def ingest(day: str, landing_dir: Path = LANDING_DIR, warehouse: Path = WAREHOUS
             "CAST(NULL AS DATE) AS delivery_date, CAST(NULL AS TIMESTAMP) AS loaded_at "
             f"FROM {src} LIMIT 0"
         )
-        con.execute("DELETE FROM raw.green_trips WHERE delivery_date = CAST(? AS DATE)", [day])
         con.execute(
-            "INSERT INTO raw.green_trips BY NAME SELECT *, "
-            "CAST(? AS DATE) AS delivery_date, CAST(now() AS TIMESTAMP) AS loaded_at "
-            f"FROM {src}",
-            [day],
+            "CREATE TABLE IF NOT EXISTS raw.green_trips_quarantine AS SELECT *, "
+            "CAST(NULL AS DATE) AS delivery_date, CAST(NULL AS TIMESTAMP) AS loaded_at, "
+            f"CAST(NULL AS VARCHAR) AS reject_reasons FROM {src} LIMIT 0"
         )
+        con.execute(
+            f"CREATE TEMP TABLE day_rows AS SELECT *, {rules.reject_reasons_sql()} "
+            f"AS __reject_reasons FROM {src}"
+        )
+        counts = con.execute("SELECT count(*), count(__reject_reasons) FROM day_rows").fetchone()
+        total, rejected = (int(counts[0]), int(counts[1])) if counts else (0, 0)
+        over = total > 0 and rejected / total > rules.max_reject_ratio
+        con.execute("BEGIN TRANSACTION")
+        for table in ("raw.green_trips", "raw.green_trips_quarantine"):
+            con.execute(f"DELETE FROM {table} WHERE delivery_date = CAST(? AS DATE)", [day])
+        # raw first, and quarantine only when something was rejected, so a schema change still
+        # fails on raw.green_trips rather than pointing at the contract.
+        if not over:
+            con.execute(
+                "INSERT INTO raw.green_trips BY NAME SELECT * EXCLUDE (__reject_reasons), "
+                "CAST(? AS DATE) AS delivery_date, CAST(now() AS TIMESTAMP) AS loaded_at "
+                "FROM day_rows WHERE __reject_reasons IS NULL",
+                [day],
+            )
+        if rejected:
+            con.execute(
+                "INSERT INTO raw.green_trips_quarantine BY NAME "
+                "SELECT * EXCLUDE (__reject_reasons), CAST(? AS DATE) AS delivery_date, "
+                "CAST(now() AS TIMESTAMP) AS loaded_at, __reject_reasons AS reject_reasons "
+                "FROM day_rows WHERE __reject_reasons IS NOT NULL",
+                [day],
+            )
+        con.execute("COMMIT")
+        if over:
+            top = con.execute(
+                "SELECT __reject_reasons, count(*) FROM day_rows "
+                "WHERE __reject_reasons IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 3"
+            ).fetchall()
+            reasons = ", ".join(f"{r} ({n})" for r, n in top)
+            raise ContractViolationError(
+                f"{rejected} of {total} rows ({rejected / total:.1%}) in the {day} delivery break "
+                f"data contract {rules.name} v{rules.version} (max {rules.max_reject_ratio:.0%}); "
+                f"day rejected, rows kept in raw.green_trips_quarantine; top reasons: {reasons}"
+            )
         row = con.execute(
             "SELECT count(*) FROM raw.green_trips WHERE delivery_date = CAST(? AS DATE)", [day]
         ).fetchone()

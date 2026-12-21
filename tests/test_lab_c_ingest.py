@@ -11,7 +11,9 @@ def _landing(tmp_path: Path, day: str, rows: int) -> Path:
     part = landing / f"delivery_date={day}"
     part.mkdir(parents=True)
     duckdb.execute(
-        f"COPY (SELECT range AS trip_no, TIMESTAMP '{day} 08:00:00' AS lpep_pickup_datetime "
+        f"COPY (SELECT range AS trip_no, TIMESTAMP '{day} 08:00:00' AS lpep_pickup_datetime, "
+        "2 AS VendorID, NULL::DOUBLE AS RatecodeID, NULL::VARCHAR AS store_and_fwd_flag, "
+        "NULL::DOUBLE AS payment_type, NULL::DOUBLE AS trip_type "
         f"FROM range({rows})) TO '{part / 'data_0.parquet'}' (FORMAT parquet)"
     )
     return landing
