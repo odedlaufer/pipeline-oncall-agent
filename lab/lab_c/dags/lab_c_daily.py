@@ -6,6 +6,8 @@ so the lab only fails when a scenario makes it fail.
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
@@ -20,6 +22,7 @@ with DAG(
     start_date=pendulum.datetime(2024, 1, 1, tz="UTC"),
     catchup=False,
     max_active_runs=1,
+    dagrun_timeout=timedelta(minutes=2),
     tags=["lab-c"],
     default_args={"retries": 0},
 ):

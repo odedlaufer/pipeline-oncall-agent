@@ -39,6 +39,11 @@ later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
   (LiteLLM `langfuse_otel` callback); reads use the Observations API v2, because the v1
   traces/observations read APIs return 404 in this mode.
 - **Alloy instead of Promtail** for log shipping; Promtail is deprecated in favour of Alloy.
+- **Airflow service logs** (scheduler, dag-processor) only go to stdout, so Alloy reads them
+  through the Docker API. It reaches Docker via `docker-socket-proxy` with only read access to
+  containers and networks (`CONTAINERS=1`, `NETWORKS=1`, `POST=0`), never the raw socket, and asks
+  only for this project's airflow container. Alloy's Docker discovery reads `/networks` for its
+  labels and fails without it.
 - **Lab C Airflow runs in standalone mode** (single container, LocalExecutor, 2 GB cap) to fit
   the memory budget; dbt is installed in a separate venv in the image to avoid dependency
   conflicts with Airflow.

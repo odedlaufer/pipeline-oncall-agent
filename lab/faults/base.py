@@ -66,3 +66,7 @@ class Fault(ABC):
 
     @abstractmethod
     def revert(self, ctx: LabContext) -> None: ...
+
+    def dag_marker(self) -> str | None:
+        """Text that appears in the serialized DAG once a DAG-changing fault is live."""
+        return None

@@ -62,8 +62,12 @@ def collect_evidence(
 ) -> dict[str, Any]:
     prev = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
     baseline = git(ctx.workspace, "rev-list", "--max-parents=0", "HEAD")
+    run = stack.dag_run(run_id)
     return {
-        "airflow_dag_run.json": stack.dag_run(run_id),
+        "airflow_dag_run.json": run,
+        "airflow_service_logs.jsonl": stack.service_logs(
+            run.get("start_date"), run.get("end_date")
+        ),
         "airflow_task_instances.json": stack.task_instances(run_id),
         "airflow_recent_runs.json": stack.recent_runs(),
         "logs.jsonl": logs,
@@ -85,6 +89,8 @@ def build_alert(run: dict[str, Any], tasks: list[dict[str, Any]]) -> dict[str, A
         "logical_date": run.get("logical_date"),
         "state": run.get("state"),
         "failed_tasks": [t["task_id"] for t in tasks if t.get("state") == "failed"],
+        # A dagrun_timeout marks unfinished tasks skipped, so a timed-out run has no failed task.
+        "skipped_tasks": [t["task_id"] for t in tasks if t.get("state") == "skipped"],
     }
 
 
@@ -122,9 +128,14 @@ def run_scenario(
     ctx = LabContext()
     truth = fault.inject(ctx)
     run_id = f"manual__{day}"
+    marker = fault.dag_marker()
     try:
+        if marker:
+            stack.refresh_dag(marker)
         stack.trigger(day, run_id)
         run_state = stack.wait_run(day)
+        if marker and not stack.run_dag_has(run_id, marker):
+            raise RuntimeError(f"run {run_id} did not use the faulted DAG version")
         logs = stack.wait_for_logs(run_id)
         evidence = collect_evidence(ctx, day, run_id, logs)
     finally:

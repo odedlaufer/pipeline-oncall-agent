@@ -10,6 +10,7 @@ import time
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +27,7 @@ COMPOSE = [
 ]
 LOKI_URL = os.environ.get("LOKI_URL", "http://localhost:53100")
 DAG_ID = "lab_c_daily"
-_RUN_ID = re.compile(r"^[A-Za-z0-9_.:+-]+$")
+_RUN_ID = re.compile(r"[A-Za-z0-9_.:+-]+")
 
 
 def _run(args: list[str], check: bool = True) -> str:
@@ -47,7 +48,7 @@ def _sql_json(sql: str) -> Any:
 
 
 def _safe_run_id(run_id: str) -> str:
-    if not _RUN_ID.match(run_id):
+    if not _RUN_ID.fullmatch(run_id):
         raise ValueError(f"unsafe run_id: {run_id}")
     return run_id
 
@@ -166,3 +167,58 @@ def wait_for_logs(run_id: str, timeout_s: float = 60) -> list[dict[str, Any]]:
             return current
         last = current
     return last
+
+
+def service_logs(start: str | None, end: str | None) -> list[dict[str, Any]]:
+    """Airflow service warnings/errors (scheduler etc.) between a run's start and end."""
+    now = datetime.now(UTC)
+    t0 = datetime.fromisoformat(start) if start else now
+    t1 = datetime.fromisoformat(end) if end else now
+    params = {
+        "query": '{job="airflow-service", lab="lab-c"} |~ `(?i)(warn|error)`',
+        "start": str(int(t0.timestamp() * 10**9) - 10**9),
+        "end": str(int(t1.timestamp() * 10**9) + 5 * 10**9),
+        "limit": "2000",
+        "direction": "forward",
+    }
+    url = f"{LOKI_URL}/loki/api/v1/query_range?{urllib.parse.urlencode(params)}"
+    return parse_streams(_get_json(url))
+
+
+_MARKER = re.compile(r"[A-Za-z0-9_ .=-]+")
+
+
+def _safe_marker(marker: str) -> str:
+    if not _MARKER.fullmatch(marker):
+        raise ValueError(f"unsafe marker: {marker}")
+    return marker
+
+
+def serialized_has(marker: str) -> bool:
+    """True if the most recently written serialized DAG contains the marker."""
+    m = _safe_marker(marker)
+    rows = _sql_json(
+        "select coalesce(json_agg(position('" + m + "' in data::text) > 0), '[]') from ("
+        f"select data from serialized_dag where dag_id = '{DAG_ID}' "
+        "order by last_updated desc limit 1) s"
+    )
+    return bool(rows and rows[0])
+
+
+def run_dag_has(run_id: str, marker: str) -> bool:
+    """True if the DAG version used by the run's task instances contains the marker."""
+    m, rid = _safe_marker(marker), _safe_run_id(run_id)
+    rows = _sql_json(
+        "select coalesce(json_agg(position('" + m + "' in s.data::text) > 0), '[]') "
+        "from task_instance t join serialized_dag s on s.dag_version_id = t.dag_version_id "
+        f"where t.dag_id = '{DAG_ID}' and t.run_id = '{rid}'"
+    )
+    return bool(rows) and all(rows)
+
+
+def refresh_dag(marker: str) -> None:
+    """Reserialize past one dag-processor cycle so a stale parse cannot overwrite the change."""
+    airflow("dags", "reserialize", check=False)
+    time.sleep(35)
+    airflow("dags", "reserialize", check=False)
+    wait_for(lambda: serialized_has(marker), 60, f"serialized DAG with {marker!r}")
