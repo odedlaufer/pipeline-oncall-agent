@@ -22,7 +22,7 @@ Docker Desktop is capped at 6 GB, so the Makefile only ever touches this project
 
 Every service has a memory limit. `make up` and `make solo` add up the limits of the services they
 would start and refuse if the total is more than Docker's memory; `core observability` (about
-5.3 GB) and `lab-c` (about 2.8 GB) each fit 6 GB, all of them together does not. Set
+5.3 GB) and `lab-c` (about 2.9 GB) each fit 6 GB, all of them together does not. Set
 `ALLOW_OVERCOMMIT=1` to start anyway.
 
 | Profile | Services |
@@ -31,7 +31,7 @@ would start and refuse if the total is more than Docker's memory; `core observab
 | `llm` | litellm (+ postgres) |
 | `tracing` | Langfuse web and worker, ClickHouse, SeaweedFS, Redis (+ postgres) |
 | `logs` | loki |
-| `lab-c` | airflow, alloy, docker-socket-proxy (+ postgres, loki); no Langfuse |
+| `lab-c` | airflow, alloy, docker-socket-proxy, lab-api (+ postgres, loki); no Langfuse |
 | `core` | postgres, litellm |
 | `observability` | tracing + logs |
 | `temporal` | Temporal server and UI, with one-off jobs for its role, schemas and namespace (+ postgres) |

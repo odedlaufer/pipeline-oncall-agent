@@ -1,4 +1,4 @@
-"""Lab C daily pipeline: ingest one day's landing delivery, then rebuild dbt models.
+"""Lab C daily pipeline: fetch the zone lookup and ingest one day's delivery, then dbt.
 
 Runs are triggered with an explicit logical date (the delivery day); there is no schedule,
 so the lab only fails when a scenario makes it fail.
@@ -37,4 +37,9 @@ with DAG(
             "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs"
         ),
     )
-    ingest_landing >> dbt_build
+    fetch_zone_reference = BashOperator(
+        task_id="fetch_zone_reference",
+        bash_command=f"{VENV_BIN}/python -m lab.lab_c.reference fetch --day {{{{ ds }}}}",
+    )
+    # In order: each task writes the same DuckDB file, which allows one writing process.
+    fetch_zone_reference >> ingest_landing >> dbt_build
