@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from lab.faults.base import Fault
 from lab.faults.code_regression import StagingColumnRename
+from lab.faults.contract import PaymentTypeCodeBreak
 from lab.faults.dependency import DbtVersionPin
 from lab.faults.dq import DuplicateRows, NullSpike
 from lab.faults.missing import MissingDelivery
@@ -24,5 +25,6 @@ REGISTRY: dict[str, type[Fault]] = {
         LandingPermissionRevoked,
         MemoryCap,
         MissingPool,
+        PaymentTypeCodeBreak,
     )
 }

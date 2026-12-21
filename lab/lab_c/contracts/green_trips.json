@@ -1,0 +1,14 @@
+{
+  "name": "green_trips",
+  "version": 1,
+  "producer": "TLC green taxi trip feed",
+  "consumer": "lab_c ingest_landing",
+  "max_reject_ratio": 0.01,
+  "columns": {
+    "VendorID": {"type": "integer", "allowed": [1, 2, 6], "nullable": false},
+    "RatecodeID": {"type": "integer", "allowed": [1, 2, 3, 4, 5, 6, 99], "nullable": true},
+    "store_and_fwd_flag": {"type": "text", "allowed": ["Y", "N"], "nullable": true},
+    "payment_type": {"type": "integer", "allowed": [0, 1, 2, 3, 4, 5, 6], "nullable": true},
+    "trip_type": {"type": "integer", "allowed": [1, 2], "nullable": true}
+  }
+}
