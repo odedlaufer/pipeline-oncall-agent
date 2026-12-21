@@ -1,5 +1,17 @@
 name: oncall
 
+# Profiles (a service can be in several; it starts if any of its profiles is active):
+#   storage        postgres only
+#   llm            litellm (+ postgres)
+#   tracing        langfuse web/worker + clickhouse, minio, redis (+ postgres)
+#   logs           loki
+#   lab-c          airflow, alloy, docker-socket-proxy + postgres, loki (no Langfuse)
+#   core           postgres + litellm             (as before)
+#   observability  tracing + logs                 (as before)
+#   ci             postgres only; never anything that runs scheduled jobs
+# The Makefile's up/solo start PROFILES (default: core observability lab-c); down/ps/logs and
+# clean-docker act on every profile of this project.
+
 x-langfuse-env: &langfuse-env
   DATABASE_URL: postgresql://langfuse:${LANGFUSE_DB_PASSWORD:?set in .env}@postgres:5432/langfuse
   NEXTAUTH_URL: http://localhost:53000
@@ -34,7 +46,7 @@ services:
   # ---------- core ----------
   postgres:
     image: postgres:17-alpine
-    profiles: [core]
+    profiles: [core, storage, llm, tracing, observability, lab-c, ci]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
@@ -57,7 +69,7 @@ services:
 
   litellm:
     image: ghcr.io/berriai/litellm:main-stable
-    profiles: [core]
+    profiles: [core, llm]
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
       DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD:?set in .env}@postgres:5432/litellm
@@ -90,7 +102,7 @@ services:
   # ---------- observability (Langfuse v4) ----------
   langfuse-web:
     image: docker.langfuse.com/langfuse/langfuse:4
-    profiles: [observability]
+    profiles: [observability, tracing]
     environment:
       <<: *langfuse-env
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?set in .env}
@@ -124,7 +136,7 @@ services:
 
   langfuse-worker:
     image: docker.langfuse.com/langfuse/langfuse-worker:4
-    profiles: [observability]
+    profiles: [observability, tracing]
     environment:
       <<: *langfuse-env
     depends_on:
@@ -137,7 +149,7 @@ services:
 
   clickhouse:
     image: clickhouse/clickhouse-server:26.3.62.3
-    profiles: [observability]
+    profiles: [observability, tracing]
     user: "101:101"
     environment:
       CLICKHOUSE_DB: default
@@ -156,7 +168,7 @@ services:
 
   minio:
     image: cgr.dev/chainguard/minio
-    profiles: [observability]
+    profiles: [observability, tracing]
     entrypoint: sh
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
     environment:
@@ -176,7 +188,7 @@ services:
 
   redis:
     image: redis:7
-    profiles: [observability]
+    profiles: [observability, tracing]
     command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_AUTH:?set in .env}", "--maxmemory-policy", "noeviction"]
     environment:
       REDISCLI_AUTH: ${LANGFUSE_REDIS_AUTH:?set in .env}
@@ -191,7 +203,7 @@ services:
 
   loki:
     image: grafana/loki:3.7.11
-    profiles: [observability]
+    profiles: [observability, logs, lab-c]
     command: ["-config.file=/etc/loki/config.yaml"]
     volumes:
       - ./infra/loki/config.yaml:/etc/loki/config.yaml:ro
