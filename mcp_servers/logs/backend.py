@@ -58,15 +58,7 @@ class Line:
         parsed = self.parsed
         if parsed is None or "event" not in parsed:
             return self.raw.rstrip()
-        text = f"{str(parsed.get('level', '')).upper()} {parsed['event']}".strip()
-        for err in parsed.get("error_detail") or []:
-            frames = err.get("frames") or [{}]
-            last = frames[-1]
-            where = (
-                f" at {last.get('filename')}:{last.get('lineno')}" if last.get("filename") else ""
-            )
-            text += f" | {err.get('exc_type')}: {err.get('exc_value')}{where}"
-        return text
+        return compact_event(parsed)
 
     def render(self) -> str:
         stamp = datetime.fromtimestamp(self.ts / 1e9, UTC).isoformat(timespec="milliseconds")
@@ -74,8 +66,59 @@ class Line:
         return f"{stamp[:-6]}Z {source}: {self.text()}"
 
 
+LINES_BUDGET = 6000  # characters of log lines per result, leaving room under the 8,000 cap
+
+
+def pick_lines(
+    texts: list[str], errors: list[int], before: int, after: int, budget: int = LINES_BUDGET
+) -> list[int]:
+    """Indexes of the lines to show (FR-MCP2: the error window plus N lines), within a character
+    budget so the result is never cut mid-text. Error lines come first, then the lines just
+    before each error, nearest first (where the cause usually is), then the lines after it.
+    Without errors, the last `before` lines, newest first."""
+    n = len(texts)
+    if errors:
+        ranked = [(0.0, i) for i in errors]
+        for i in errors:
+            ranked += [(float(d), i - d) for d in range(1, before + 1) if i - d >= 0]
+            ranked += [(d + 0.5, i + d) for d in range(1, after + 1) if i + d < n]
+    else:
+        ranked = [(float(d), n - 1 - d) for d in range(min(before, n))]
+    chosen: set[int] = set()
+    used = 0
+    for _, j in sorted(ranked):
+        if j in chosen:
+            continue
+        cost = len(json.dumps(texts[j])) + 4  # as serialised in the result
+        if used + cost > budget:
+            break
+        chosen.add(j)
+        used += cost
+    return sorted(chosen)
+
+
+def compact_event(event: dict[str, Any]) -> str:
+    """An Airflow structured log event as "LEVEL event", with each exception as type: value and
+    where it was raised, instead of the full frames."""
+    text = f"{str(event.get('level', '')).upper()} {event.get('event', '')}".strip()
+    for err in event.get("error_detail") or []:
+        frames = err.get("frames") or [{}]
+        last = frames[-1]
+        where = f" at {last.get('filename')}:{last.get('lineno')}" if last.get("filename") else ""
+        text += f" | {err.get('exc_type')}: {err.get('exc_value')}{where}"
+    return text
+
+
+def is_noise(message: str | dict[str, Any]) -> bool:
+    """Python's caret markers under a traceback's source line carry nothing for the model; for a
+    structured event the event text is checked, not the level in front of it."""
+    text = str(message.get("event", "")) if isinstance(message, dict) else message
+    return bool(_CARETS.match(text))
+
+
 def _keep(line: Line) -> bool:
-    return not _CARETS.match(line.text())
+    parsed = line.parsed
+    return not is_noise(parsed if parsed is not None and "event" in parsed else line.raw)
 
 
 @dataclass
@@ -152,23 +195,30 @@ class LokiBackend:
             window(since, None, now) if since else (now - MAX_LOOKBACK + timedelta(minutes=1), now)
         )
         lines = self._query(query, t0, t1, 5000, "forward")
+        by_task = {
+            task: [line for line in task_lines if _keep(line)]
+            for task, task_lines in _latest_try_per_task(lines).items()
+        }
+        errors = {
+            task: [i for i, line in enumerate(task_lines) if line.is_error()]
+            for task, task_lines in by_task.items()
+        }
+        # Tasks with errors share most of the budget; the others show their last few lines.
+        failing = sum(1 for e in errors.values() if e) or 1
+        quiet = (len(by_task) - sum(1 for e in errors.values() if e)) or 1
         tasks: list[dict[str, Any]] = []
-        for task, task_lines in _latest_try_per_task(lines).items():
-            errors = [i for i, line in enumerate(task_lines) if line.is_error()]
-            if errors:
-                keep: set[int] = set()
-                for i in errors:
-                    keep.update(range(max(0, i - before), min(len(task_lines), i + after + 1)))
-                picked = [task_lines[i] for i in sorted(keep)]
-            else:
-                picked = task_lines[-before:]
-            picked = [line for line in picked if _keep(line)]
+        for task, task_lines in by_task.items():
+            texts = [line.render() for line in task_lines]
+            budget = (
+                LINES_BUDGET * 5 // 6 // failing if errors[task] else LINES_BUDGET // 6 // quiet
+            )
+            shown = pick_lines(texts, errors[task], before, after, budget)
             tasks.append(
                 {
                     "task_id": task,
-                    "error_lines": len(errors),
-                    "total_lines": len(task_lines),
-                    "lines": [line.render() for line in picked],
+                    "error_lines": len(errors[task]),
+                    "total_lines": len(texts),
+                    "lines": [texts[i] for i in shown],
                 }
             )
         tasks.sort(key=lambda t: (-int(t["error_lines"]), str(t["task_id"])))

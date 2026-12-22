@@ -50,11 +50,14 @@ characters and wrapped as untrusted data, and every call is logged as one JSON l
 | --- | --- | --- |
 | warehouse-mcp | `uv run python -m mcp_servers.warehouse` | `describe_table`, `sample_rows`, `run_readonly_sql`, `compare_schema` |
 | logs-mcp | `uv run python -m mcp_servers.logs` | `query_logs`, `get_error_context` |
+| orchestrator-mcp | `uv run python -m mcp_servers.orchestrator` | `list_runs`, `get_run`, `get_task_log`, `get_dag_or_flow_definition` |
 
 warehouse-mcp reads the Lab C warehouse and landing partitions under `data/lab_c`
 (`WAREHOUSE_PATH` and `LANDING_DIR` override them), on a read-only connection.
 logs-mcp reads Loki at `LOKI_URL` (default `http://localhost:53100`); every query is limited to
 Lab C's streams and to at most 24 hours within Loki's 7-day retention.
+orchestrator-mcp reads Airflow's REST API at `AIRFLOW_URL` (default `http://localhost:58080`) as
+`oncall_viewer`, and only the pipelines in `ORCHESTRATOR_PIPELINES` (default `lab_c_daily`).
 
 A client that starts a server over stdio must pass the environment, including the secrets from
 `.env`: the MCP SDK otherwise starts it with only a minimal one, and the server's redaction
