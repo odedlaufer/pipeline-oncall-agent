@@ -15,6 +15,8 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ParseError
 
+from mcp_servers.common.tools import Blocked
+
 DIALECT = "duckdb"
 
 # Function names (lower case) that read files, the environment or settings, or run SQL text.
@@ -40,7 +42,7 @@ _BLOCKED_NODES: tuple[type, ...] = (
 )
 
 
-class SqlBlocked(ValueError):
+class SqlBlocked(Blocked):
     """The query is not allowed; str(error) is the reason."""
 
 

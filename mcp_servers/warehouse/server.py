@@ -7,26 +7,19 @@ every call, allowed or blocked, is recorded for the tool_calls log.
 from __future__ import annotations
 
 import os
-import time
-from collections.abc import Callable
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import duckdb
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from mcp_servers.common.calls import CallSink, ToolCall, arguments_hash, stderr_sink
-from mcp_servers.common.output import prepare
+from mcp_servers.common.calls import CallSink, stderr_sink
 from mcp_servers.common.redaction import Redactor
+from mcp_servers.common.tools import READ_ONLY, ToolRunner
 from mcp_servers.warehouse.backend import MAX_SAMPLE, Backend, DuckDBBackend
-from mcp_servers.warehouse.readonly import SqlTimeout
-from mcp_servers.warehouse.sql_guard import SqlBlocked
 
 NAME = "warehouse-mcp"
-READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 INSTRUCTIONS = (
     "Read-only access to the pipeline's DuckDB warehouse: tables in the raw and main schemas. "
     "Start with describe_table, then sample_rows or run_readonly_sql for targeted checks."
@@ -40,38 +33,7 @@ Table = Annotated[
 def build_server(backend: Backend, redactor: Redactor, sink: CallSink = stderr_sink) -> MCPServer:
     server = MCPServer(NAME, instructions=INSTRUCTIONS)
 
-    def call(tool: str, arguments: dict[str, Any], fn: Callable[[], Any]) -> str:
-        start = time.monotonic()
-        allowed, reason, error = True, None, None
-        try:
-            result: Any = fn()
-        except SqlBlocked as e:
-            allowed, reason, result = False, str(e), f"blocked: {e}"
-        except SqlTimeout as e:
-            error, result = str(e), f"timeout: {e}"
-        except duckdb.Error as e:
-            # Error text can quote data, so it goes through the same pipeline as results.
-            error, result = type(e).__name__, f"query failed: {e}"
-        except Exception as e:  # anything else: report it, never crash the server
-            error, result = type(e).__name__, f"tool error: {type(e).__name__}: {e}"
-        output = prepare(NAME, tool, result, redactor)
-        sink(
-            ToolCall(
-                server=NAME,
-                tool=tool,
-                arguments_hash=arguments_hash(arguments),
-                duration_ms=int((time.monotonic() - start) * 1000),
-                result_size=output.raw_chars,
-                allowed=allowed,
-                blocked_reason=reason,
-                error=error,
-                redactions=dict(output.redactions),
-                suspicious=output.suspicious,
-            )
-        )
-        if allowed and error is None:
-            return output.text
-        raise ToolError(output.text)
+    call = ToolRunner(NAME, redactor, sink, failures=(duckdb.Error,)).call
 
     @server.tool(
         description="Columns (name, type, nullable) and row count of a warehouse table.",
