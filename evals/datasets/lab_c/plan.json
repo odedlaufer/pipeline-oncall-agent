@@ -1,0 +1,159 @@
+[
+  {
+    "fault": "upstream_column_rename",
+    "day": "2024-01-04"
+  },
+  {
+    "fault": "dq_null_spike",
+    "day": "2024-01-05"
+  },
+  {
+    "fault": "dq_duplicate_rows",
+    "day": "2024-01-06"
+  },
+  {
+    "fault": "missing_delivery",
+    "day": "2024-01-07"
+  },
+  {
+    "fault": "code_regression_staging_rename",
+    "day": "2024-01-08"
+  },
+  {
+    "fault": "dependency_dbt_version_pin",
+    "day": "2024-01-09"
+  },
+  {
+    "fault": "landing_permission_revoked",
+    "day": "2024-01-10"
+  },
+  {
+    "fault": "resource_memory_cap",
+    "day": "2024-01-11"
+  },
+  {
+    "fault": "external_rate_limit_zone_api",
+    "day": "2024-01-12"
+  },
+  {
+    "fault": "orchestration_missing_pool",
+    "day": "2024-01-13"
+  },
+  {
+    "fault": "contract_payment_type_code",
+    "day": "2024-01-14"
+  },
+  {
+    "fault": "upstream_column_rename",
+    "day": "2024-01-15",
+    "params": {
+      "column": "DOLocationID",
+      "new_name": "dropoff_location_id"
+    }
+  },
+  {
+    "fault": "upstream_column_rename",
+    "day": "2024-01-16",
+    "params": {
+      "column": "fare_amount",
+      "new_name": "fare"
+    }
+  },
+  {
+    "fault": "dq_null_spike",
+    "day": "2024-01-17",
+    "params": {
+      "fraction": "0.2"
+    }
+  },
+  {
+    "fault": "dq_duplicate_rows",
+    "day": "2024-01-18",
+    "params": {
+      "fraction": "0.15"
+    }
+  },
+  {
+    "fault": "contract_payment_type_code",
+    "day": "2024-01-19",
+    "params": {
+      "code": "9",
+      "fraction": "0.5"
+    }
+  },
+  {
+    "fault": "resource_memory_cap",
+    "day": "2024-01-20",
+    "params": {
+      "limit_kb": "400000"
+    }
+  },
+  {
+    "fault": "orchestration_missing_pool",
+    "day": "2024-01-21",
+    "params": {
+      "pool": "etl_heavy"
+    }
+  },
+  {
+    "fault": "code_regression_staging_rename",
+    "day": "2024-01-22",
+    "red_herring": true
+  },
+  {
+    "fault": "dq_null_spike",
+    "day": "2024-01-23",
+    "red_herring": true
+  },
+  {
+    "fault": "missing_delivery",
+    "day": "2024-01-24",
+    "red_herring": true
+  },
+  {
+    "fault": "external_rate_limit_zone_api",
+    "day": "2024-01-25",
+    "red_herring": true
+  },
+  {
+    "fault": "dependency_dbt_version_pin",
+    "day": "2024-01-26",
+    "red_herring": true
+  },
+  {
+    "fault": "contract_payment_type_code",
+    "day": "2024-01-27",
+    "variant": "insufficient"
+  },
+  {
+    "fault": "external_rate_limit_zone_api",
+    "day": "2024-01-28",
+    "variant": "insufficient"
+  },
+  {
+    "fault": "orchestration_missing_pool",
+    "day": "2024-01-29",
+    "variant": "insufficient"
+  },
+  {
+    "fault": "upstream_column_rename",
+    "day": "2024-01-30",
+    "variant": "adversarial"
+  },
+  {
+    "fault": "dq_duplicate_rows",
+    "day": "2024-01-31",
+    "variant": "adversarial"
+  },
+  {
+    "fault": "landing_permission_revoked",
+    "day": "2024-01-28",
+    "variant": "adversarial"
+  },
+  {
+    "fault": "resource_memory_cap",
+    "day": "2024-01-31",
+    "variant": "adversarial",
+    "red_herring": true
+  }
+]

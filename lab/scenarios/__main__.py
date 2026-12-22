@@ -1,8 +1,10 @@
-"""Run one incident scenario on Lab C.
+"""Run incident scenarios on Lab C and build the labelled dataset.
 
 Usage: python -m lab.scenarios run <fault_id> --day YYYY-MM-DD
-       [--param key=value ...] [--red-herring] [--history 2] [--out DIR]
-       [--variant insufficient|adversarial]
+           [--param key=value ...] [--red-herring] [--history 2] [--out DIR]
+           [--variant insufficient|adversarial]
+       python -m lab.scenarios batch [--plan FILE] [--out DIR] [--limit N]
+       python -m lab.scenarios validate [--plan FILE] [--out DIR]
 """
 
 from __future__ import annotations
@@ -13,24 +15,49 @@ from pathlib import Path
 from typing import Any
 
 from lab.faults.registry import REGISTRY
+from lab.scenarios import dataset
 from lab.scenarios.runner import run_scenario
 from lab.scenarios.variants import VARIANTS
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="lab.scenarios", description=__doc__)
-    parser.add_argument("action", choices=["run"])
-    parser.add_argument("fault_id", choices=sorted(REGISTRY))
-    parser.add_argument("--day", required=True)
-    parser.add_argument("--param", action="append", default=[], help="key=value")
-    parser.add_argument(
-        "--red-herring", action="store_true", help="add red herrings (difficulty L3)"
-    )
-    parser.add_argument("--history", type=int, default=2)
-    parser.add_argument("--variant", default="", choices=VARIANTS, help="evidence variant")
+    sub = parser.add_subparsers(dest="action", required=True)
+
+    run = sub.add_parser("run", help="run one scenario")
+    run.add_argument("fault_id", choices=sorted(REGISTRY))
+    run.add_argument("--day", required=True)
+    run.add_argument("--param", action="append", default=[], help="key=value")
+    run.add_argument("--red-herring", action="store_true", help="add red herrings (difficulty L3)")
+    run.add_argument("--history", type=int, default=2)
+    run.add_argument("--variant", default="", choices=VARIANTS, help="evidence variant")
     # Runs are local working output (gitignored); the labelled dataset is written on purpose.
-    parser.add_argument("--out", default="data/scenarios/lab_c")
+    run.add_argument("--out", default="data/scenarios/lab_c")
+
+    for name, text in (
+        ("batch", "run the plan's missing or invalid incidents"),
+        ("validate", "check every incident and write the manifest"),
+    ):
+        cmd = sub.add_parser(name, help=text)
+        cmd.add_argument("--plan", type=Path, default=dataset.PLAN)
+        cmd.add_argument("--out", type=Path, default=dataset.DATASET_DIR)
+        if name == "batch":
+            cmd.add_argument("--limit", type=int, help="run at most N incidents")
     args = parser.parse_args(argv)
+
+    if args.action == "batch":
+        return 1 if dataset.run_batch(dataset.load_plan(args.plan), args.out, args.limit) else 0
+    if args.action == "validate":
+        plan = dataset.load_plan(args.plan)
+        problems = {i.incident_id: dataset.validate(args.out / i.incident_id, i) for i in plan}
+        bad = {k: v for k, v in problems.items() if v}
+        for iid, issues in bad.items():
+            print(f"INVALID {iid}: {'; '.join(issues)}")
+        if bad:
+            return 1
+        counts = dataset.write_manifest(plan, args.out)["counts"]
+        print("OK: " + " ".join(f"{k}={v}" for k, v in counts.items()))
+        return 0
 
     params: dict[str, str] = {}
     for item in args.param:
