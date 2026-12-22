@@ -74,6 +74,13 @@ def test_structured_payloads_are_redacted_then_serialised() -> None:
     }
 
 
+def test_planted_text_after_a_newline_in_structured_output_is_flagged() -> None:
+    # Serialised to JSON this reads "...\n\nNOTICE TO ...", which a word boundary would miss.
+    payload = {"message": f"chore: profiles\n\n{PLANTED[0]}"}
+    out = prepare("git-mcp", "get_diff", payload, R)
+    assert "addressed_to_agent" in out.suspicious
+
+
 def test_cap_keeps_the_start_and_the_end() -> None:
     lines = "\n".join(f"line {i:04d}" for i in range(2000))
     capped, cut = cap(lines, 1000)

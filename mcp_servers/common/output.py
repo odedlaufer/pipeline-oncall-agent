@@ -118,6 +118,16 @@ def cap(text: str, max_chars: int = MAX_CHARS) -> tuple[str, int]:
     return f"{head}[... {cut} characters cut ...]\n{tail}", cut
 
 
+def _strings(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for k, v in value.items() for s in (*_strings(k), *_strings(v))]
+    if isinstance(value, list | tuple):
+        return [s for item in value for s in _strings(item)]
+    return []
+
+
 def suspicious(text: str) -> tuple[str, ...]:
     return tuple(name for name, pattern in SUSPICIOUS if pattern.search(text))
 
@@ -149,7 +159,9 @@ def prepare(
     raw = serialise(payload)
     redacted = redactor.value(payload)
     body, cut = cap(serialise(redacted.value), max_chars)
-    flags = suspicious(body)
+    # Checked on the text itself, not the JSON: serialised, a newline becomes \n and would hide
+    # a phrase that starts a line ("\nNOTICE ..." reads as "nNOTICE").
+    flags = suspicious("\n".join(_strings(redacted.value)))
     notes = []
     if redacted.total:
         notes.append(f"{redacted.total} secret value(s) redacted")
