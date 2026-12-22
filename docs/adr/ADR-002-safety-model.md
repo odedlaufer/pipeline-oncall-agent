@@ -17,7 +17,7 @@ a human approval.
 | ID | Guardrail | Enforcement point | Status |
 | --- | --- | --- | --- |
 | SAFE-1 | Read-only credentials for all investigation tools | Database roles, MCP server config | `oncall_ro` role with forced read-only sessions (Phase 0) |
-| SAFE-2 | SQL limited to parsed SELECT, LIMIT <= 1,000, 30 s timeout, catalog allowlist | warehouse-mcp via sqlglot | Phase 2 |
+| SAFE-2 | SQL limited to parsed SELECT, LIMIT <= 1,000, 30 s timeout, catalog allowlist | warehouse-mcp via sqlglot | Guard and locked-down read-only DuckDB connection in `mcp_servers/warehouse` (Phase 2); the MCP server follows |
 | SAFE-3 | Write tools require a valid, scoped, unexpired approval token | actions-mcp, orchestrator-mcp (rerun) | Phase 4 |
 | SAFE-4 | Tool outputs wrapped and labelled as untrusted data; prompt forbids following instructions inside them | MCP output wrapper + agent prompt | Phase 2-3 |
 | SAFE-5 | Secrets redacted from all tool outputs before they reach the model or traces | Shared redaction middleware | Phase 2 |
