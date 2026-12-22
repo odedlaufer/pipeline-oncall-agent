@@ -3,13 +3,25 @@ version: 2
 sources:
   - name: raw
     schema: raw
+    # owner: who to contact; produced_by and origin: the Airflow task that loads the table and
+    # where its data comes from, so lineage reaches past dbt (read by lineage-mcp).
+    config:
+      meta:
+        owner: data-platform@example.invalid
     tables:
       - name: green_trips
         description: Daily deliveries of NYC TLC green taxi trips.
         config:
+          meta:
+            produced_by: lab_c_daily.ingest_landing
+            origin: TLC green taxi daily delivery (landing parquet)
           loaded_at_field: loaded_at
           freshness:
             warn_after: {count: 26, period: hour}
             error_after: {count: 48, period: hour}
       - name: taxi_zones
         description: TLC taxi zone lookup.
+        config:
+          meta:
+            produced_by: lab_c_daily.fetch_zone_reference
+            origin: TLC taxi zone reference API
