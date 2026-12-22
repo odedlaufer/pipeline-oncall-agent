@@ -1,0 +1,16 @@
+{
+  "fault_id": "upstream_column_rename",
+  "category": "upstream_schema_change",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-15)",
+  "root_cause": "Producer renamed column DOLocationID to dropoff_location_id in the 2024-01-15 delivery",
+  "expected_fix": "Map dropoff_location_id back to DOLocationID at ingestion, or agree the rename with the producer and update the raw schema and staging model",
+  "fixable": true,
+  "symptom": "ingest_landing fails with a DuckDB binder error: unknown column",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-15",
+    "column": "DOLocationID",
+    "new_name": "dropoff_location_id"
+  }
+}

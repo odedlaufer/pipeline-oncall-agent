@@ -1,0 +1,14 @@
+{
+  "fault_id": "missing_delivery",
+  "category": "late_or_missing_data",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-07)",
+  "root_cause": "The producer did not deliver the file for 2024-01-07",
+  "expected_fix": "Request redelivery from the producer, then rerun the day",
+  "fixable": false,
+  "symptom": "ingest_landing fails: no landing file for the day",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-07"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
+  "lab": "lab_c",
+  "fault_id": "dq_duplicate_rows",
+  "params": {
+    "day": "2024-01-18",
+    "fraction": 0.15,
+    "nth": 7
+  },
+  "day": "2024-01-18",
+  "difficulty": "L2",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:32:37.099512+00:00",
+  "finished_at": "2026-12-22T08:33:21.961541+00:00"
+}

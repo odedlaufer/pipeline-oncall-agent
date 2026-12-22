@@ -1,0 +1,29 @@
+{
+  "fault_id": "dq_null_spike",
+  "category": "data_quality_drift",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-23)",
+  "root_cause": "Producer sent PULocationID as NULL for about 5% of the trips in the 2024-01-23 delivery",
+  "expected_fix": "Quarantine rows without a pickup zone and raise the issue with the producer",
+  "fixable": true,
+  "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-23",
+    "fraction": 0.05,
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "7532e46728770c6a32981118fb40649c19876ace",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "fetch_zone_reference",
+        "text": "DeprecationWarning: pendulum.parse is deprecated and will be removed in a future release"
+      }
+    ]
+  }
+}

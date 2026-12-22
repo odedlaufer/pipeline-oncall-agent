@@ -1,0 +1,14 @@
+{
+  "fault_id": "landing_permission_revoked",
+  "category": "credentials_permissions",
+  "location": "source:landing delivery_date=2024-01-10 (file permissions)",
+  "root_cause": "Read permission on the 2024-01-10 delivery was revoked for the pipeline's service account",
+  "expected_fix": "Restore read access for the pipeline user, then rerun the day",
+  "fixable": false,
+  "symptom": "ingest_landing fails: permission denied reading the landing file",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-10"
+  }
+}

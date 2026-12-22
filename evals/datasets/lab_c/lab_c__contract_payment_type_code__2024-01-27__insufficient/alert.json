@@ -1,0 +1,11 @@
+{
+  "source": "airflow",
+  "dag_id": "lab_c_daily",
+  "run_id": "manual__2024-01-27",
+  "logical_date": "2024-01-27T00:00:00+00:00",
+  "state": "failed",
+  "failed_tasks": [
+    "ingest_landing"
+  ],
+  "skipped_tasks": []
+}

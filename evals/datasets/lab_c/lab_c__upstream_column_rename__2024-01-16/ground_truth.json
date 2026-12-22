@@ -1,0 +1,16 @@
+{
+  "fault_id": "upstream_column_rename",
+  "category": "upstream_schema_change",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-16)",
+  "root_cause": "Producer renamed column fare_amount to fare in the 2024-01-16 delivery",
+  "expected_fix": "Map fare back to fare_amount at ingestion, or agree the rename with the producer and update the raw schema and staging model",
+  "fixable": true,
+  "symptom": "ingest_landing fails with a DuckDB binder error: unknown column",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-16",
+    "column": "fare_amount",
+    "new_name": "fare"
+  }
+}

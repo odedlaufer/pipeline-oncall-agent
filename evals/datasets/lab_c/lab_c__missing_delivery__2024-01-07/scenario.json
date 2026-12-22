@@ -1,0 +1,16 @@
+{
+  "incident_id": "lab_c__missing_delivery__2024-01-07",
+  "lab": "lab_c",
+  "fault_id": "missing_delivery",
+  "params": {
+    "day": "2024-01-07"
+  },
+  "day": "2024-01-07",
+  "difficulty": "L1",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:21:06.186109+00:00",
+  "finished_at": "2026-12-22T08:21:51.029377+00:00"
+}

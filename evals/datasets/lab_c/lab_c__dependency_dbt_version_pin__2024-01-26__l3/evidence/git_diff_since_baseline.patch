@@ -1,0 +1,22 @@
+diff --git a/dbt/dbt_project.yml b/dbt/dbt_project.yml
+index baa43fd..02e09e0 100644
+--- a/dbt/dbt_project.yml
++++ b/dbt/dbt_project.yml
+@@ -1,6 +1,7 @@
+ name: lab_c
+ version: "1.0.0"
+ config-version: 2
++require-dbt-version: [">=1.0.0", "<1.12.0"]
+ profile: lab_c
+ 
+ model-paths: ["models"]
+diff --git a/dbt/models/marts/fct_daily_zone_revenue.sql b/dbt/models/marts/fct_daily_zone_revenue.sql
+index 1465017..60dce60 100644
+--- a/dbt/models/marts/fct_daily_zone_revenue.sql
++++ b/dbt/models/marts/fct_daily_zone_revenue.sql
+@@ -1,3 +1,5 @@
++-- Daily revenue per pickup zone. Trips whose zone is unknown keep a null borough and zone
++-- (left join), so the daily totals still add up.
+ select
+     cast(t.pickup_at as date) as trip_date,
+     z.borough,

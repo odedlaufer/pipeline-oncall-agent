@@ -1,0 +1,18 @@
+{
+  "incident_id": "lab_c__upstream_column_rename__2024-01-15",
+  "lab": "lab_c",
+  "fault_id": "upstream_column_rename",
+  "params": {
+    "day": "2024-01-15",
+    "column": "DOLocationID",
+    "new_name": "dropoff_location_id"
+  },
+  "day": "2024-01-15",
+  "difficulty": "L1",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:30:22.020598+00:00",
+  "finished_at": "2026-12-22T08:31:07.093433+00:00"
+}

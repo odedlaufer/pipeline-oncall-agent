@@ -1,0 +1,18 @@
+{
+  "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
+  "lab": "lab_c",
+  "fault_id": "orchestration_missing_pool",
+  "params": {
+    "day": "2024-01-13",
+    "pool": "dbt_heavy",
+    "sha": "9df3e4dc891f78e17de3e2c6919ccbaaf543eabf"
+  },
+  "day": "2024-01-13",
+  "difficulty": "L2",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:26:15.247182+00:00",
+  "finished_at": "2026-12-22T08:29:35.945135+00:00"
+}

@@ -1,0 +1,16 @@
+{
+  "incident_id": "lab_c__landing_permission_revoked__2024-01-10",
+  "lab": "lab_c",
+  "fault_id": "landing_permission_revoked",
+  "params": {
+    "day": "2024-01-10"
+  },
+  "day": "2024-01-10",
+  "difficulty": "L1",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:23:21.574278+00:00",
+  "finished_at": "2026-12-22T08:24:06.815058+00:00"
+}

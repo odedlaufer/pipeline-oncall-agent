@@ -1,0 +1,17 @@
+{
+  "fault_id": "contract_payment_type_code",
+  "category": "contract_violation",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-19)",
+  "root_cause": "Producer started sending payment_type code 9, which data contract green_trips v1 does not allow, in about 50% of the trips in the 2024-01-19 delivery",
+  "expected_fix": "Agree code 9 with the producer and add it to the contract (green_trips.json) and downstream mappings, or have the producer stop sending it; then rerun the day",
+  "fixable": true,
+  "symptom": "ingest_landing fails with ContractViolationError; the day's rejected rows are in raw.green_trips_quarantine with reason payment_type=9",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-19",
+    "code": 9,
+    "fraction": 0.5,
+    "contract": "green_trips v1"
+  }
+}

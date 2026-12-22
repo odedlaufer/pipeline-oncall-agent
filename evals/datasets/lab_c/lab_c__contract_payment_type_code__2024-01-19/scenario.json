@@ -1,0 +1,20 @@
+{
+  "incident_id": "lab_c__contract_payment_type_code__2024-01-19",
+  "lab": "lab_c",
+  "fault_id": "contract_payment_type_code",
+  "params": {
+    "day": "2024-01-19",
+    "code": 9,
+    "fraction": 0.5,
+    "nth": 2,
+    "contract": "Contract(name='green_trips', version=1, max_reject_ratio=0.01, columns={'VendorID': ColumnRule(kind='integer', allowed=('1', '2', '6'), nullable=False), 'RatecodeID': ColumnRule(kind='integer', allowed=('1', '2', '3', '4', '5', '6', '99'), nullable=True), 'store_and_fwd_flag': ColumnRule(kind='text', allowed=('Y', 'N'), nullable=True), 'payment_type': ColumnRule(kind='integer', allowed=('0', '1', '2', '3', '4', '5', '6'), nullable=True), 'trip_type': ColumnRule(kind='integer', allowed=('1', '2'), nullable=True)})"
+  },
+  "day": "2024-01-19",
+  "difficulty": "L1",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:33:21.964237+00:00",
+  "finished_at": "2026-12-22T08:34:07.030378+00:00"
+}

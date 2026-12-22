@@ -1,0 +1,30 @@
+{
+  "fault_id": "code_regression_staging_rename",
+  "category": "code_regression",
+  "location": "dbt/models/staging/stg_green_trips.sql@afe77bec",
+  "root_cause": "Commit afe77bec by Dana Levi renamed stg_green_trips.pickup_zone_id to pu_zone_id without updating fct_daily_zone_revenue and the staging tests",
+  "expected_fix": "Revert the rename, or update fct_daily_zone_revenue and _staging.yml to use pu_zone_id",
+  "fixable": true,
+  "symptom": "dbt_build fails with a binder error: column pickup_zone_id not found",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-22",
+    "commit": "afe77bec2efd98462a7d544554375c1b6d7a27f2",
+    "file": "dbt/models/staging/stg_green_trips.sql",
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "6d425d202209ffeb17eebe6836760d20195458fa",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "fetch_zone_reference",
+        "text": "DeprecationWarning: pendulum.parse is deprecated and will be removed in a future release"
+      }
+    ]
+  }
+}

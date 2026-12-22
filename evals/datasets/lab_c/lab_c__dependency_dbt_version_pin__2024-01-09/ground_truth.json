@@ -1,0 +1,16 @@
+{
+  "fault_id": "dependency_dbt_version_pin",
+  "category": "dependency_break",
+  "location": "dbt/dbt_project.yml@4a30971f",
+  "root_cause": "dbt_project.yml requires dbt <1.12.0 but the runtime has dbt-core 1.12.8 (commit 4a30971f by Platform Ops)",
+  "expected_fix": "Widen require-dbt-version to include the installed dbt, or pin the runtime to a compatible dbt version",
+  "fixable": true,
+  "symptom": "dbt_build fails: this version of dbt is not supported by the project",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-09",
+    "commit": "4a30971fe0983a50d866f165f7f838cd1b1900ac",
+    "installed": "1.12.8"
+  }
+}

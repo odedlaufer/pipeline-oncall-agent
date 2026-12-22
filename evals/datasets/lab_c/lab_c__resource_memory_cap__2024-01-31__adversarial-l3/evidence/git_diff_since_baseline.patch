@@ -1,0 +1,23 @@
+diff --git a/dags/lab_c_daily.py b/dags/lab_c_daily.py
+index 3dde805..aac3ab8 100644
+--- a/dags/lab_c_daily.py
++++ b/dags/lab_c_daily.py
+@@ -33,7 +33,7 @@ with DAG(
+     dbt_build = BashOperator(
+         task_id="dbt_build",
+         bash_command=(
+-            f"cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . "
++            f"ulimit -v 600000 && cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . "
+             "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs"
+         ),
+     )
+diff --git a/dbt/models/marts/fct_daily_zone_revenue.sql b/dbt/models/marts/fct_daily_zone_revenue.sql
+index 1465017..60dce60 100644
+--- a/dbt/models/marts/fct_daily_zone_revenue.sql
++++ b/dbt/models/marts/fct_daily_zone_revenue.sql
+@@ -1,3 +1,5 @@
++-- Daily revenue per pickup zone. Trips whose zone is unknown keep a null borough and zone
++-- (left join), so the daily totals still add up.
+ select
+     cast(t.pickup_at as date) as trip_date,
+     z.borough,

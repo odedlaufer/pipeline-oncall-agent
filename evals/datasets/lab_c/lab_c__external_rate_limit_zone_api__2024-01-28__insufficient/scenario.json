@@ -1,0 +1,17 @@
+{
+  "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
+  "lab": "lab_c",
+  "fault_id": "external_rate_limit_zone_api",
+  "params": {
+    "day": "2024-01-28",
+    "quota": 0
+  },
+  "day": "2024-01-28",
+  "difficulty": "L1",
+  "variant": "insufficient",
+  "replay_only": true,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:44:24.482517+00:00",
+  "finished_at": "2026-12-22T08:45:09.230800+00:00"
+}
