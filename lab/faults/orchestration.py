@@ -14,6 +14,7 @@ DAG_FILE = "dags/lab_c_daily.py"
 class MissingPool(Fault):
     fault_id = "orchestration_missing_pool"
     category = Category.ORCHESTRATION_MISCONFIG
+    level = "L2"  # a DAG commit shows up as a run timeout with dbt_build never started
 
     def __init__(self, day: str, pool: str = "dbt_heavy") -> None:
         if not pool.isidentifier():

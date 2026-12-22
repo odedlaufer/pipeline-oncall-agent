@@ -14,6 +14,7 @@ DAG_FILE = "dags/lab_c_daily.py"
 class MemoryCap(Fault):
     fault_id = "resource_memory_cap"
     category = Category.RESOURCE_EXHAUSTION
+    level = "L2"  # a DAG commit shows up as dbt running out of memory, like data growth would
 
     def __init__(self, day: str, limit_kb: str | int = 600000) -> None:
         self.day = date.fromisoformat(day).isoformat()

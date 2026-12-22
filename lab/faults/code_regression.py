@@ -14,6 +14,7 @@ STAGING_FILE = "dbt/models/staging/stg_green_trips.sql"
 class StagingColumnRename(Fault):
     fault_id = "code_regression_staging_rename"
     category = Category.CODE_REGRESSION
+    level = "L2"  # a staging commit breaks the downstream mart model
 
     def __init__(self, day: str) -> None:
         self.day = date.fromisoformat(day).isoformat()

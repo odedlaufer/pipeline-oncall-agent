@@ -60,6 +60,10 @@ class GroundTruth:
 class Fault(ABC):
     fault_id: ClassVar[str]
     category: ClassVar[Category]
+    # FR-LAB3: L1 when the failing task's error names the cause; L2 when the cause sits away
+    # from where the failure shows (upstream data, an earlier commit, the DAG). L3 is not a
+    # property of a fault: red herrings make any fault L3 (lab/scenarios/difficulty.py).
+    level: ClassVar[str] = "L1"
 
     @abstractmethod
     def inject(self, ctx: LabContext) -> GroundTruth: ...

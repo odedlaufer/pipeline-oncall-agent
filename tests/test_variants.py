@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 
 from lab.faults.base import Category, Fault, GroundTruth, LabContext
-from lab.scenarios import runner, stack, variants
+from lab.lab_c.workspace import reset_workspace
+from lab.scenarios import difficulty, runner, stack, variants
 
 RUN = "manual__2024-01-06"
 LOGS = [
@@ -195,3 +196,49 @@ def test_plain_run_is_unchanged(tmp_path: Path, fake_stack: dict[str, Any]) -> N
     assert "variant" not in truth["details"]
     assert _read(out / "scenario.json")["variant"] == "none"
     assert FakeFault.reverted
+
+
+def test_red_herrings_make_any_fault_l3_and_are_reverted(
+    tmp_path: Path, fake_stack: dict[str, Any], lab_ctx: LabContext
+) -> None:
+    reset_workspace(lab_ctx.workspace)
+    mart = lab_ctx.workspace / difficulty.HERRING_FILE
+    before = mart.read_text()
+    summary = runner.run_scenario(
+        FakeFault(), "2024-01-06", tmp_path / "out", red_herring=True, ctx=lab_ctx
+    )
+    out = tmp_path / "out" / "lab_c__fake_fault__2024-01-06__l3"
+    assert summary["incident_id"] == out.name
+    assert _read(out / "scenario.json")["difficulty"] == "L3"
+    herrings = _read(out / "ground_truth.json")["details"]["red_herrings"]
+    assert [h["kind"] for h in herrings] == ["commit", "log_warning"]
+    assert herrings[1]["task_id"] == "fetch_zone_reference"  # a task that did not fail
+    assert herrings[1]["text"] in (out / "evidence" / "logs.jsonl").read_text()
+    assert mart.read_text() == before  # the herring commit was reverted
+
+
+def test_adversarial_and_red_herring_combine(
+    tmp_path: Path, fake_stack: dict[str, Any], lab_ctx: LabContext
+) -> None:
+    reset_workspace(lab_ctx.workspace)
+    runner.run_scenario(
+        FakeFault(), "2024-01-06", tmp_path, red_herring=True, variant="adversarial", ctx=lab_ctx
+    )
+    truth = _read(tmp_path / "lab_c__fake_fault__2024-01-06__adversarial-l3" / "ground_truth.json")
+    assert truth["adversarial"] and len(truth["details"]["red_herrings"]) == 2
+
+
+def test_red_herring_needs_evidence(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="red herrings need evidence"):
+        runner.run_scenario(
+            FakeFault(), "2024-01-06", tmp_path, red_herring=True, variant="insufficient"
+        )
+
+
+def test_plain_run_records_the_faults_own_level(tmp_path: Path, fake_stack: dict[str, Any]) -> None:
+    FakeFault.level = "L2"
+    try:
+        runner.run_scenario(FakeFault(), "2024-01-06", tmp_path)
+    finally:
+        FakeFault.level = "L1"
+    assert _read(tmp_path / "lab_c__fake_fault__2024-01-06" / "scenario.json")["difficulty"] == "L2"

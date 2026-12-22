@@ -135,8 +135,10 @@ FAULT ?= upstream_column_rename
 SCENARIO_OUT ?= data/scenarios/lab_c
 # Evidence variant: insufficient or adversarial (empty for none).
 VARIANT ?=
+# Set RED_HERRING=1 for difficulty L3 (a harmless recent commit and an unrelated warning).
+RED_HERRING ?=
 
 .PHONY: lab-c-scenario
 
 lab-c-scenario:
-	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT) $(if $(VARIANT),--variant $(VARIANT))
+	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT) $(if $(VARIANT),--variant $(VARIANT)) $(if $(RED_HERRING),--red-herring)
