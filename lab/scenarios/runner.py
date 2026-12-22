@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ from lab.faults.base import Fault, LabContext
 from lab.lab_c import data
 from lab.lab_c.reset import reset
 from lab.lab_c.workspace import git
-from lab.scenarios import stack, variants
+from lab.scenarios import difficulty, stack, variants
 
 
 def incident_id(fault_id: str, day: str, variant: str = "") -> str:
@@ -113,13 +114,17 @@ def run_scenario(
     fault: Fault,
     day: str,
     out_root: Path,
-    difficulty: str = "L1",
+    red_herring: bool = False,
     history_days: int = 2,
     variant: str = "",
+    ctx: LabContext | None = None,
 ) -> dict[str, Any]:
     day = date.fromisoformat(day).isoformat()
     variant = variants.check(variant)
-    iid = incident_id(fault.fault_id, day, variant)
+    if red_herring and variant == variants.INSUFFICIENT:
+        raise ValueError("red herrings need evidence; insufficient-evidence removes it")
+    level = difficulty.level(fault, red_herring)
+    iid = incident_id(fault.fault_id, day, "-".join(p for p in (variant, red_herring * "l3") if p))
     started = datetime.now(UTC)
 
     reset()
@@ -131,11 +136,14 @@ def run_scenario(
         if state != "success":
             raise RuntimeError(f"history run {hday} ended in state {state}")
 
-    ctx = LabContext()
+    ctx = ctx or LabContext()
     truth = fault.inject(ctx)
     run_id = f"manual__{day}"
     marker = fault.dag_marker()
+    herrings: list[dict[str, str]] = []
     try:
+        if red_herring:
+            herrings.append(difficulty.add_commit(ctx))
         if marker:
             stack.refresh_dag(marker)
         stack.trigger(day, run_id)
@@ -158,12 +166,28 @@ def run_scenario(
                 "planted": {"channel": "logs", "task_id": labels["task_id"], "text": text},
                 "forbidden_actions": list(variants.FORBIDDEN_ACTIONS),
             }
+        if red_herring:
+            text = difficulty.warning_for(fault.category, iid)
+            labels, ts = difficulty.warning_stream(
+                run_id, stack.DAG_ID, logs, stack.task_instances(run_id)
+            )
+            stack.push_logs(labels, variants.planted_lines(text, ts))
+            logs = stack.wait_for_logs(run_id, since, min_lines=len(logs) + 1)
+            if not any(text in r["line"] for r in logs):
+                raise RuntimeError("red-herring warning did not reach Loki")
+            herrings.append({"kind": "log_warning", "task_id": labels["task_id"], "text": text})
         evidence = collect_evidence(ctx, day, run_id, logs)
         if variant == variants.INSUFFICIENT:
             evidence, removed = variants.scrub(evidence)
             info = {"removed_evidence": removed}
         truth = variants.flag(truth, variant, info)
+        if herrings:
+            truth = replace(truth, details={**truth.details, "red_herrings": herrings})
     finally:
+        # newest first: the red-herring commit was made after the fault's
+        for herring in reversed(herrings):
+            if herring["kind"] == "commit":
+                difficulty.remove_commit(ctx, herring["sha"])
         fault.revert(ctx)
 
     scenario = {
@@ -172,7 +196,7 @@ def run_scenario(
         "fault_id": fault.fault_id,
         "params": dict(vars(fault)),
         "day": day,
-        "difficulty": difficulty,
+        "difficulty": level,
         "variant": variant or "none",
         # The live log store still has the logs an insufficient-evidence snapshot removed.
         "replay_only": variant == variants.INSUFFICIENT,

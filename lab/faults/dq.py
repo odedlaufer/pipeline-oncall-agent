@@ -12,6 +12,7 @@ from lab.lab_c import data
 class DuplicateRows(Fault):
     fault_id = "dq_duplicate_rows"
     category = Category.DATA_QUALITY_DRIFT
+    level = "L2"  # duplicates in the landing data surface as a unique test failure in dbt
 
     def __init__(self, day: str, fraction: str | float = 0.05) -> None:
         self.day = date.fromisoformat(day).isoformat()
@@ -52,6 +53,7 @@ class DuplicateRows(Fault):
 class NullSpike(Fault):
     fault_id = "dq_null_spike"
     category = Category.DATA_QUALITY_DRIFT
+    level = "L2"  # nulls in the landing data surface as a not_null test failure in dbt
 
     def __init__(self, day: str, fraction: str | float = 0.05) -> None:
         self.day = date.fromisoformat(day).isoformat()

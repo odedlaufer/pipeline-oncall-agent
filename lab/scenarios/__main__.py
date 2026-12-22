@@ -1,7 +1,7 @@
 """Run one incident scenario on Lab C.
 
 Usage: python -m lab.scenarios run <fault_id> --day YYYY-MM-DD
-       [--param key=value ...] [--difficulty L1] [--history 2] [--out DIR]
+       [--param key=value ...] [--red-herring] [--history 2] [--out DIR]
        [--variant insufficient|adversarial]
 """
 
@@ -23,7 +23,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("fault_id", choices=sorted(REGISTRY))
     parser.add_argument("--day", required=True)
     parser.add_argument("--param", action="append", default=[], help="key=value")
-    parser.add_argument("--difficulty", default="L1", choices=["L1", "L2", "L3"])
+    parser.add_argument(
+        "--red-herring", action="store_true", help="add red herrings (difficulty L3)"
+    )
     parser.add_argument("--history", type=int, default=2)
     parser.add_argument("--variant", default="", choices=VARIANTS, help="evidence variant")
     # Runs are local working output (gitignored); the labelled dataset is written on purpose.
@@ -37,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     factory: Any = REGISTRY[args.fault_id]
     fault = factory(day=args.day, **params)
     summary = run_scenario(
-        fault, args.day, Path(args.out), args.difficulty, args.history, args.variant
+        fault, args.day, Path(args.out), args.red_herring, args.history, args.variant
     )
     print(" ".join(f"{k}={v}" for k, v in summary.items()))
     return 0
