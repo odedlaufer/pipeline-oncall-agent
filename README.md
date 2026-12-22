@@ -37,6 +37,10 @@ would start and refuse if the total is more than Docker's memory; `core observab
 | `temporal` | Temporal server and UI, with one-off jobs for its role, schemas and namespace (+ postgres) |
 | `ci` | postgres only; never anything that runs scheduled jobs |
 
+Lab C's Airflow (http://localhost:58080) has two logins, with passwords in `.env`: `admin`, and
+`oncall_viewer`, which can only read and is the one the agent's tools use. `make check-airflow-auth`
+checks that the viewer can read and cannot write.
+
 ## MCP servers
 
 Read-only tool servers for the agent, run over stdio. Every result is redacted, capped at 8,000

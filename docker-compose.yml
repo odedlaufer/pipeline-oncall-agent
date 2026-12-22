@@ -249,7 +249,8 @@ services:
     image: oncall-airflow:3.4.1
     profiles: [lab-c]
     mem_limit: 1536m
-    command: standalone
+    # Writes the two logins' passwords, then runs airflow standalone.
+    command: ["bash", "/opt/oncall/infra/airflow/start.sh"]
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set in .env}@postgres:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
@@ -261,7 +262,12 @@ services:
       AIRFLOW__CORE__DAGS_FOLDER: /opt/oncall/data/lab_c/workspace/dags
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
       AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?set in .env}
-      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      # Logins instead of "everyone is admin": oncall_viewer can only read (SAFE-1).
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "False"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin,oncall_viewer:viewer"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/simple_auth_manager_passwords.json
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?set in .env}
+      AIRFLOW_VIEWER_PASSWORD: ${AIRFLOW_VIEWER_PASSWORD:?set in .env}
       AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?set in .env}
       AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY:?set in .env}
       PYTHONPATH: /opt/oncall
@@ -272,6 +278,7 @@ services:
       - ./lab:/opt/oncall/lab:ro
       - ./data/lab_c:/opt/oncall/data/lab_c
       - airflow_logs:/opt/airflow/logs
+      - ./infra/airflow/start.sh:/opt/oncall/infra/airflow/start.sh:ro
     ports:
       - "127.0.0.1:58080:8080"
     depends_on:

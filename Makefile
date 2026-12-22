@@ -118,6 +118,12 @@ check-temporal:
 	$(COMPOSE_ALL) run --rm --no-deps --entrypoint temporal temporal-namespace operator namespace describe -n oncall --address temporal:7233 2>&1 | grep -E 'Name|State' | head -n 4
 	curl -fsS -o /dev/null -w 'temporal ui http %{http_code}\n' http://localhost:58233/
 
+.PHONY: check-airflow-auth
+
+# oncall_viewer can read Airflow's API and cannot write; nothing is open without a token (SAFE-1).
+check-airflow-auth:
+	set -a; . ./.env; set +a; uv run python scripts/check_airflow_auth.py
+
 .PHONY: check-lab-logs gate-phase0
 
 check-lab-logs:
