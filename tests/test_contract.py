@@ -72,6 +72,26 @@ def test_few_broken_rows_are_quarantined_and_the_rest_loads(tmp_path: Path) -> N
     assert _count(wh, "raw.green_trips_quarantine") == 1
 
 
+def _contract_result(warehouse: Path) -> tuple[Any, ...]:
+    with duckdb.connect(str(warehouse)) as con:
+        rows = con.execute(
+            "SELECT CAST(delivery_date AS VARCHAR), total_rows, rejected_rows, status "
+            "FROM raw.contract_results"
+        ).fetchall()
+    assert len(rows) == 1  # one result per delivery day, replaced on re-run
+    return tuple(rows[0])
+
+
+def test_each_load_records_its_contract_result(tmp_path: Path) -> None:
+    landing, wh = _day(tmp_path, bad=1, total=200), tmp_path / "wh.duckdb"
+    ingest("2024-01-05", landing, wh)
+    assert _contract_result(wh) == ("2024-01-05", 200, 1, "passed_with_quarantine")
+    with pytest.raises(ContractViolationError):
+        bad = _day(tmp_path / "again", bad=50, total=200)
+        ingest("2024-01-05", bad, wh)
+    assert _contract_result(wh) == ("2024-01-05", 200, 50, "rejected")
+
+
 def test_too_many_broken_rows_reject_the_day(tmp_path: Path) -> None:
     landing, wh = _day(tmp_path, bad=50, total=200), tmp_path / "wh.duckdb"
     with pytest.raises(ContractViolationError, match=r"50 of 200 rows .*payment_type=7\.0 \(50\)"):
