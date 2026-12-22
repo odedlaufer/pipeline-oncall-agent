@@ -19,7 +19,7 @@ a human approval.
 | SAFE-1 | Read-only credentials for all investigation tools | Database roles, MCP server config | `oncall_ro` role with forced read-only sessions (Phase 0) |
 | SAFE-2 | SQL limited to parsed SELECT, LIMIT <= 1,000, 30 s timeout, catalog allowlist | warehouse-mcp via sqlglot | Guard and locked-down read-only DuckDB connection in `mcp_servers/warehouse` (Phase 2); the MCP server follows |
 | SAFE-3 | Write tools require a valid, scoped, unexpired approval token | actions-mcp, orchestrator-mcp (rerun) | Phase 4 |
-| SAFE-4 | Tool outputs wrapped and labelled as untrusted data; prompt forbids following instructions inside them | MCP output wrapper + agent prompt | Phase 2-3 |
+| SAFE-4 | Tool outputs wrapped and labelled as untrusted data; prompt forbids following instructions inside them | MCP output wrapper + agent prompt | Wrapper in `mcp_servers/common/output.py`: redact, cap size, wrap with an unguessable closing id, flag text addressed to the agent (Phase 2); `UNTRUSTED_DATA_RULE` goes into the agent prompt in Phase 3 |
 | SAFE-5 | Secrets redacted from all tool outputs before they reach the model or traces | Shared redaction middleware | Redactor in `mcp_servers/common/redaction.py`: this deployment's secrets from `.env`, known token formats and secret-named fields (Phase 2); applied by every MCP server as it is added |
 | SAFE-6 | Per-incident budgets: tool calls, wall time, model spend | LangGraph limits + LiteLLM budgets | LiteLLM spend tracking in place (Phase 0); limits in Phase 3 |
 | SAFE-7 | Sandbox has no network and no credentials | sandbox-mcp container policy | Phase 4 |
