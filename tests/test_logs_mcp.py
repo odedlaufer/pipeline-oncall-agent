@@ -17,7 +17,7 @@ from mcp_servers.common.calls import ToolCall
 from mcp_servers.common.redaction import Redactor
 from mcp_servers.common.tools import Blocked
 from mcp_servers.logs import logql
-from mcp_servers.logs.backend import LokiBackend
+from mcp_servers.logs.backend import LokiBackend, pick_lines
 from mcp_servers.logs.server import LAB_LABELS, build_server
 
 INCIDENT = Path("evals/datasets/lab_c/lab_c__contract_payment_type_code__2024-01-14/evidence")
@@ -154,7 +154,7 @@ def test_error_context_finds_the_cause_before_the_error(loki: tuple[FakeLoki, st
     joined = "\n".join(failed["lines"])
     assert "ContractViolationError: 358 of 1432 rows (25.0%)" in joined
     assert "ERROR Task failed with exception | AirflowException: Bash command failed" in joined
-    assert not any(re.fullmatch(r".*: \s*\^+\s*", line) for line in failed["lines"])
+    assert not any(re.fullmatch(r".*: (INFO )?[\s^~]*", line) for line in failed["lines"])
     assert all(t["error_lines"] == 0 for t in body["tasks"][1:])
     assert calls[0].allowed and calls[0].error is None
 
@@ -221,6 +221,17 @@ def test_loki_down_is_a_failure_not_a_block() -> None:
     result, calls = _run("http://127.0.0.1:9", fn)
     assert result.is_error and "Loki is not reachable" in _text(result)
     assert calls[0].allowed and calls[0].error == "LokiError"
+
+
+def test_pick_lines_keeps_errors_and_nearest_lines_within_budget() -> None:
+    texts = [f"line {i} " + "z" * 90 for i in range(100)]
+    errors = [50, 90]
+    shown = pick_lines(texts, errors, before=30, after=5, budget=2500)
+    assert 50 in shown and 90 in shown
+    assert sum(len(json.dumps(texts[i])) + 4 for i in shown) <= 2500
+    assert {49, 48, 89, 88} <= set(shown) and 20 not in shown  # nearest before go first
+    assert pick_lines(texts, [], before=3, after=5, budget=10_000) == [97, 98, 99]
+    assert pick_lines(["x" * 9000, "short"], [0], before=3, after=5) == []  # nothing fits
 
 
 def test_scope_keeps_matchers_and_pipeline() -> None:
