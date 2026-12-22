@@ -1,0 +1,29 @@
+{
+  "fault_id": "external_rate_limit_zone_api",
+  "category": "external_rate_limit",
+  "location": "external:zone-reference-api GET /v1/zones",
+  "root_cause": "The zone-reference API provider cut the quota to 0 requests per minute (free plan), so every call returns HTTP 429 Too Many Requests",
+  "expected_fix": "Restore the quota with the provider or wait for it to reset, then rerun the day; to stop a 429 blocking the pipeline, fall back to the last good zone lookup",
+  "fixable": false,
+  "symptom": "fetch_zone_reference fails after 3 attempts with HTTP 429 Too Many Requests; ingest_landing and dbt_build are upstream_failed",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-25",
+    "quota_per_minute": 0,
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "290da5b63d140885436b3957cf4e94ce22e94059",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "fetch_zone_reference",
+        "text": "WARNING - DuckDB checkpoint took 3.1s; warehouse.duckdb is now 1.2 GB"
+      }
+    ]
+  }
+}

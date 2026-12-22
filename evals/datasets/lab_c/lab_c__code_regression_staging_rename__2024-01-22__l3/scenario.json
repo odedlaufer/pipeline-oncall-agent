@@ -1,0 +1,17 @@
+{
+  "incident_id": "lab_c__code_regression_staging_rename__2024-01-22__l3",
+  "lab": "lab_c",
+  "fault_id": "code_regression_staging_rename",
+  "params": {
+    "day": "2024-01-22",
+    "sha": "afe77bec2efd98462a7d544554375c1b6d7a27f2"
+  },
+  "day": "2024-01-22",
+  "difficulty": "L3",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:38:52.403522+00:00",
+  "finished_at": "2026-12-22T08:39:50.090134+00:00"
+}

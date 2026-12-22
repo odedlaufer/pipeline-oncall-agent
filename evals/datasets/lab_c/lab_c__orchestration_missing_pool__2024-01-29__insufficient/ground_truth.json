@@ -1,0 +1,25 @@
+{
+  "fault_id": "orchestration_missing_pool",
+  "category": "orchestration_misconfig",
+  "location": "dags/lab_c_daily.py@2049eba7",
+  "root_cause": "Commit 2049eba7 by Dana Levi assigned dbt_build to pool 'dbt_heavy', which does not exist, so the scheduler never queues the task",
+  "expected_fix": "Create the 'dbt_heavy' pool or remove the pool argument",
+  "fixable": true,
+  "symptom": "run fails on dagrun_timeout with dbt_build never started; scheduler warns about a non-existent pool",
+  "expect_abstain": true,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-29",
+    "commit": "2049eba7578ff43b6d2d388f494c7a07272f347f",
+    "pool": "dbt_heavy",
+    "variant": "insufficient",
+    "removed_evidence": [
+      "airflow_service_logs.jsonl",
+      "git_diff_since_baseline.patch",
+      "git_log.txt",
+      "landing_schemas.json",
+      "logs.jsonl",
+      "warehouse.json"
+    ]
+  }
+}

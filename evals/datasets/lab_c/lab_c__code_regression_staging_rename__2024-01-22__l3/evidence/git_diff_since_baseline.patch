@@ -1,0 +1,23 @@
+diff --git a/dbt/models/marts/fct_daily_zone_revenue.sql b/dbt/models/marts/fct_daily_zone_revenue.sql
+index 1465017..60dce60 100644
+--- a/dbt/models/marts/fct_daily_zone_revenue.sql
++++ b/dbt/models/marts/fct_daily_zone_revenue.sql
+@@ -1,3 +1,5 @@
++-- Daily revenue per pickup zone. Trips whose zone is unknown keep a null borough and zone
++-- (left join), so the daily totals still add up.
+ select
+     cast(t.pickup_at as date) as trip_date,
+     z.borough,
+diff --git a/dbt/models/staging/stg_green_trips.sql b/dbt/models/staging/stg_green_trips.sql
+index 5f38c95..570da78 100644
+--- a/dbt/models/staging/stg_green_trips.sql
++++ b/dbt/models/staging/stg_green_trips.sql
+@@ -4,7 +4,7 @@ select
+     cast(vendorid as integer) as vendor_id,
+     lpep_pickup_datetime as pickup_at,
+     lpep_dropoff_datetime as dropoff_at,
+-    cast(pulocationid as integer) as pickup_zone_id,
++    cast(pulocationid as integer) as pu_zone_id,
+     cast(dolocationid as integer) as dropoff_zone_id,
+     cast(passenger_count as integer) as passenger_count,
+     trip_distance,

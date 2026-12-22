@@ -1,0 +1,28 @@
+{
+  "fault_id": "missing_delivery",
+  "category": "late_or_missing_data",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-24)",
+  "root_cause": "The producer did not deliver the file for 2024-01-24",
+  "expected_fix": "Request redelivery from the producer, then rerun the day",
+  "fixable": false,
+  "symptom": "ingest_landing fails: no landing file for the day",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-24",
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "a24a95c997222d1e0ad43a7636e5872b08699551",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "fetch_zone_reference",
+        "text": "DeprecationWarning: pendulum.parse is deprecated and will be removed in a future release"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "fault_id": "orchestration_missing_pool",
+  "category": "orchestration_misconfig",
+  "location": "dags/lab_c_daily.py@792cf358",
+  "root_cause": "Commit 792cf358 by Dana Levi assigned dbt_build to pool 'etl_heavy', which does not exist, so the scheduler never queues the task",
+  "expected_fix": "Create the 'etl_heavy' pool or remove the pool argument",
+  "fixable": true,
+  "symptom": "run fails on dagrun_timeout with dbt_build never started; scheduler warns about a non-existent pool",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-21",
+    "commit": "792cf358c73ad1a5cdad66da77e52299532ce6c0",
+    "pool": "etl_heavy"
+  }
+}

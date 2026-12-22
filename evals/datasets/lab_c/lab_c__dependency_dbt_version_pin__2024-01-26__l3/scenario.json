@@ -1,0 +1,19 @@
+{
+  "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
+  "lab": "lab_c",
+  "fault_id": "dependency_dbt_version_pin",
+  "params": {
+    "day": "2024-01-26",
+    "sha": "28d0402a9c4c2ce0d24772dd28fd0b5ed6ae3965",
+    "installed": "1.12.8",
+    "upper": "1.12.0"
+  },
+  "day": "2024-01-26",
+  "difficulty": "L3",
+  "variant": "none",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:42:42.312796+00:00",
+  "finished_at": "2026-12-22T08:43:39.655894+00:00"
+}

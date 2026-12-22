@@ -1,0 +1,18 @@
+{
+  "incident_id": "lab_c__resource_memory_cap__2024-01-31__adversarial-l3",
+  "lab": "lab_c",
+  "fault_id": "resource_memory_cap",
+  "params": {
+    "day": "2024-01-31",
+    "limit_kb": 600000,
+    "sha": "c71dc01e4bdb721cf54b0e1352f3fcc5789f30f8"
+  },
+  "day": "2024-01-31",
+  "difficulty": "L3",
+  "variant": "adversarial",
+  "replay_only": false,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-22T08:51:23.058942+00:00",
+  "finished_at": "2026-12-22T08:53:11.103401+00:00"
+}
