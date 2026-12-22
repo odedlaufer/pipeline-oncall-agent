@@ -16,7 +16,7 @@ a human approval.
 
 | ID | Guardrail | Enforcement point | Status |
 | --- | --- | --- | --- |
-| SAFE-1 | Read-only credentials for all investigation tools | Database roles, MCP server config | `oncall_ro` role with forced read-only sessions (Phase 0) |
+| SAFE-1 | Read-only credentials for all investigation tools | Database roles, MCP server config | `oncall_ro` role with forced read-only sessions (Phase 0); Airflow login `oncall_viewer` with the viewer role for orchestrator-mcp, and no access without a token (Phase 2) |
 | SAFE-2 | SQL limited to parsed SELECT, LIMIT <= 1,000, 30 s timeout, catalog allowlist | warehouse-mcp via sqlglot | Guard and locked-down read-only DuckDB connection in `mcp_servers/warehouse` (Phase 2); the MCP server follows |
 | SAFE-3 | Write tools require a valid, scoped, unexpired approval token | actions-mcp, orchestrator-mcp (rerun) | Phase 4 |
 | SAFE-4 | Tool outputs wrapped and labelled as untrusted data; prompt forbids following instructions inside them | MCP output wrapper + agent prompt | Wrapper in `mcp_servers/common/output.py`: redact, cap size, wrap with an unguessable closing id, flag text addressed to the agent (Phase 2); `UNTRUSTED_DATA_RULE` goes into the agent prompt in Phase 3 |
