@@ -36,3 +36,15 @@ would start and refuse if the total is more than Docker's memory; `core observab
 | `observability` | tracing + logs |
 | `temporal` | Temporal server and UI, with one-off jobs for its role, schemas and namespace (+ postgres) |
 | `ci` | postgres only; never anything that runs scheduled jobs |
+
+## Incident dataset
+
+The labelled incidents live in `evals/datasets/lab_c`, one folder per incident with the alert,
+the evidence snapshot and the ground truth; `manifest.json` lists them with their dev or test
+split. The repo is the source of truth.
+
+| Command | What it does |
+| --- | --- |
+| `make dataset` | Runs the plan's missing or invalid incidents on Lab C (resumable; `LIMIT=N` caps it) |
+| `make dataset-validate` | Checks every incident and rewrites `manifest.json` |
+| `make dataset-sync` | Mirrors the manifest into the Langfuse datasets `lab_c/dev` and `lab_c/test`: only changed items are written, and items no longer in the manifest are archived; `DRY_RUN=1` writes nothing |

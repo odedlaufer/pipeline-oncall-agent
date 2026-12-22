@@ -138,7 +138,7 @@ VARIANT ?=
 # Set RED_HERRING=1 for difficulty L3 (a harmless recent commit and an unrelated warning).
 RED_HERRING ?=
 
-.PHONY: dataset dataset-validate
+.PHONY: dataset dataset-validate dataset-sync
 
 DATASET_PLAN ?= evals/datasets/lab_c/plan.json
 
@@ -150,6 +150,11 @@ dataset:
 # Checks every incident in the plan and writes evals/datasets/lab_c/manifest.json.
 dataset-validate:
 	uv run python -m lab.scenarios validate --plan $(DATASET_PLAN)
+
+# Mirrors the committed dataset into the Langfuse datasets lab_c/dev and lab_c/test (needs the
+# tracing profile up and the Langfuse API keys in .env). DRY_RUN=1 reports changes, writes nothing.
+dataset-sync:
+	set -a; . ./.env; set +a; uv run python -m evals.langfuse_sync $(if $(DRY_RUN),--dry-run)
 
 .PHONY: lab-c-scenario
 
