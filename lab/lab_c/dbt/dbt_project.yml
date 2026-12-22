@@ -8,9 +8,14 @@ test-paths: ["tests"]
 target-path: target
 clean-targets: [target, dbt_packages]
 
+# meta.owner is who to contact about a model; lineage-mcp's asset_owner reads it.
 models:
   lab_c:
     staging:
       +materialized: view
+      +meta:
+        owner: data-platform@example.invalid
     marts:
       +materialized: table
+      +meta:
+        owner: analytics@example.invalid
