@@ -32,9 +32,13 @@ with DAG(
     )
     dbt_build = BashOperator(
         task_id="dbt_build",
+        # The task keeps dbt's exit code; the test results are archived for quality-mcp either
+        # way, and archiving can never fail the task.
         bash_command=(
             f"cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . "
-            "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs"
+            "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs; rc=$?; "
+            f"{VENV_BIN}/python -m lab.lab_c.dq archive /tmp/dbt/target/run_results.json "
+            "--run-id '{{ run_id }}' || true; exit $rc"
         ),
     )
     fetch_zone_reference = BashOperator(

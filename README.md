@@ -53,6 +53,7 @@ characters and wrapped as untrusted data, and every call is logged as one JSON l
 | orchestrator-mcp | `uv run python -m mcp_servers.orchestrator` | `list_runs`, `get_run`, `get_task_log`, `get_dag_or_flow_definition` |
 | git-mcp | `uv run python -m mcp_servers.git` | `recent_commits`, `get_diff`, `blame` |
 | lineage-mcp | `uv run python -m mcp_servers.lineage` | `upstream`, `downstream`, `asset_owner` |
+| quality-mcp | `uv run python -m mcp_servers.quality` | `get_check_results`, `get_quarantine_stats` |
 
 warehouse-mcp reads the Lab C warehouse and landing partitions under `data/lab_c`
 (`WAREHOUSE_PATH` and `LANDING_DIR` override them), on a read-only connection.
@@ -65,6 +66,9 @@ it), with git isolated from your own git config, hooks and pagers.
 lineage-mcp builds its graph with `dbt parse` of the workspace's dbt project (`DBT_PROJECT_DIR`
 overrides it), without touching the warehouse; owners and the Airflow tasks that load each source
 come from the project's `meta`.
+quality-mcp reads dbt's test results, which the DAG archives after each build under
+`data/lab_c/dq` (dbt overwrites them otherwise), the contract result of each delivery in
+`raw.contract_results`, and `raw.green_trips_quarantine`.
 
 A client that starts a server over stdio must pass the environment, including the secrets from
 `.env`: the MCP SDK otherwise starts it with only a minimal one, and the server's redaction

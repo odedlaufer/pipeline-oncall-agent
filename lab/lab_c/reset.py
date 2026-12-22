@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lab.lab_c import data
+from lab.lab_c import data, dq
 from lab.lab_c.workspace import WORKSPACE, reset_workspace
 
 BASELINE_DAYS = ("2024-01-01", "2024-01-02", "2024-01-03")
@@ -34,6 +34,7 @@ def reset(baseline_days: tuple[str, ...] = BASELINE_DAYS) -> dict[str, object]:
     for path in data.LANDING_DIR.glob("delivery_date=*/*.parquet"):
         path.chmod(0o644)
     shutil.rmtree(data.LANDING_DIR, ignore_errors=True)
+    shutil.rmtree(dq.DQ_DIR, ignore_errors=True)  # quality results belong to the lab state
     partitions = data.split_daily()
     for path in (data.WAREHOUSE, Path(f"{data.WAREHOUSE}.wal")):
         path.unlink(missing_ok=True)

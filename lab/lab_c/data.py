@@ -148,12 +148,33 @@ def ingest(
             f"CREATE TEMP TABLE day_rows AS SELECT *, {rules.reject_reasons_sql()} "
             f"AS __reject_reasons FROM {src}"
         )
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS raw.contract_results (delivery_date DATE, "
+            "contract VARCHAR, contract_version INTEGER, total_rows BIGINT, rejected_rows BIGINT, "
+            "reject_ratio DOUBLE, max_reject_ratio DOUBLE, status VARCHAR, checked_at TIMESTAMP)"
+        )
         counts = con.execute("SELECT count(*), count(__reject_reasons) FROM day_rows").fetchone()
         total, rejected = (int(counts[0]), int(counts[1])) if counts else (0, 0)
         over = total > 0 and rejected / total > rules.max_reject_ratio
+        status = "rejected" if over else "passed_with_quarantine" if rejected else "passed"
         con.execute("BEGIN TRANSACTION")
-        for table in ("raw.green_trips", "raw.green_trips_quarantine"):
+        for table in ("raw.green_trips", "raw.green_trips_quarantine", "raw.contract_results"):
             con.execute(f"DELETE FROM {table} WHERE delivery_date = CAST(? AS DATE)", [day])
+        # One result per delivery day, kept with the load for quality-mcp.
+        con.execute(
+            "INSERT INTO raw.contract_results VALUES "
+            "(CAST(? AS DATE), ?, ?, ?, ?, ?, ?, ?, CAST(now() AS TIMESTAMP))",
+            [
+                day,
+                rules.name,
+                rules.version,
+                total,
+                rejected,
+                rejected / total if total else 0.0,
+                rules.max_reject_ratio,
+                status,
+            ],
+        )
         # raw first, and quarantine only when something was rejected, so a schema change still
         # fails on raw.green_trips rather than pointing at the contract.
         if not over:

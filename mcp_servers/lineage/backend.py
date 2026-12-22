@@ -42,6 +42,7 @@ class Graph:
     nodes: dict[str, dict[str, Any]]  # key -> name, type, owner, materialized, checks, ...
     parents: dict[str, list[str]]
     children: dict[str, list[str]] = field(default_factory=dict)
+    tests: dict[str, tuple[str, str]] = field(default_factory=dict)  # test id -> (asset key, label)
 
     def __post_init__(self) -> None:
         for child, parents in self.parents.items():
@@ -57,13 +58,14 @@ def _dbt() -> str:
 def build_graph(manifest: dict[str, Any]) -> Graph:
     nodes: dict[str, dict[str, Any]] = {}
     checks: dict[str, list[str]] = {}
-    for node in manifest["nodes"].values():
+    tests: dict[str, tuple[str, str]] = {}
+    for uid, node in manifest["nodes"].items():
         if node["resource_type"] == "test" and node.get("attached_node"):
             name = (node.get("test_metadata") or {}).get("name") or node["name"]
             column = node.get("column_name")
-            checks.setdefault(node["attached_node"], []).append(
-                f"{name}({column})" if column else name
-            )
+            label = f"{name}({column})" if column else name
+            checks.setdefault(node["attached_node"], []).append(label)
+            tests[uid] = (node["attached_node"], label)
     everything = {**manifest["nodes"], **manifest["sources"]}
     for uid, node in everything.items():
         if node["resource_type"] not in _ASSET_TYPES:
@@ -93,7 +95,7 @@ def build_graph(manifest: dict[str, Any]) -> Graph:
             origin = f"origin:{meta['origin']}"
             nodes[origin] = {"name": origin, "type": "external", "aliases": {origin.lower()}}
             parents[upstream_of] = [*parents.get(upstream_of, []), origin]
-    return Graph(nodes, parents)
+    return Graph(nodes, parents, tests=tests)
 
 
 @dataclass
@@ -165,6 +167,11 @@ class DbtLineage:
         if self._cache is None or self._cache[0] != fingerprint:
             self._cache = (fingerprint, build_graph(self._parse()))
         return self._cache[1]
+
+    def resolve(self, asset: str) -> tuple[Graph, str]:
+        """The graph and the key of an asset by any of its names."""
+        graph = self.graph()
+        return graph, self._resolve(graph, asset)
 
     def _resolve(self, graph: Graph, asset: str) -> str:
         wanted = asset.strip().lower()
