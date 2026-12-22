@@ -37,6 +37,22 @@ would start and refuse if the total is more than Docker's memory; `core observab
 | `temporal` | Temporal server and UI, with one-off jobs for its role, schemas and namespace (+ postgres) |
 | `ci` | postgres only; never anything that runs scheduled jobs |
 
+## MCP servers
+
+Read-only tool servers for the agent, run over stdio. Every result is redacted, capped at 8,000
+characters and wrapped as untrusted data, and every call is logged as one JSON line on stderr.
+
+| Server | Run with | Tools |
+| --- | --- | --- |
+| warehouse-mcp | `uv run python -m mcp_servers.warehouse` | `describe_table`, `sample_rows`, `run_readonly_sql`, `compare_schema` |
+
+warehouse-mcp reads the Lab C warehouse and landing partitions under `data/lab_c`
+(`WAREHOUSE_PATH` and `LANDING_DIR` override them), on a read-only connection.
+
+A client that starts a server over stdio must pass the environment, including the secrets from
+`.env`: the MCP SDK otherwise starts it with only a minimal one, and the server's redaction
+matches the deployment's secrets by their values.
+
 ## Incident dataset
 
 The labelled incidents live in `evals/datasets/lab_c`, one folder per incident with the alert,
