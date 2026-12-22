@@ -138,6 +138,19 @@ VARIANT ?=
 # Set RED_HERRING=1 for difficulty L3 (a harmless recent commit and an unrelated warning).
 RED_HERRING ?=
 
+.PHONY: dataset dataset-validate
+
+DATASET_PLAN ?= evals/datasets/lab_c/plan.json
+
+# Runs the plan's missing or invalid incidents into evals/datasets/lab_c; run it again to resume
+# after an interruption. caffeinate (macOS) keeps the laptop awake while it runs. LIMIT=N caps it.
+dataset:
+	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m lab.scenarios batch --plan $(DATASET_PLAN) $(if $(LIMIT),--limit $(LIMIT))
+
+# Checks every incident in the plan and writes evals/datasets/lab_c/manifest.json.
+dataset-validate:
+	uv run python -m lab.scenarios validate --plan $(DATASET_PLAN)
+
 .PHONY: lab-c-scenario
 
 lab-c-scenario:

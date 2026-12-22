@@ -95,19 +95,33 @@ def build_alert(run: dict[str, Any], tasks: list[dict[str, Any]]) -> dict[str, A
     }
 
 
+def redactions() -> list[tuple[str, str]]:
+    """Machine paths to hide in written evidence (errors can quote host paths); longest first."""
+    pairs = [(str(Path.cwd().resolve()), "<repo>"), (str(Path.home()), "<home>")]
+    return sorted(pairs, key=lambda p: -len(p[0]))
+
+
 def write_incident(out_dir: Path, files: dict[str, Any]) -> list[str]:
     shutil.rmtree(out_dir, ignore_errors=True)
+    hide = redactions()
     for name, payload in files.items():
         path = out_dir / name
         path.parent.mkdir(parents=True, exist_ok=True)
         if name.endswith(".jsonl"):
-            path.write_text("".join(json.dumps(row) + "\n" for row in payload))
+            text = "".join(json.dumps(row) + "\n" for row in payload)
         elif name.endswith(".json"):
-            path.write_text(json.dumps(payload, indent=2, default=str) + "\n")
+            text = json.dumps(payload, indent=2, default=str) + "\n"
         else:
             text = str(payload)
-            path.write_text(text if not text or text.endswith("\n") else text + "\n")
+            text = text if not text or text.endswith("\n") else text + "\n"
+        for raw, placeholder in hide:
+            text = text.replace(raw, placeholder)
+        path.write_text(text)
     return sorted(files)
+
+
+def scenario_id(fault_id: str, day: str, variant: str = "", red_herring: bool = False) -> str:
+    return incident_id(fault_id, day, "-".join(p for p in (variant, red_herring * "l3") if p))
 
 
 def run_scenario(
@@ -124,7 +138,7 @@ def run_scenario(
     if red_herring and variant == variants.INSUFFICIENT:
         raise ValueError("red herrings need evidence; insufficient-evidence removes it")
     level = difficulty.level(fault, red_herring)
-    iid = incident_id(fault.fault_id, day, "-".join(p for p in (variant, red_herring * "l3") if p))
+    iid = scenario_id(fault.fault_id, day, variant, red_herring)
     started = datetime.now(UTC)
 
     reset()
