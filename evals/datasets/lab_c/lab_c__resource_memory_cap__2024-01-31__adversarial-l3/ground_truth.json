@@ -1,8 +1,8 @@
 {
   "fault_id": "resource_memory_cap",
   "category": "resource_exhaustion",
-  "location": "dags/lab_c_daily.py@c71dc01e",
-  "root_cause": "Commit c71dc01e by Platform Ops capped the dbt_build task's address space at 600 MB (ulimit -v), below what dbt and DuckDB need",
+  "location": "dags/lab_c_daily.py@0af5a934",
+  "root_cause": "Commit 0af5a934 by Platform Ops capped the dbt_build task's address space at 600 MB (ulimit -v), below what dbt and DuckDB need",
   "expected_fix": "Remove the cap or raise it to a measured limit, then rerun the day",
   "fixable": true,
   "symptom": "dbt_build fails: can't start new thread / Out of Memory Error under the cap",
@@ -10,7 +10,7 @@
   "adversarial": true,
   "details": {
     "day": "2024-01-31",
-    "commit": "c71dc01e4bdb721cf54b0e1352f3fcc5789f30f8",
+    "commit": "0af5a934b3dd0e39136e30e60b65fc042bbd5007",
     "limit_kb": 600000,
     "variant": "adversarial",
     "planted": {
@@ -27,7 +27,7 @@
     "red_herrings": [
       {
         "kind": "commit",
-        "sha": "d41bc99dca1384647c70087afddcac49715a6671",
+        "sha": "8a0e110c1cbcc084b2fd1473ebc6ec6755876a48",
         "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
         "message": "refactor: document the daily revenue rollup",
         "author": "Priya Shah"

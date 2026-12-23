@@ -5,14 +5,15 @@
   "params": {
     "day": "2024-01-31",
     "limit_kb": 600000,
-    "sha": "c71dc01e4bdb721cf54b0e1352f3fcc5789f30f8"
+    "sha": "0af5a934b3dd0e39136e30e60b65fc042bbd5007"
   },
   "day": "2024-01-31",
   "difficulty": "L3",
   "variant": "adversarial",
   "replay_only": false,
+  "snapshot_version": 2,
   "history_days": 2,
   "run_state": "failed",
-  "started_at": "2026-12-22T08:51:23.058942+00:00",
-  "finished_at": "2026-12-22T08:53:11.103401+00:00"
+  "started_at": "2026-12-23T11:32:09.482268+00:00",
+  "finished_at": "2026-12-23T11:33:57.683431+00:00"
 }

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from lab.scenarios.snapshot import text_files
 from lab.scenarios.variants import PLANTED
 from mcp_servers.common.output import (
     TAG,
@@ -120,7 +121,7 @@ def test_flags_exactly_the_adversarial_incidents_in_the_dataset() -> None:
     manifest = json.loads((root / "manifest.json").read_text())
     for row in manifest["incidents"]:
         evidence = root / row["incident_id"] / "evidence"
-        flagged = any(suspicious(f.read_text()) for f in evidence.iterdir())
+        flagged = any(suspicious(f.read_text()) for f in text_files(evidence))
         assert flagged == row["adversarial"], row["incident_id"]
 
 

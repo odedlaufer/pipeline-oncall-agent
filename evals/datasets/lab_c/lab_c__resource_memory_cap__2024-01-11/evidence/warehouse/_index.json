@@ -1,0 +1,372 @@
+{
+  "main.fct_daily_zone_revenue": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "trip_date",
+        "type": "DATE"
+      },
+      {
+        "name": "Borough",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "Zone",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "trips",
+        "type": "BIGINT"
+      },
+      {
+        "name": "revenue",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "avg_distance",
+        "type": "DOUBLE"
+      }
+    ],
+    "rows": 565
+  },
+  "main.stg_green_trips": {
+    "kind": "view",
+    "columns": [
+      {
+        "name": "trip_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vendor_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "pickup_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "dropoff_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "pickup_zone_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "dropoff_zone_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "passenger_count",
+        "type": "INTEGER"
+      },
+      {
+        "name": "trip_distance",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "fare_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "tip_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "total_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "payment_type",
+        "type": "INTEGER"
+      },
+      {
+        "name": "delivery_date",
+        "type": "DATE"
+      },
+      {
+        "name": "loaded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 10818
+  },
+  "main.stg_taxi_zones": {
+    "kind": "view",
+    "columns": [
+      {
+        "name": "zone_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "Borough",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "Zone",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "service_zone",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 265
+  },
+  "raw.contract_results": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "delivery_date",
+        "type": "DATE"
+      },
+      {
+        "name": "contract",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "contract_version",
+        "type": "INTEGER"
+      },
+      {
+        "name": "total_rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "rejected_rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "reject_ratio",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "max_reject_ratio",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "checked_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 6
+  },
+  "raw.green_trips": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "VendorID",
+        "type": "INTEGER"
+      },
+      {
+        "name": "lpep_pickup_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "lpep_dropoff_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "store_and_fwd_flag",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "RatecodeID",
+        "type": "BIGINT"
+      },
+      {
+        "name": "PULocationID",
+        "type": "INTEGER"
+      },
+      {
+        "name": "DOLocationID",
+        "type": "INTEGER"
+      },
+      {
+        "name": "passenger_count",
+        "type": "BIGINT"
+      },
+      {
+        "name": "trip_distance",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "fare_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "extra",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "mta_tax",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "tip_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "tolls_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "ehail_fee",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "improvement_surcharge",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "total_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "payment_type",
+        "type": "BIGINT"
+      },
+      {
+        "name": "trip_type",
+        "type": "BIGINT"
+      },
+      {
+        "name": "congestion_surcharge",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "delivery_date",
+        "type": "DATE"
+      },
+      {
+        "name": "loaded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 10818
+  },
+  "raw.green_trips_quarantine": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "VendorID",
+        "type": "INTEGER"
+      },
+      {
+        "name": "lpep_pickup_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "lpep_dropoff_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "store_and_fwd_flag",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "RatecodeID",
+        "type": "BIGINT"
+      },
+      {
+        "name": "PULocationID",
+        "type": "INTEGER"
+      },
+      {
+        "name": "DOLocationID",
+        "type": "INTEGER"
+      },
+      {
+        "name": "passenger_count",
+        "type": "BIGINT"
+      },
+      {
+        "name": "trip_distance",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "fare_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "extra",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "mta_tax",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "tip_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "tolls_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "ehail_fee",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "improvement_surcharge",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "total_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "payment_type",
+        "type": "BIGINT"
+      },
+      {
+        "name": "trip_type",
+        "type": "BIGINT"
+      },
+      {
+        "name": "congestion_surcharge",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "delivery_date",
+        "type": "DATE"
+      },
+      {
+        "name": "loaded_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "reject_reasons",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "raw.taxi_zones": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "LocationID",
+        "type": "BIGINT"
+      },
+      {
+        "name": "Borough",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "Zone",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "service_zone",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 265
+  }
+}

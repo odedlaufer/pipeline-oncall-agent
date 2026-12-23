@@ -13,7 +13,7 @@
     "red_herrings": [
       {
         "kind": "commit",
-        "sha": "a24a95c997222d1e0ad43a7636e5872b08699551",
+        "sha": "e2f25b9c9acc8ff1208b15a1605cead5472a2f85",
         "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
         "message": "refactor: document the daily revenue rollup",
         "author": "Priya Shah"
