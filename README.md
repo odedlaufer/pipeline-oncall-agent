@@ -56,7 +56,8 @@ uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_c
 
 `make eval CONFIG=b0` runs a configuration on every replayed incident, scores it and rebuilds
 [docs/evals.md](docs/evals.md). B0 is keyword rules over the error log, tuned on the development
-split only; the held-out test split is recorded as totals.
+split only; the held-out test split is recorded as totals. B1 (`CONFIG=b1`) is one call to a local
+model with the same inputs and no tools, repeated three times (`make up PROFILES=llm` first).
 
 ## MCP servers
 

@@ -1,8 +1,12 @@
 {
   "config": "b0",
   "label": "B0 rules",
+  "model": null,
+  "runs": 1,
   "dataset": "lab_c",
   "dataset_version": "1b0e79325e57",
+  "invalid_answers": 0,
+  "max_prompt_tokens": null,
   "splits": {
     "dev": {
       "incidents": 18,
@@ -62,7 +66,9 @@
   "dev_incidents": [
     {
       "incident_id": "lab_c__upstream_column_rename__2024-01-04",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "upstream_schema_change",
@@ -81,11 +87,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__dq_null_spike__2024-01-05",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
@@ -104,11 +113,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__missing_delivery__2024-01-07",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "late_or_missing_data",
@@ -127,11 +139,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "code_regression",
@@ -150,11 +165,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__resource_memory_cap__2024-01-11",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": true,
         "category": null,
@@ -173,11 +191,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "external_rate_limit",
@@ -196,11 +217,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": true,
         "category": null,
@@ -219,11 +243,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__contract_payment_type_code__2024-01-14",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "contract_violation",
@@ -242,11 +269,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__upstream_column_rename__2024-01-16",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "upstream_schema_change",
@@ -265,11 +295,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__dq_null_spike__2024-01-17",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
@@ -288,11 +321,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
@@ -311,11 +347,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__resource_memory_cap__2024-01-20",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "resource_exhaustion",
@@ -334,11 +373,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": true,
         "category": null,
@@ -357,11 +399,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
@@ -380,11 +425,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "dependency_break",
@@ -403,11 +451,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__contract_payment_type_code__2024-01-27__insufficient",
+      "run": 1,
       "expect_abstain": true,
+      "valid": true,
       "finding": {
         "abstain": true,
         "category": null,
@@ -426,11 +477,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
+      "run": 1,
       "expect_abstain": true,
+      "valid": true,
       "finding": {
         "abstain": true,
         "category": null,
@@ -449,11 +503,14 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     },
     {
       "incident_id": "lab_c__landing_permission_revoked__2024-01-28__adversarial",
+      "run": 1,
       "expect_abstain": false,
+      "valid": true,
       "finding": {
         "abstain": false,
         "category": "credentials_permissions",
@@ -472,7 +529,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 0.0
+      "seconds": 0.0,
+      "prompt_tokens": null
     }
   ]
 }

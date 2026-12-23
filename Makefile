@@ -166,10 +166,16 @@ dataset-sync:
 
 .PHONY: eval
 
-# Scores a configuration on the replayed incidents and rebuilds docs/evals.md. CONFIG=b0 (rules).
+# Scores a configuration on the replayed incidents and rebuilds docs/evals.md. CONFIG=b0 (rules) or
+# b1 (single prompt; needs the llm profile and Ollama). b1 answers are cached under data/evals, so
+# an interrupted run continues. LIMIT=N tries the first N dev incidents and records nothing.
 CONFIG ?= b0
+MODEL ?= local-mid
+RUNS ?= 3
 eval:
-	uv run python -m evals.run $(CONFIG)
+	set -a; [ ! -f .env ] || . ./.env; set +a; \
+	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m evals.run $(CONFIG) \
+		--model $(MODEL) --runs $(RUNS) $(if $(LIMIT),--limit $(LIMIT))
 
 lab-c-scenario:
 	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT) $(if $(VARIANT),--variant $(VARIANT)) $(if $(RED_HERRING),--red-herring)

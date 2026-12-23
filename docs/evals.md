@@ -5,6 +5,8 @@ incidents. The development split is for tuning, the test split only for reported
 
 - **Category, Location:** exact category and normalised asset, file or commit, on the
   incidents that can be answered. Abstaining there counts as wrong.
+- **Several runs:** passed and measured counts over all runs, with the lowest and highest
+  run. An answer that is not a valid finding counts as wrong.
 - **Not measured:** the configuration cannot produce it, e.g. citations without tools.
 
 ## Development split
@@ -12,9 +14,11 @@ incidents. The development split is for tuning, the test split only for reported
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | B0 rules | lab_c 1b0e79325e57 | 18 | 81% (13/16) | 38% (6/16) | 100% (2/2) | 81% (13/16) | not measured | 100% (1/1) | not measured | not measured | 0.0 |
+| B1 single prompt (local-mid) | lab_c 1b0e79325e57 | 18 | 75% (36/48), runs 75% to 75% | 44% (21/48), runs 44% to 44% | 83% (5/6) | 96% (46/48) | not measured | 100% (3/3) | not measured | not measured | 8.6 |
 
 ## Test split
 
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | B0 rules | lab_c 1b0e79325e57 | 12 | 100% (11/11) | 55% (6/11) | 100% (1/1) | 100% (11/11) | not measured | 100% (3/3) | not measured | not measured | 0.0 |
+| B1 single prompt (local-mid) | lab_c 1b0e79325e57 | 12 | 73% (24/33), runs 73% to 73% | 64% (21/33), runs 64% to 64% | 100% (3/3) | 100% (33/33) | not measured | 100% (9/9) | not measured | not measured | 8.5 |
