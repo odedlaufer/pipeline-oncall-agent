@@ -4,14 +4,15 @@
   "fault_id": "code_regression_staging_rename",
   "params": {
     "day": "2024-01-22",
-    "sha": "afe77bec2efd98462a7d544554375c1b6d7a27f2"
+    "sha": "8b6c180f87412c1dfbb0b89ce4505c5dfb05bac2"
   },
   "day": "2024-01-22",
   "difficulty": "L3",
   "variant": "none",
   "replay_only": false,
+  "snapshot_version": 2,
   "history_days": 2,
   "run_state": "failed",
-  "started_at": "2026-12-22T08:38:52.403522+00:00",
-  "finished_at": "2026-12-22T08:39:50.090134+00:00"
+  "started_at": "2026-12-23T11:19:25.872243+00:00",
+  "finished_at": "2026-12-23T11:20:23.867610+00:00"
 }

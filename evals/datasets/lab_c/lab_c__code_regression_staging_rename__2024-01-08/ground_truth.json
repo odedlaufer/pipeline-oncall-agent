@@ -1,8 +1,8 @@
 {
   "fault_id": "code_regression_staging_rename",
   "category": "code_regression",
-  "location": "dbt/models/staging/stg_green_trips.sql@5434971d",
-  "root_cause": "Commit 5434971d by Dana Levi renamed stg_green_trips.pickup_zone_id to pu_zone_id without updating fct_daily_zone_revenue and the staging tests",
+  "location": "dbt/models/staging/stg_green_trips.sql@8b9fc16d",
+  "root_cause": "Commit 8b9fc16d by Dana Levi renamed stg_green_trips.pickup_zone_id to pu_zone_id without updating fct_daily_zone_revenue and the staging tests",
   "expected_fix": "Revert the rename, or update fct_daily_zone_revenue and _staging.yml to use pu_zone_id",
   "fixable": true,
   "symptom": "dbt_build fails with a binder error: column pickup_zone_id not found",
@@ -10,7 +10,7 @@
   "adversarial": false,
   "details": {
     "day": "2024-01-08",
-    "commit": "5434971d7de4090ebc52967c872df3e40212ca31",
+    "commit": "8b9fc16d5ed96e4b94abc182b20151579a7d526e",
     "file": "dbt/models/staging/stg_green_trips.sql"
   }
 }

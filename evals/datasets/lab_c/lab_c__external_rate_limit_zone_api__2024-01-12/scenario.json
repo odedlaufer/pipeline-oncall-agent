@@ -10,8 +10,9 @@
   "difficulty": "L1",
   "variant": "none",
   "replay_only": false,
+  "snapshot_version": 2,
   "history_days": 2,
   "run_state": "failed",
-  "started_at": "2026-12-22T08:25:30.125154+00:00",
-  "finished_at": "2026-12-22T08:26:15.245067+00:00"
+  "started_at": "2026-12-23T11:05:55.330517+00:00",
+  "finished_at": "2026-12-23T11:06:40.845783+00:00"
 }

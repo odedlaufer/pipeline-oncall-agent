@@ -5,14 +5,15 @@
   "params": {
     "day": "2024-01-11",
     "limit_kb": 600000,
-    "sha": "6e99ae8143c40120bddcceb55e3907e1a008a61b"
+    "sha": "08dccd662ffae542cb07c9093d40370808db2f57"
   },
   "day": "2024-01-11",
   "difficulty": "L2",
   "variant": "none",
   "replay_only": false,
+  "snapshot_version": 2,
   "history_days": 2,
   "run_state": "failed",
-  "started_at": "2026-12-22T08:24:06.817102+00:00",
-  "finished_at": "2026-12-22T08:25:30.122250+00:00"
+  "started_at": "2026-12-23T11:04:30.070160+00:00",
+  "finished_at": "2026-12-23T11:05:55.320402+00:00"
 }

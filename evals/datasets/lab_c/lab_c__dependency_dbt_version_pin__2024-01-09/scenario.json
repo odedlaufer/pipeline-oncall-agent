@@ -4,7 +4,7 @@
   "fault_id": "dependency_dbt_version_pin",
   "params": {
     "day": "2024-01-09",
-    "sha": "4a30971fe0983a50d866f165f7f838cd1b1900ac",
+    "sha": "8fb15384b171103dc473899e48bbbc256fbbd57e",
     "installed": "1.12.8",
     "upper": "1.12.0"
   },
@@ -12,8 +12,9 @@
   "difficulty": "L1",
   "variant": "none",
   "replay_only": false,
+  "snapshot_version": 2,
   "history_days": 2,
   "run_state": "failed",
-  "started_at": "2026-12-22T08:22:36.669535+00:00",
-  "finished_at": "2026-12-22T08:23:21.571959+00:00"
+  "started_at": "2026-12-23T11:02:58.706479+00:00",
+  "finished_at": "2026-12-23T11:03:44.422613+00:00"
 }

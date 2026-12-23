@@ -1,5 +1,5 @@
 diff --git a/dbt/dbt_project.yml b/dbt/dbt_project.yml
-index baa43fd..02e09e0 100644
+index bc5c3a6..42226c8 100644
 --- a/dbt/dbt_project.yml
 +++ b/dbt/dbt_project.yml
 @@ -1,6 +1,7 @@

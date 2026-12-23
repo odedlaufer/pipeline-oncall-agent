@@ -3,24 +3,24 @@
     "task_id": "fetch_zone_reference",
     "state": "success",
     "try_number": 1,
-    "start_date": "2026-12-22T08:23:47.51461+00:00",
-    "end_date": "2026-12-22T08:23:47.717076+00:00",
-    "duration": 0.202466
+    "start_date": "2026-12-23T11:04:10.208506+00:00",
+    "end_date": "2026-12-23T11:04:10.41908+00:00",
+    "duration": 0.210574
   },
   {
     "task_id": "ingest_landing",
     "state": "failed",
     "try_number": 1,
-    "start_date": "2026-12-22T08:23:48.569787+00:00",
-    "end_date": "2026-12-22T08:23:48.663132+00:00",
-    "duration": 0.093345
+    "start_date": "2026-12-23T11:04:11.245498+00:00",
+    "end_date": "2026-12-23T11:04:11.331064+00:00",
+    "duration": 0.085566
   },
   {
     "task_id": "dbt_build",
     "state": "upstream_failed",
     "try_number": 0,
-    "start_date": "2026-12-22T08:23:49.473341+00:00",
-    "end_date": "2026-12-22T08:23:49.473341+00:00",
+    "start_date": "2026-12-23T11:04:11.527686+00:00",
+    "end_date": "2026-12-23T11:04:11.527686+00:00",
     "duration": 0
   }
 ]

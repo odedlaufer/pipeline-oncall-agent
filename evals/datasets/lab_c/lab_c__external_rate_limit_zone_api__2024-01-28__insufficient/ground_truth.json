@@ -14,11 +14,14 @@
     "variant": "insufficient",
     "removed_evidence": [
       "airflow_service_logs.jsonl",
+      "dbt_run_results",
       "git_diff_since_baseline.patch",
       "git_log.txt",
       "landing_schemas.json",
       "logs.jsonl",
-      "warehouse.json"
+      "warehouse",
+      "warehouse.json",
+      "workspace.bundle"
     ]
   }
 }

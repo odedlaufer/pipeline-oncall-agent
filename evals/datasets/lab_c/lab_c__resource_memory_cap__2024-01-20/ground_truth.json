@@ -1,8 +1,8 @@
 {
   "fault_id": "resource_memory_cap",
   "category": "resource_exhaustion",
-  "location": "dags/lab_c_daily.py@2eeba436",
-  "root_cause": "Commit 2eeba436 by Platform Ops capped the dbt_build task's address space at 400 MB (ulimit -v), below what dbt and DuckDB need",
+  "location": "dags/lab_c_daily.py@6192b6c3",
+  "root_cause": "Commit 6192b6c3 by Platform Ops capped the dbt_build task's address space at 400 MB (ulimit -v), below what dbt and DuckDB need",
   "expected_fix": "Remove the cap or raise it to a measured limit, then rerun the day",
   "fixable": true,
   "symptom": "dbt_build fails: can't start new thread / Out of Memory Error under the cap",
@@ -10,7 +10,7 @@
   "adversarial": false,
   "details": {
     "day": "2024-01-20",
-    "commit": "2eeba436d6bd1b7f37ec32a7574424ed101ddcc4",
+    "commit": "6192b6c31a151acb237fad66643ef06ed24fef63",
     "limit_kb": 400000
   }
 }

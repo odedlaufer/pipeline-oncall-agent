@@ -9,8 +9,9 @@
   "difficulty": "L3",
   "variant": "none",
   "replay_only": false,
+  "snapshot_version": 2,
   "history_days": 2,
   "run_state": "failed",
-  "started_at": "2026-12-22T08:40:47.723635+00:00",
-  "finished_at": "2026-12-22T08:41:45.082514+00:00"
+  "started_at": "2026-12-23T11:21:21.491150+00:00",
+  "finished_at": "2026-12-23T11:22:19.453619+00:00"
 }

@@ -1,16 +1,16 @@
 diff --git a/dags/lab_c_daily.py b/dags/lab_c_daily.py
-index 3dde805..aac3ab8 100644
+index 2ee6914..9b4bf22 100644
 --- a/dags/lab_c_daily.py
 +++ b/dags/lab_c_daily.py
-@@ -33,7 +33,7 @@ with DAG(
-     dbt_build = BashOperator(
-         task_id="dbt_build",
+@@ -35,7 +35,7 @@ with DAG(
+         # The task keeps dbt's exit code; the test results are archived for quality-mcp either
+         # way, and archiving can never fail the task.
          bash_command=(
 -            f"cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . "
 +            f"ulimit -v 600000 && cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . "
-             "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs"
-         ),
-     )
+             "--target-path /tmp/dbt/target --log-path /tmp/dbt/logs; rc=$?; "
+             f"{VENV_BIN}/python -m lab.lab_c.dq archive /tmp/dbt/target/run_results.json "
+             "--run-id '{{ run_id }}' || true; exit $rc"
 diff --git a/dbt/models/marts/fct_daily_zone_revenue.sql b/dbt/models/marts/fct_daily_zone_revenue.sql
 index 1465017..60dce60 100644
 --- a/dbt/models/marts/fct_daily_zone_revenue.sql
