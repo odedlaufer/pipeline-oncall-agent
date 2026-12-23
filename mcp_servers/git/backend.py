@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Protocol
 
+from mcp_servers.common.clock import Clock, utc_now
 from mcp_servers.common.tools import Blocked
 from mcp_servers.logs.backend import LINES_BUDGET
 from mcp_servers.logs.logql import parse_time
@@ -45,6 +46,7 @@ def _path(value: str) -> str:
 @dataclass
 class GitBackend:
     repo: Path
+    now: Clock = utc_now
 
     def _git(self, *args: str) -> str:
         if not (self.repo / ".git").exists():
@@ -89,7 +91,7 @@ class GitBackend:
             raise GitError(f"no such commit: {ref}") from e
 
     def recent_commits(self, path: str | None, since: str | None, limit: int) -> dict[str, Any]:
-        now = datetime.now(UTC)
+        now = self.now()
         start = parse_time(since, now, now - timedelta(days=7))
         args = [
             "log",

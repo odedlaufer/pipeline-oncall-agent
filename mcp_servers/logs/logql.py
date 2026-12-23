@@ -29,8 +29,8 @@ def _selector_end(query: str) -> int:
     raise Blocked("the stream selector is not closed with }")
 
 
-def scope(query: str, forced: dict[str, str]) -> str:
-    """The query with forced label matchers in its stream selector (replacing any the agent set).
+def parse_selector(query: str) -> tuple[list[tuple[str, str, str]], str]:
+    """(label, operator, value) matchers of a log query's stream selector, and the rest of it.
 
     Only log queries are accepted: they start with a stream selector such as {job="airflow"}.
     """
@@ -46,15 +46,21 @@ def scope(query: str, forced: dict[str, str]) -> str:
         m = _MATCHER.match(body, pos)
         if not m:
             raise Blocked(f"could not read the stream selector near: {body[pos : pos + 40]!r}")
-        if m.group(1) not in forced:
-            matchers.append(f'{m.group(1)}{m.group(2)}"{m.group(3)}"')
+        matchers.append((m.group(1), m.group(2), m.group(3)))
         pos = m.end()
         if pos < len(body):
             if body[pos] != ",":
                 raise Blocked("separate label matchers with commas")
             pos += 1
-    matchers += [f'{k}="{v}"' for k, v in forced.items()]
-    return "{" + ", ".join(matchers) + "}" + rest
+    return matchers, rest
+
+
+def scope(query: str, forced: dict[str, str]) -> str:
+    """The query with forced label matchers in its stream selector (replacing any the agent set)."""
+    matchers, rest = parse_selector(query)
+    kept = [f'{k}{op}"{v}"' for k, op, v in matchers if k not in forced]
+    kept += [f'{k}="{v}"' for k, v in forced.items()]
+    return "{" + ", ".join(kept) + "}" + rest
 
 
 def label_value(name: str, value: str) -> str:

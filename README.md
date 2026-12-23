@@ -41,6 +41,17 @@ Lab C's Airflow (http://localhost:58080) has two logins, with passwords in `.env
 `oncall_viewer`, which can only read and is the one the agent's tools use. `make check-airflow-auth`
 checks that the viewer can read and cannot write.
 
+## Offline replay
+
+Evals run the agent against an incident's snapshot instead of the live stack (EV-5): the
+warehouse is rebuilt from its Parquet, the workspace cloned from its bundle, logs and runs come
+from the recorded evidence, and the clock is set to the incident's time. Every MCP server keeps
+its real tools and guards. To replay one call by hand:
+
+```bash
+uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_check_results '{"asset": "stg_green_trips"}'
+```
+
 ## MCP servers
 
 Read-only tool servers for the agent, run over stdio. Every result is redacted, capped at 8,000

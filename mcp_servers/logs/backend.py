@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
+from mcp_servers.common.clock import Clock, utc_now
 from mcp_servers.logs.logql import MAX_LOOKBACK, label_value, scope, window
 
 MAX_LINES = 500
@@ -127,6 +128,7 @@ class LokiBackend:
     labels: dict[str, str]  # forced into every query, e.g. {"lab": "lab-c"}
     dag_id: str = "lab_c_daily"
     timeout_s: float = 30
+    now: Clock = utc_now
 
     def __post_init__(self) -> None:
         if not self.url.startswith(("http://", "https://")):
@@ -165,7 +167,7 @@ class LokiBackend:
         self, query: str, start: str | None, end: str | None, limit: int
     ) -> dict[str, Any]:
         scoped = scope(query, self.labels)
-        t0, t1 = window(start, end)
+        t0, t1 = window(start, end, self.now())
         limit = max(1, min(limit, MAX_LINES))
         # backward: the most recent lines when there are more than limit
         lines = self._query(scoped, t0, t1, limit, "backward")
@@ -190,7 +192,7 @@ class LokiBackend:
             **self.labels,
         }
         query = "{" + ", ".join(f'{k}="{v}"' for k, v in selector.items()) + "}"
-        now = datetime.now(UTC)
+        now = self.now()
         t0, t1 = (
             window(since, None, now) if since else (now - MAX_LOOKBACK + timedelta(minutes=1), now)
         )
