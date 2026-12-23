@@ -24,6 +24,12 @@ from lab.lab_c.workspace import WORKSPACE
 VERSION = 2
 WAREHOUSE_DIR, RUN_RESULTS_DIR, BUNDLE = "warehouse", "dbt_run_results", "workspace.bundle"
 ARTIFACTS = (WAREHOUSE_DIR, RUN_RESULTS_DIR, BUNDLE)
+BINARY_SUFFIXES = (".parquet", ".bundle")
+
+
+def text_files(root: Path) -> list[Path]:
+    """Every text file under root, in order: the snapshot's Parquet and git bundle are skipped."""
+    return [p for p in sorted(root.rglob("*")) if p.is_file() and p.suffix not in BINARY_SUFFIXES]
 
 
 def _warehouse(warehouse: Path, dest: Path) -> dict[str, Any]:

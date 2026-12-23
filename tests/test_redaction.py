@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from lab.scenarios.snapshot import text_files
 from mcp_servers.common.redaction import Redactor, mask
 
 R = Redactor()
@@ -155,7 +156,7 @@ def test_redaction_is_stable() -> None:
 
 def test_no_false_positives_on_the_incident_dataset() -> None:
     # 2 MB of real Airflow, Loki, git and warehouse output: nothing in it is a secret.
-    for path in sorted(Path("evals/datasets/lab_c").rglob("*")):
-        if path.is_file():
-            result = R.text(path.read_text())
-            assert result.total == 0, (path, result.counts)
+    # Every text file, the snapshot's dbt results and warehouse index included.
+    for path in text_files(Path("evals/datasets/lab_c")):
+        result = R.text(path.read_text())
+        assert result.total == 0, (path, result.counts)
