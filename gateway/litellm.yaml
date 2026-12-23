@@ -1,13 +1,16 @@
 # Agent code calls logical model names only; backends are swapped here.
+# num_ctx: Ollama's default is 4k tokens on most laptops and it cuts longer prompts silently.
 model_list:
   - model_name: local-small
     litellm_params:
       model: ollama_chat/qwen3:4b
       api_base: http://host.docker.internal:11434
+      num_ctx: 8192
   - model_name: local-mid
     litellm_params:
       model: ollama_chat/qwen3:8b
       api_base: http://host.docker.internal:11434
+      num_ctx: 8192
 
 litellm_settings:
   callbacks: ["langfuse_otel"]
