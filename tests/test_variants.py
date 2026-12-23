@@ -7,7 +7,7 @@ import pytest
 
 from lab.faults.base import Category, Fault, GroundTruth, LabContext
 from lab.lab_c.workspace import reset_workspace
-from lab.scenarios import difficulty, runner, stack, variants
+from lab.scenarios import difficulty, runner, snapshot, stack, variants
 
 RUN = "manual__2024-01-06"
 LOGS = [
@@ -151,7 +151,15 @@ def fake_stack(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(
         runner, "build_alert", lambda run, tasks: {"failed_tasks": ["ingest_landing"]}
     )
-    return {"pushed": pushed}
+    captured: list[Path] = []
+
+    def capture(warehouse: Path, dest: Path, *args: Any) -> list[str]:
+        captured.append(dest)
+        (dest / "workspace.bundle").write_text("bundle")
+        return ["workspace.bundle"]
+
+    monkeypatch.setattr(snapshot, "capture", capture)
+    return {"pushed": pushed, "captured": captured}
 
 
 def _read(path: Path) -> Any:
@@ -185,6 +193,10 @@ def test_insufficient_run_removes_the_evidence_and_expects_abstention(
     scenario = _read(out / "scenario.json")
     assert (scenario["variant"], scenario["replay_only"]) == ("insufficient", True)
     assert fake_stack["pushed"] == []
+    assert fake_stack["captured"] == [] and not (out / "evidence" / "workspace.bundle").exists()
+    assert {"warehouse", "dbt_run_results", "workspace.bundle"} <= set(
+        truth["details"]["removed_evidence"]
+    )
 
 
 def test_plain_run_is_unchanged(tmp_path: Path, fake_stack: dict[str, Any]) -> None:
@@ -194,6 +206,9 @@ def test_plain_run_is_unchanged(tmp_path: Path, fake_stack: dict[str, Any]) -> N
     truth = _read(out / "ground_truth.json")
     assert truth["expect_abstain"] is False and truth["adversarial"] is False
     assert "variant" not in truth["details"]
+    assert (out / "evidence" / "workspace.bundle").read_text() == "bundle"
+    assert _read(out / "scenario.json")["snapshot_version"] == 2
+    assert not fake_stack["captured"][0].exists()  # the staging folder is removed
     assert _read(out / "scenario.json")["variant"] == "none"
     assert FakeFault.reverted
 

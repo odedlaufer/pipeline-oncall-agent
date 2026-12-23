@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import tempfile
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -19,7 +20,7 @@ from lab.faults.base import Fault, LabContext
 from lab.lab_c import data
 from lab.lab_c.reset import reset
 from lab.lab_c.workspace import git
-from lab.scenarios import difficulty, stack, variants
+from lab.scenarios import difficulty, snapshot, stack, variants
 
 
 def incident_id(fault_id: str, day: str, variant: str = "") -> str:
@@ -151,6 +152,7 @@ def run_scenario(
             raise RuntimeError(f"history run {hday} ended in state {state}")
 
     ctx = ctx or LabContext()
+    staged: Path | None = None
     truth = fault.inject(ctx)
     run_id = f"manual__{day}"
     marker = fault.dag_marker()
@@ -193,7 +195,15 @@ def run_scenario(
         evidence = collect_evidence(ctx, day, run_id, logs)
         if variant == variants.INSUFFICIENT:
             evidence, removed = variants.scrub(evidence)
-            info = {"removed_evidence": removed}
+            info = {"removed_evidence": sorted([*removed, *snapshot.ARTIFACTS])}
+        else:
+            # for replay: the warehouse, dbt results and repository as they are now, fault included
+            staged = Path(tempfile.mkdtemp(prefix="snapshot-"))
+            try:
+                snapshot.capture(ctx.warehouse, staged, ctx.workspace)
+            except BaseException:
+                shutil.rmtree(staged, ignore_errors=True)
+                raise
         truth = variants.flag(truth, variant, info)
         if herrings:
             truth = replace(truth, details={**truth.details, "red_herrings": herrings})
@@ -214,6 +224,7 @@ def run_scenario(
         "variant": variant or "none",
         # The live log store still has the logs an insufficient-evidence snapshot removed.
         "replay_only": variant == variants.INSUFFICIENT,
+        "snapshot_version": snapshot.VERSION,
         "history_days": history_days,
         "run_state": run_state,
         "started_at": started.isoformat(),
@@ -228,6 +239,9 @@ def run_scenario(
         **{f"evidence/{name}": payload for name, payload in evidence.items()},
     }
     written = write_incident(out_root / iid, files)
+    if staged is not None:
+        snapshot.install(staged, out_root / iid)
+        shutil.rmtree(staged, ignore_errors=True)
     return {
         "incident_id": iid,
         "run_state": run_state,

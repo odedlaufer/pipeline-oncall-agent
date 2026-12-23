@@ -64,6 +64,7 @@ def make_incident(root: Path, item: Planned, **overrides: Any) -> Path:
         "variant": item.variant or "none",
         "replay_only": item.variant == "insufficient",
         "run_state": "failed",
+        "snapshot_version": 2,
     }
     scenario.update(overrides.pop("scenario", {}))
     files = {
@@ -74,6 +75,8 @@ def make_incident(root: Path, item: Planned, **overrides: Any) -> Path:
         "evidence/airflow_task_instances.json": [],
         "evidence/logs.jsonl": logs,
     }
+    if item.variant != "insufficient" and overrides.pop("replay", True):
+        files |= {"evidence/warehouse/_index.json": {}, "evidence/workspace.bundle": "bundle"}
     runner.write_incident(out, files)
     return out
 
@@ -83,6 +86,22 @@ ITEM = Planned("dq_null_spike", "2024-01-05")
 
 def test_complete_incident_is_valid(tmp_path: Path) -> None:
     assert dataset.validate(make_incident(tmp_path, ITEM), ITEM) == []
+
+
+def test_snapshot_v2_is_required(tmp_path: Path) -> None:
+    old = make_incident(tmp_path / "a", ITEM, scenario={"snapshot_version": None})
+    assert dataset.validate(old) == ["snapshot_version is None, not 2"]
+    bare = make_incident(tmp_path / "b", ITEM, replay=False)
+    assert dataset.validate(bare) == [
+        "missing replay snapshot evidence/warehouse/_index.json, evidence/workspace.bundle"
+    ]
+    insufficient = Planned("dq_null_spike", "2024-01-05", variant="insufficient")
+    ok = make_incident(tmp_path / "c", insufficient, logs=[])
+    assert dataset.validate(ok) == []
+    (ok / "evidence" / "workspace.bundle").write_text("x")
+    assert dataset.validate(ok) == [
+        "insufficient-evidence incident must not carry the replay snapshot"
+    ]
 
 
 def test_missing_files_are_reported(tmp_path: Path) -> None:
