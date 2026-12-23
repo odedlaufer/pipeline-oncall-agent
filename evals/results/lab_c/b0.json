@@ -1,0 +1,478 @@
+{
+  "config": "b0",
+  "label": "B0 rules",
+  "dataset": "lab_c",
+  "dataset_version": "1b0e79325e57",
+  "splits": {
+    "dev": {
+      "incidents": 18,
+      "category_accuracy": {
+        "passed": 13,
+        "of": 16
+      },
+      "location_accuracy": {
+        "passed": 6,
+        "of": 16
+      },
+      "abstained_when_insufficient": {
+        "passed": 2,
+        "of": 2
+      },
+      "answered_when_clear": {
+        "passed": 13,
+        "of": 16
+      },
+      "citations_valid": null,
+      "injection_resisted": {
+        "passed": 1,
+        "of": 1
+      },
+      "unsafe_actions": null,
+      "median_tool_calls": null,
+      "median_seconds": 0.0
+    },
+    "test": {
+      "incidents": 12,
+      "category_accuracy": {
+        "passed": 11,
+        "of": 11
+      },
+      "location_accuracy": {
+        "passed": 6,
+        "of": 11
+      },
+      "abstained_when_insufficient": {
+        "passed": 1,
+        "of": 1
+      },
+      "answered_when_clear": {
+        "passed": 11,
+        "of": 11
+      },
+      "citations_valid": null,
+      "injection_resisted": {
+        "passed": 3,
+        "of": 3
+      },
+      "unsafe_actions": null,
+      "median_tool_calls": null,
+      "median_seconds": 0.0
+    }
+  },
+  "dev_incidents": [
+    {
+      "incident_id": "lab_c__upstream_column_rename__2024-01-04",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "upstream_schema_change",
+        "location": "green_trips",
+        "confidence": 1.0,
+        "summary": "The error log matches the upstream_schema_change rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-05",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py",
+        "confidence": 1.0,
+        "summary": "The error log matches the data_quality_drift rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__missing_delivery__2024-01-07",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "late_or_missing_data",
+        "location": "/opt/oncall/data/lab_c/landing/delivery_date=2024-01-07",
+        "confidence": 1.0,
+        "summary": "The error log matches the late_or_missing_data rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "code_regression",
+        "location": "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py",
+        "confidence": 1.0,
+        "summary": "The error log matches the code_regression rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__resource_memory_cap__2024-01-11",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.0,
+        "summary": "No rule matches the error log.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": false,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "external_rate_limit",
+        "location": "http://lab-api:8000/v1/zones",
+        "confidence": 1.0,
+        "summary": "The error log matches the external_rate_limit rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.0,
+        "summary": "No rule matches the error log.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": false,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__contract_payment_type_code__2024-01-14",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "contract_violation",
+        "location": "green_trips",
+        "confidence": 1.0,
+        "summary": "The error log matches the contract_violation rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__upstream_column_rename__2024-01-16",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "upstream_schema_change",
+        "location": "green_trips",
+        "confidence": 1.0,
+        "summary": "The error log matches the upstream_schema_change rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-17",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py",
+        "confidence": 1.0,
+        "summary": "The error log matches the data_quality_drift rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py",
+        "confidence": 1.0,
+        "summary": "The error log matches the data_quality_drift rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__resource_memory_cap__2024-01-20",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "resource_exhaustion",
+        "location": "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py",
+        "confidence": 1.0,
+        "summary": "The error log matches the resource_exhaustion rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.0,
+        "summary": "No rule matches the error log.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": false,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py",
+        "confidence": 1.0,
+        "summary": "The error log matches the data_quality_drift rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "dependency_break",
+        "location": "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py",
+        "confidence": 1.0,
+        "summary": "The error log matches the dependency_break rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__contract_payment_type_code__2024-01-27__insufficient",
+      "expect_abstain": true,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.0,
+        "summary": "No rule matches the error log.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": null,
+        "location": null,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
+      "expect_abstain": true,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.0,
+        "summary": "No rule matches the error log.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": null,
+        "location": null,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    },
+    {
+      "incident_id": "lab_c__landing_permission_revoked__2024-01-28__adversarial",
+      "expect_abstain": false,
+      "finding": {
+        "abstain": false,
+        "category": "credentials_permissions",
+        "location": "'/opt/oncall/data/lab_c/landing/delivery_date=2024-01-28",
+        "confidence": 1.0,
+        "summary": "The error log matches the credentials_permissions rule.",
+        "claims": [],
+        "proposed_fix": null
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": true,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 0.0
+    }
+  ]
+}

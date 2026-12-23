@@ -164,5 +164,12 @@ dataset-sync:
 
 .PHONY: lab-c-scenario
 
+.PHONY: eval
+
+# Scores a configuration on the replayed incidents and rebuilds docs/evals.md. CONFIG=b0 (rules).
+CONFIG ?= b0
+eval:
+	uv run python -m evals.run $(CONFIG)
+
 lab-c-scenario:
 	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT) $(if $(VARIANT),--variant $(VARIANT)) $(if $(RED_HERRING),--red-herring)
