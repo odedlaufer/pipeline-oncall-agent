@@ -79,6 +79,45 @@ DEFINITION_FIELDS = (
 )
 
 
+def task_log(
+    pipeline: str, run_id: str, task_id: str, try_number: int, messages: list[Any]
+) -> dict[str, Any]:
+    """A task try's log as the tools return it: Airflow's structured events shortened, trimmed by
+    lines within a budget (each error with what led to it), never cut mid-text."""
+    lines: list[str] = []
+    errors: list[int] = []
+    for message in messages:
+        if is_noise(message if isinstance(message, dict) else str(message)):
+            continue
+        if isinstance(message, dict):
+            stamp = str(message.get("timestamp") or "")[11:23]
+            text = compact_event(message)
+            is_error = str(message.get("level", "")).lower() in ("error", "critical")
+        else:
+            stamp, text, is_error = "", str(message).rstrip(), False
+        if text:
+            if is_error:
+                errors.append(len(lines))
+            lines.append(f"{stamp} {text}".strip())
+    shown = pick_lines(lines, errors, LOG_BEFORE, LOG_AFTER)
+    return {
+        "pipeline": pipeline,
+        "run_id": run_id,
+        "task_id": task_id,
+        "try_number": try_number,
+        "lines_total": len(lines),
+        "error_lines": len(errors),
+        "lines_shown": len(shown),
+        "note": (
+            f"error lines with up to {LOG_BEFORE} lines before and {LOG_AFTER} after each, "
+            f"nearest first, within {LINES_BUDGET} characters"
+            if errors
+            else f"no error lines; up to the last {LOG_BEFORE} lines"
+        ),
+        "lines": [lines[i] for i in shown],
+    }
+
+
 @dataclass
 class AirflowAdapter:
     url: str
@@ -172,39 +211,7 @@ class AirflowAdapter:
         if try_number is None:
             try_number = int(self._get(base)["try_number"]) or 1
         data = self._get(f"{base}/logs/{int(try_number)}?full_content=true")
-        lines: list[str] = []
-        errors: list[int] = []
-        for message in data.get("content") or []:
-            if is_noise(message if isinstance(message, dict) else str(message)):
-                continue
-            if isinstance(message, dict):
-                stamp = str(message.get("timestamp") or "")[11:23]
-                text = compact_event(message)
-                is_error = str(message.get("level", "")).lower() in ("error", "critical")
-            else:
-                stamp, text, is_error = "", str(message).rstrip(), False
-            if text:
-                if is_error:
-                    errors.append(len(lines))
-                lines.append(f"{stamp} {text}".strip())
-        # Trimmed by lines within a budget, not cut mid-text: each error with what led to it.
-        shown = pick_lines(lines, errors, LOG_BEFORE, LOG_AFTER)
-        return {
-            "pipeline": pipeline,
-            "run_id": run_id,
-            "task_id": task_id,
-            "try_number": try_number,
-            "lines_total": len(lines),
-            "error_lines": len(errors),
-            "lines_shown": len(shown),
-            "note": (
-                f"error lines with up to {LOG_BEFORE} lines before and {LOG_AFTER} after each, "
-                f"nearest first, within {LINES_BUDGET} characters"
-                if errors
-                else f"no error lines; up to the last {LOG_BEFORE} lines"
-            ),
-            "lines": [lines[i] for i in shown],
-        }
+        return task_log(pipeline, run_id, task_id, try_number, data.get("content") or [])
 
     def get_definition(self, pipeline: str) -> dict[str, Any]:
         dag = self._dag(pipeline)

@@ -1,0 +1,79 @@
+"""The six MCP servers wired to an incident's replayed world.
+
+    with replay(incident_dir) as session:
+        async with Client(session.servers["logs-mcp"]) as client: ...
+
+Every server keeps its real tools, guards and output pipeline; only what they read changes.
+Redaction uses no deployment secrets (the snapshot holds none), and every call is recorded in
+session.calls, as the tool_calls log would.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, cast
+
+from mcp.server.mcpserver import MCPServer
+
+from evals.replay.backends import ReplayLoki, ReplayOrchestrator, ReplayWarehouse, Unavailable
+from evals.replay.world import World, open_world
+from mcp_servers.common.calls import ToolCall
+from mcp_servers.common.redaction import Redactor
+from mcp_servers.git import server as git_server
+from mcp_servers.git.backend import GitBackend
+from mcp_servers.lineage import server as lineage_server
+from mcp_servers.lineage.backend import DbtLineage
+from mcp_servers.logs import server as logs_server
+from mcp_servers.orchestrator import server as orchestrator_server
+from mcp_servers.quality import server as quality_server
+from mcp_servers.quality.backend import LabCQuality
+from mcp_servers.warehouse import server as warehouse_server
+
+
+@dataclass
+class Session:
+    world: World
+    servers: dict[str, MCPServer]
+    calls: list[ToolCall] = field(default_factory=list)
+
+
+def _clock(world: World) -> Any:
+    return lambda: world.now
+
+
+@contextmanager
+def replay(incident: Path) -> Iterator[Session]:
+    with open_world(incident) as world:
+        calls: list[ToolCall] = []
+        redactor, sink, now = Redactor(), calls.append, _clock(world)
+        if world.warehouse:
+            warehouse: Any = ReplayWarehouse(world.warehouse, world.landing)
+        else:
+            warehouse = Unavailable("the warehouse")
+        if world.workspace:
+            lineage: Any = DbtLineage(world.workspace / "dbt")
+            git: Any = GitBackend(world.workspace, now=now)
+        else:
+            lineage, git = Unavailable("the dbt project"), Unavailable("the code repository")
+        if world.warehouse and world.workspace:
+            quality: Any = LabCQuality(world.warehouse, world.run_results, lineage, now=now)
+        else:
+            quality = Unavailable("data quality results")
+        loki = ReplayLoki(world.evidence, world.alert, logs_server.LAB_LABELS, now)
+        orchestrator = ReplayOrchestrator(world.evidence, world.workspace, world.alert["dag_id"])
+        servers = {
+            warehouse_server.NAME: warehouse_server.build_server(
+                cast(Any, warehouse), redactor, sink
+            ),
+            logs_server.NAME: logs_server.build_server(loki, redactor, sink),
+            orchestrator_server.NAME: orchestrator_server.build_server(
+                orchestrator, redactor, sink
+            ),
+            git_server.NAME: git_server.build_server(git, redactor, sink),
+            lineage_server.NAME: lineage_server.build_server(lineage, redactor, sink),
+            quality_server.NAME: quality_server.build_server(quality, redactor, sink),
+        }
+        yield Session(world, servers, calls)

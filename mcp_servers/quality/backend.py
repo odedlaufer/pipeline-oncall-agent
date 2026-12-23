@@ -18,6 +18,7 @@ from typing import Any, Protocol
 
 import duckdb
 
+from mcp_servers.common.clock import Clock, utc_now
 from mcp_servers.common.tools import Blocked
 from mcp_servers.lineage.backend import DbtLineage
 from mcp_servers.logs.logql import parse_time
@@ -36,8 +37,7 @@ class Quality(Protocol):
     def quarantine_stats(self, day: str | None, window: str | None) -> dict[str, Any]: ...
 
 
-def _since(window: str | None) -> datetime:
-    now = datetime.now(UTC)
+def _since(window: str | None, now: datetime) -> datetime:
     return parse_time(window, now, now - DEFAULT_WINDOW)
 
 
@@ -59,6 +59,7 @@ class LabCQuality:
         default_factory=lambda: {"raw.green_trips": "raw.contract_results"}
     )
     quarantine_table: str = "raw.green_trips_quarantine"
+    now: Clock = utc_now
 
     def _dbt_results(self, asset_key: str, since: datetime) -> list[dict[str, Any]]:
         graph = self.lineage.graph()
@@ -120,7 +121,7 @@ class LabCQuality:
         ]
 
     def check_results(self, asset: str, window: str | None) -> dict[str, Any]:
-        since = _since(window)
+        since = _since(window, self.now())
         graph, key = self.lineage.resolve(asset)
         name = graph.nodes[key]["name"]
         results = self._dbt_results(key, since)
@@ -147,7 +148,7 @@ class LabCQuality:
                 day = date.fromisoformat(day).isoformat()
             except ValueError as e:
                 raise Blocked(f"day must be YYYY-MM-DD, got {day!r}") from e
-        since = _since(window)
+        since = _since(window, self.now())
         table = self.quarantine_table
         with readonly.connect(self.warehouse) as con:
             if table not in _tables(con):
