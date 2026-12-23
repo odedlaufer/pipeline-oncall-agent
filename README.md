@@ -52,6 +52,12 @@ its real tools and guards. To replay one call by hand:
 uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_check_results '{"asset": "stg_green_trips"}'
 ```
 
+## Evaluation
+
+`make eval CONFIG=b0` runs a configuration on every replayed incident, scores it and rebuilds
+[docs/evals.md](docs/evals.md). B0 is keyword rules over the error log, tuned on the development
+split only; the held-out test split is recorded as totals.
+
 ## MCP servers
 
 Read-only tool servers for the agent, run over stdio. Every result is redacted, capped at 8,000
