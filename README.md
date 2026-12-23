@@ -78,7 +78,9 @@ matches the deployment's secrets by their values.
 
 The labelled incidents live in `evals/datasets/lab_c`, one folder per incident with the alert,
 the evidence snapshot and the ground truth; `manifest.json` lists them with their dev or test
-split. The repo is the source of truth.
+split. The repo is the source of truth. For offline replay, each incident (except the
+insufficient-evidence ones) also keeps the warehouse as Parquet, the dbt results so far and a git
+bundle of the workspace, as they were during the incident: a few hundred kilobytes each.
 
 | Command | What it does |
 | --- | --- |

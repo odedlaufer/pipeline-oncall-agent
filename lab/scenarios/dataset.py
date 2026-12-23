@@ -21,7 +21,7 @@ from typing import Any
 
 from lab.faults.base import Category
 from lab.faults.registry import REGISTRY
-from lab.scenarios import variants
+from lab.scenarios import snapshot, variants
 from lab.scenarios.runner import run_scenario, scenario_id
 
 DATASET_DIR = Path("evals/datasets/lab_c")
@@ -88,6 +88,17 @@ def validate(incident: Path, planned: Planned | None = None) -> list[str]:
         return [f"missing {', '.join(missing)}"]
     problems: list[str] = []
     scenario, truth = _read(incident / "scenario.json"), _read(incident / "ground_truth.json")
+    if scenario.get("snapshot_version") != snapshot.VERSION:
+        problems.append(
+            f"snapshot_version is {scenario.get('snapshot_version')!r}, not {snapshot.VERSION}"
+        )
+    elif scenario.get("variant") != variants.INSUFFICIENT:
+        replay = [f"evidence/{snapshot.WAREHOUSE_DIR}/_index.json", f"evidence/{snapshot.BUNDLE}"]
+        absent = [name for name in replay if not (incident / name).exists()]
+        if absent:
+            problems.append(f"missing replay snapshot {', '.join(absent)}")
+    elif any((incident / "evidence" / name).exists() for name in snapshot.ARTIFACTS):
+        problems.append("insufficient-evidence incident must not carry the replay snapshot")
     logs = (incident / "evidence" / "logs.jsonl").read_text()
     if scenario.get("run_state") != "failed":
         problems.append(f"run_state is {scenario.get('run_state')!r}, not 'failed'")
