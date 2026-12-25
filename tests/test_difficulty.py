@@ -6,6 +6,10 @@ from lab.lab_c.workspace import git, reset_workspace
 from lab.scenarios import difficulty
 
 L2 = {
+    "code_regression_trip_id_hash",
+    "code_regression_zone_id_tinyint",
+    "truncated_delivery",
+    "upstream_column_dropped",
     "dq_null_spike",
     "dq_duplicate_rows",
     "code_regression_staging_rename",
