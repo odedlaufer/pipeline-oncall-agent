@@ -58,6 +58,26 @@ uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_c
 [docs/evals.md](docs/evals.md). B0 is keyword rules over the error log, tuned on the development
 split only; the held-out test split is recorded as totals. B1 (`CONFIG=b1`) is one call to a local
 model with the same inputs and no tools, repeated three times (`make up PROFILES=llm` first).
+`CONFIG=agent` runs the agent; with `SPLIT=dev` it is a trial that records nothing and prints the
+wrong answers, for tuning.
+
+## The agent
+
+A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' read-only tools:
+
+`triage → gather → hypothesise ⇄ test → decide (→ repair) → report`
+
+- **Gather** is a fixed list of calls. The model picks what to suspect (up to three causes) and one
+  check for each from a short menu; an unconfirmed first round gets a second.
+- **Report** removes claims that cite no tool call, and abstains when confidence is below 0.5 or the
+  chosen cause was refuted by its own test. An invalid answer gets one repair, then escalates.
+- **Limits** per investigation: 25 tool calls, 10 minutes, 60,000 model tokens. Reaching one gives a
+  partial report and an escalation.
+- State is checkpointed after every step, so an interrupted investigation continues where it
+  stopped.
+
+Prompts are the Markdown files in `agent/prompts/`; every report records their version. Each step's
+model is set in `gateway/routing.yaml`.
 
 ## MCP servers
 

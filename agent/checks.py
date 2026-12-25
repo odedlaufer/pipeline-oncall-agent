@@ -1,0 +1,61 @@
+"""The checks a model can choose from to test a hypothesis: one tool, one text argument.
+
+A narrow menu instead of every tool's full schema, so that small models can use it.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable
+from typing import Any
+
+_NAME = re.compile(r"^[\w.]+$")
+_SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
+
+
+def _named(key: str) -> Callable[[str], dict[str, Any] | None]:
+    return lambda value: {key: value} if _NAME.match(value) else None
+
+
+def _commit(value: str) -> dict[str, Any] | None:
+    found = _SHA.search(value)
+    return {"commit": found[0][:10]} if found else None
+
+
+def _path(value: str) -> dict[str, Any] | None:
+    path = value.split("@")[0].strip()
+    return {"path": path} if path else None
+
+
+def _sql(value: str) -> dict[str, Any] | None:
+    return {"sql": value.rstrip("; \n")} if value else None
+
+
+def _log_text(value: str) -> dict[str, Any] | None:
+    # A JSON string is a valid LogQL string: the text cannot leave its quotes.
+    return {"query": f'{{job="airflow"}} |= {json.dumps(value)}', "limit": 30} if value else None
+
+
+NO_CHECK = "none"
+CHECKS: dict[str, tuple[str, Callable[[str], dict[str, Any] | None]]] = {
+    "get_diff": ("what a commit changed; argument: its id", _commit),
+    "recent_commits": ("commits that touched a file; argument: its path", _path),
+    "get_check_results": ("quality checks of a table; argument: its name", _named("asset")),
+    "describe_table": ("a table's columns and row count; argument: its name", _named("table")),
+    "run_readonly_sql": ("one DuckDB SELECT on the raw and main schemas; argument: the SQL", _sql),
+    "query_logs": ("task log lines of all runs that contain a text; argument: the text", _log_text),
+    "get_dag_or_flow_definition": ("the pipeline's tasks and code; no argument", lambda _: {}),
+}
+
+
+def menu() -> str:
+    lines = [f"- {tool}: {text}" for tool, (text, _) in CHECKS.items()]
+    return "\n".join([*lines, f"- {NO_CHECK}: the evidence above is already enough"])
+
+
+def arguments(tool: str, value: str) -> dict[str, Any] | None:
+    """The tool's arguments, or None when there is nothing to call."""
+    if tool not in CHECKS:
+        return None
+    return CHECKS[tool][1](value.strip())

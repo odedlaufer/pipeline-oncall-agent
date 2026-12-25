@@ -8,10 +8,11 @@ from typing import Any
 import pytest
 import yaml
 
-from evals import llm, run
+from evals import run
 from evals.baselines import context, single_prompt
-from evals.llm import Gateway, GatewayError, Reply
 from evals.replay.world import open_world
+from gateway import client as llm
+from gateway.client import Gateway, GatewayError, Reply
 from lab.faults.base import Category
 
 DATASET = Path("evals/datasets/lab_c")
