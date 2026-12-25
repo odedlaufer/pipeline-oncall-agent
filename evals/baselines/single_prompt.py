@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from agent.schemas import Finding
 from evals.baselines.context import Context
-from evals.llm import Gateway, Reply
+from gateway.client import Gateway, Reply
 from lab.faults.base import Category
 
 INSUFFICIENT = "insufficient_evidence"

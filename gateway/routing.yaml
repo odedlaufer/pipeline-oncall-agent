@@ -1,0 +1,6 @@
+# Which model each step of the agent uses (FR-AG6). Names are the logical models of litellm.yaml.
+local:
+  triage: local-small
+  hypothesise: local-mid
+  test: local-mid
+  decide: local-mid

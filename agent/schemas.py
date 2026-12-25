@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -38,3 +38,27 @@ class Finding(BaseModel):
         if not self.abstain and self.category is None:
             raise ValueError("a finding needs a category unless it abstains")
         return self
+
+
+class Usage(BaseModel):
+    """What an investigation has used, checked against its limits (SAFE-6)."""
+
+    tool_calls: int = 0
+    model_calls: int = 0
+    tokens: int = 0
+    seconds: float = 0
+    max_prompt_tokens: int = 0
+
+
+class Report(BaseModel):
+    """The outcome of one investigation. An escalation keeps whatever was found so far."""
+
+    status: Literal["finding", "abstained", "escalated"]
+    reason: str | None = None  # why it abstained or escalated
+    finding: Finding
+    checked: list[str]  # every tool call as "id: tool(arguments)", with failures marked
+    hypotheses: list[dict[str, Any]]
+    dropped_claims: int = 0  # claims without a valid citation, removed (FR-AG3)
+    usage: Usage
+    prompt_version: str
+    models: dict[str, str]

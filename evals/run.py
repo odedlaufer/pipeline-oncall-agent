@@ -2,15 +2,18 @@
 
     uv run python -m evals.run b0
     uv run python -m evals.run b1 --model local-mid --runs 3
+    uv run python -m evals.run agent --split dev --runs 1
 
 Results go to evals/results/<dataset>/<config>.json and the table in docs/evals.md is rebuilt from
 every results file. Only the development split is recorded incident by incident; the held-out test
-split is recorded as totals, so it cannot be tuned against (EV-3).
+split is recorded as totals, so it cannot be tuned against (EV-3). A run on part of the dataset
+(--split dev, --limit) is a trial: it prints the development misses and records nothing.
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import statistics
 import time
@@ -19,18 +22,23 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from agent.schemas import Finding
+from agent.graph import Investigator, investigate, routes
+from agent.schemas import Finding, Report
+from agent.tools import Toolbox
 from evals.baselines import context, rules, single_prompt
-from evals.llm import Gateway, GatewayError, underlying
+from evals.replay.harness import replay
 from evals.replay.world import open_world
 from evals.scorers import Scores, score
+from gateway.client import Gateway, GatewayError, underlying
 from lab.scenarios.dataset import DATASET_DIR
+from mcp_servers.common.calls import ToolCall
 
-LABELS = {"b0": "B0 rules", "b1": "B1 single prompt"}
+LABELS = {"b0": "B0 rules", "b1": "B1 single prompt", "agent": "Agent"}
 # An answer that is not a valid finding: wrong, not an abstention.
 INVALID = Scores(False, False, False, None, None, None, None)
 RESULTS_DIR = Path("evals/results")
 REPORT = Path("docs/evals.md")
+TRACES = Path("data/evals/traces")  # full reports of the development split, not committed
 SPLITS = ("dev", "test")
 
 
@@ -39,6 +47,24 @@ class Answer:
     finding: Finding | None  # None: the model's answer was not a valid finding
     seconds: float
     prompt_tokens: int | None
+    calls: list[ToolCall] | None = None  # None: the configuration has no tools
+    report: Report | None = None  # the agent's full report
+
+
+def ask_agent(folder: Path, gateway: Gateway, seed: int) -> Answer:
+    """One investigation of a replayed incident, with the real MCP servers."""
+
+    async def run() -> Report:
+        async with Toolbox(session.servers) as tools:
+            agent = Investigator(tools, gateway)
+            return await investigate(agent, session.world.alert, f"{folder.name}:{seed}", seed)
+
+    with replay(folder) as session:
+        report = asyncio.run(run())
+        usage = report.usage
+        return Answer(
+            report.finding, usage.seconds, usage.max_prompt_tokens, list(session.calls), report
+        )
 
 
 def _rate(values: list[bool | None]) -> dict[str, int] | None:
@@ -90,17 +116,30 @@ def combine(runs: list[list[dict[str, Any]]]) -> dict[str, Any]:
 
 
 def _row(item: dict[str, Any], run: int, truth: dict[str, Any], answer: Answer) -> dict[str, Any]:
-    finding = answer.finding
+    finding, report = answer.finding, answer.report
+    ids = [call.split(":")[0] for call in report.checked] if report else None
     return {
         "incident_id": item["incident_id"],
         "run": run,
         "expect_abstain": truth["expect_abstain"],
         "valid": finding is not None,
         "finding": finding.model_dump(mode="json") if finding else None,
-        "scores": asdict(score(finding, truth) if finding else INVALID),
+        "scores": asdict(score(finding, truth, answer.calls, ids) if finding else INVALID),
         "seconds": round(answer.seconds, 1),
         "prompt_tokens": answer.prompt_tokens,
+        **({"outcome": report.status, "reason": report.reason} if report else {}),
     }
+
+
+def _trace(incident_id: str, run: int, report: Report) -> None:
+    TRACES.mkdir(parents=True, exist_ok=True)
+    (TRACES / f"{incident_id}__run{run}.json").write_text(report.model_dump_json(indent=2) + "\n")
+
+
+def _real_model(config: str, model: str) -> str | dict[str, str] | None:
+    if config == "agent":
+        return {step: underlying(name) for step, name in routes().items()}
+    return None if config == "b0" else underlying(model)
 
 
 def evaluate(
@@ -110,14 +149,17 @@ def evaluate(
     limit: int | None = None,
     gateway: Gateway | None = None,
     root: Path = DATASET_DIR,
+    split: str | None = None,
 ) -> dict[str, Any]:
     """Results of a configuration; limit runs only the first development incidents."""
     manifest = json.loads((root / "manifest.json").read_text())
     items = manifest["incidents"]
+    if split:
+        items = [i for i in items if i["split"] == split]
     if limit:
         items = [i for i in items if i["split"] == "dev"][:limit]
     seen: dict[str, context.Context] = {}
-    for item in items:
+    for item in items if config != "agent" else []:
         with open_world(root / item["incident_id"]) as world:
             seen[item["incident_id"]] = context.build(world)
 
@@ -126,7 +168,9 @@ def evaluate(
             start = time.monotonic()
             return Answer(rules.diagnose(seen[incident_id]), time.monotonic() - start, None)
         if gateway is None:
-            raise GatewayError("b1 needs the gateway")
+            raise GatewayError(f"{config} needs the gateway")
+        if config == "agent":
+            return ask_agent(root / incident_id, gateway, seed)
         finding, reply = single_prompt.diagnose(seen[incident_id], gateway, model, seed)
         return Answer(finding, reply.seconds, reply.prompt_tokens)
 
@@ -135,23 +179,33 @@ def evaluate(
     for run in range(1, runs + 1):  # whole runs in turn, so no answer reuses the last one's prompt
         for item in items:
             truth = json.loads((root / item["incident_id"] / "ground_truth.json").read_text())
-            row = _row(item, run, truth, answer(item["incident_id"], run))
+            answered = answer(item["incident_id"], run)
+            row = _row(item, run, truth, answered)
+            if answered.report and item["split"] == "dev":
+                _trace(item["incident_id"], run, answered.report)
             rows[item["split"]][run - 1].append(row)
             done += 1
-            if config != "b0" and (done % 10 == 0 or done == total):
+            every = 5 if config == "agent" else 10
+            if config != "b0" and (done % every == 0 or done == total):
                 print(f"[{done}/{total}] answered", flush=True)
-    everything = [row for split in SPLITS for run_rows in rows[split] for row in run_rows]
+    everything = [row for s in SPLITS for run_rows in rows[s] for row in run_rows]
     tokens = [row["prompt_tokens"] for row in everything if row["prompt_tokens"] is not None]
     return {
         "config": config,
-        "label": LABELS[config] if config == "b0" else f"{LABELS[config]} ({model})",
-        "model": None if config == "b0" else underlying(model),
+        "label": LABELS[config]
+        + {"b0": "", "b1": f" ({model})", "agent": " (local models)"}[config],
+        "model": _real_model(config, model),
         "runs": runs,
         "dataset": manifest["dataset"],
         "dataset_version": manifest["version"],
+        **(
+            {"escalated": sum(row["outcome"] == "escalated" for row in everything)}
+            if config == "agent"
+            else {}
+        ),
         "invalid_answers": sum(not row["valid"] for row in everything),
         "max_prompt_tokens": max(tokens) if tokens else None,
-        "splits": {split: combine(rows[split]) for split in SPLITS if rows[split][0]},
+        "splits": {s: combine(rows[s]) for s in SPLITS if rows[s][0]},
         "dev_incidents": [row for run_rows in rows["dev"] for row in run_rows],
     }
 
@@ -208,24 +262,41 @@ def render(results: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def misses(result: dict[str, Any], root: Path = DATASET_DIR) -> list[str]:
+    """One line per wrong development answer, for tuning."""
+    lines = []
+    for row in result["dev_incidents"]:
+        truth = json.loads((root / row["incident_id"] / "ground_truth.json").read_text())
+        wanted = "abstain" if truth["expect_abstain"] else truth["category"]
+        finding = row["finding"] or {}
+        got = row.get("outcome") or ("abstained" if finding.get("abstain") else "finding")
+        got = finding["category"] if got == "finding" and finding else got
+        if got != wanted and not (wanted == "abstain" and got == "abstained"):
+            name = row["incident_id"].split("__", 1)[1]
+            lines.append(f"miss: {name}: {got}, expected {wanted}")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("config", choices=sorted(LABELS))
     parser.add_argument("--model", default="local-mid", help="logical model name (b1)")
-    parser.add_argument("--runs", type=int, default=3, help="repeated runs (b1)")
+    parser.add_argument("--runs", type=int, default=3, help="repeated runs (b1, agent)")
+    parser.add_argument("--split", choices=("dev",), help="trial on the dev split, not recorded")
     parser.add_argument("--limit", type=int, help="trial: first N dev incidents, not recorded")
     args = parser.parse_args(argv)
+    trial = bool(args.limit or args.split)
     try:
         gateway = None if args.config == "b0" else Gateway.from_env()
         runs = 1 if args.config == "b0" or args.limit else args.runs
-        result = evaluate(args.config, args.model, runs, args.limit, gateway)
+        result = evaluate(args.config, args.model, runs, args.limit, gateway, split=args.split)
     except GatewayError as e:
         print(f"FAILED: {e}")
         return 1
-    if not args.limit:
+    if not trial:
         folder = RESULTS_DIR / result["dataset"]
         folder.mkdir(parents=True, exist_ok=True)
-        name = args.config if args.config == "b0" else f"{args.config}_{args.model}"
+        name = f"b1_{args.model}" if args.config == "b1" else args.config
         (folder / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
         REPORT.write_text(
             render([json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))])
@@ -236,10 +307,14 @@ def main(argv: list[str] | None = None) -> int:
             f"location {_cell(s, 'location_accuracy')}, "
             f"abstained when insufficient {_cell(s, 'abstained_when_insufficient')}"
         )
+    if trial:
+        for line in misses(result):
+            print(line)
     if args.config != "b0":
         seconds = [row["seconds"] for row in result["dev_incidents"]]
         print(
-            f"invalid answers: {result['invalid_answers']}, longest prompt: "
+            f"invalid answers: {result['invalid_answers']}, "
+            f"escalated: {result.get('escalated', 0)}, longest prompt: "
             f"{result['max_prompt_tokens']} tokens, median {statistics.median(seconds):.1f} s each"
         )
     return 0

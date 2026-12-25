@@ -27,6 +27,19 @@ class GatewayError(RuntimeError):
     pass
 
 
+class GatewayTimeout(GatewayError):
+    pass
+
+
+class PromptTooLong(GatewayError):
+    def __init__(self, tokens: int) -> None:
+        super().__init__(
+            f"prompt of {tokens} tokens leaves no room for the answer in {NUM_CTX}; "
+            "it may have been cut"
+        )
+        self.tokens = tokens
+
+
 def underlying(model: str, config: Path = Path("gateway/litellm.yaml")) -> str:
     """The real model behind a logical name, e.g. ollama_chat/qwen3:8b for local-mid."""
     for entry in yaml.safe_load(config.read_text())["model_list"]:
@@ -59,7 +72,7 @@ class Gateway:
             raise GatewayError("LITELLM_MASTER_KEY is not set; run through make, which reads .env")
         return cls(os.environ.get("LITELLM_URL", "http://localhost:54000"), key)
 
-    def _send(self, body: dict[str, Any]) -> dict[str, Any]:
+    def _send(self, body: dict[str, Any], timeout_s: float) -> dict[str, Any]:
         if not self.url.startswith(("http://", "https://")):
             raise ValueError(f"refusing non-http URL: {self.url}")
         req = urllib.request.Request(  # noqa: S310 - scheme validated above
@@ -68,16 +81,23 @@ class Gateway:
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.key}"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:  # noqa: S310
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # noqa: S310
                 return dict(json.load(resp))
         except urllib.error.HTTPError as e:
             detail = e.read().decode(errors="replace")[:300]
             raise GatewayError(f"the gateway answered HTTP {e.code}: {detail}") from e
         except (urllib.error.URLError, TimeoutError) as e:
+            if isinstance(e, TimeoutError) or isinstance(e.reason, TimeoutError):
+                raise GatewayTimeout(f"no answer from the gateway in {timeout_s:.0f} s") from e
             raise GatewayError(f"no answer from the gateway at {self.url}: {e}") from e
 
     def chat(
-        self, model: str, messages: list[dict[str, str]], schema: dict[str, Any], seed: int
+        self,
+        model: str,
+        messages: list[dict[str, str]],
+        schema: dict[str, Any],
+        seed: int,
+        timeout_s: float | None = None,
     ) -> Reply:
         body = {
             "model": model,
@@ -96,7 +116,7 @@ class Gateway:
         if cached.exists():
             return Reply(**json.loads(cached.read_text()))
         start = time.monotonic()
-        answer = self._send(body)
+        answer = self._send(body, min(timeout_s or self.timeout_s, self.timeout_s))
         self.calls += 1
         choice, usage = answer["choices"][0], answer["usage"]
         reply = Reply(
@@ -107,10 +127,7 @@ class Gateway:
             seconds=round(time.monotonic() - start, 1),
         )
         if reply.prompt_tokens + MAX_TOKENS > NUM_CTX:
-            raise GatewayError(
-                f"prompt of {reply.prompt_tokens} tokens leaves no room for the answer in "
-                f"{NUM_CTX}; it may have been cut"
-            )
+            raise PromptTooLong(reply.prompt_tokens)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         partial = cached.with_suffix(".part")
         partial.write_text(json.dumps(asdict(reply)))
