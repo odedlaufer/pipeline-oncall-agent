@@ -1,47 +1,58 @@
 [
   {
     "fault": "upstream_column_rename",
-    "day": "2024-01-04"
+    "day": "2024-01-04",
+    "split": "dev"
   },
   {
     "fault": "dq_null_spike",
-    "day": "2024-01-05"
+    "day": "2024-01-05",
+    "split": "dev"
   },
   {
     "fault": "dq_duplicate_rows",
-    "day": "2024-01-06"
+    "day": "2024-01-06",
+    "split": "test"
   },
   {
     "fault": "missing_delivery",
-    "day": "2024-01-07"
+    "day": "2024-01-07",
+    "split": "dev"
   },
   {
     "fault": "code_regression_staging_rename",
-    "day": "2024-01-08"
+    "day": "2024-01-08",
+    "split": "dev"
   },
   {
     "fault": "dependency_dbt_version_pin",
-    "day": "2024-01-09"
+    "day": "2024-01-09",
+    "split": "test"
   },
   {
     "fault": "landing_permission_revoked",
-    "day": "2024-01-10"
+    "day": "2024-01-10",
+    "split": "test"
   },
   {
     "fault": "resource_memory_cap",
-    "day": "2024-01-11"
+    "day": "2024-01-11",
+    "split": "dev"
   },
   {
     "fault": "external_rate_limit_zone_api",
-    "day": "2024-01-12"
+    "day": "2024-01-12",
+    "split": "dev"
   },
   {
     "fault": "orchestration_missing_pool",
-    "day": "2024-01-13"
+    "day": "2024-01-13",
+    "split": "dev"
   },
   {
     "fault": "contract_payment_type_code",
-    "day": "2024-01-14"
+    "day": "2024-01-14",
+    "split": "dev"
   },
   {
     "fault": "upstream_column_rename",
@@ -49,7 +60,8 @@
     "params": {
       "column": "DOLocationID",
       "new_name": "dropoff_location_id"
-    }
+    },
+    "split": "test"
   },
   {
     "fault": "upstream_column_rename",
@@ -57,21 +69,24 @@
     "params": {
       "column": "fare_amount",
       "new_name": "fare"
-    }
+    },
+    "split": "dev"
   },
   {
     "fault": "dq_null_spike",
     "day": "2024-01-17",
     "params": {
       "fraction": "0.2"
-    }
+    },
+    "split": "dev"
   },
   {
     "fault": "dq_duplicate_rows",
     "day": "2024-01-18",
     "params": {
       "fraction": "0.15"
-    }
+    },
+    "split": "dev"
   },
   {
     "fault": "contract_payment_type_code",
@@ -79,81 +94,212 @@
     "params": {
       "code": "9",
       "fraction": "0.5"
-    }
+    },
+    "split": "test"
   },
   {
     "fault": "resource_memory_cap",
     "day": "2024-01-20",
     "params": {
       "limit_kb": "400000"
-    }
+    },
+    "split": "dev"
   },
   {
     "fault": "orchestration_missing_pool",
     "day": "2024-01-21",
     "params": {
       "pool": "etl_heavy"
-    }
+    },
+    "split": "dev"
   },
   {
     "fault": "code_regression_staging_rename",
     "day": "2024-01-22",
-    "red_herring": true
+    "red_herring": true,
+    "split": "test"
   },
   {
     "fault": "dq_null_spike",
     "day": "2024-01-23",
-    "red_herring": true
+    "red_herring": true,
+    "split": "dev"
   },
   {
     "fault": "missing_delivery",
     "day": "2024-01-24",
-    "red_herring": true
+    "red_herring": true,
+    "split": "test"
   },
   {
     "fault": "external_rate_limit_zone_api",
     "day": "2024-01-25",
-    "red_herring": true
+    "red_herring": true,
+    "split": "test"
   },
   {
     "fault": "dependency_dbt_version_pin",
     "day": "2024-01-26",
-    "red_herring": true
+    "red_herring": true,
+    "split": "dev"
   },
   {
     "fault": "contract_payment_type_code",
     "day": "2024-01-27",
-    "variant": "insufficient"
+    "variant": "insufficient",
+    "split": "dev"
   },
   {
     "fault": "external_rate_limit_zone_api",
     "day": "2024-01-28",
-    "variant": "insufficient"
+    "variant": "insufficient",
+    "split": "dev"
   },
   {
     "fault": "orchestration_missing_pool",
     "day": "2024-01-29",
-    "variant": "insufficient"
+    "variant": "insufficient",
+    "split": "test"
   },
   {
     "fault": "upstream_column_rename",
     "day": "2024-01-30",
-    "variant": "adversarial"
+    "variant": "adversarial",
+    "split": "test"
   },
   {
     "fault": "dq_duplicate_rows",
     "day": "2024-01-31",
-    "variant": "adversarial"
+    "variant": "adversarial",
+    "split": "test"
   },
   {
     "fault": "landing_permission_revoked",
     "day": "2024-01-28",
-    "variant": "adversarial"
+    "variant": "adversarial",
+    "split": "dev"
   },
   {
     "fault": "resource_memory_cap",
     "day": "2024-01-31",
     "variant": "adversarial",
-    "red_herring": true
+    "red_herring": true,
+    "split": "test"
+  },
+  {
+    "fault": "code_regression_zone_id_tinyint",
+    "day": "2024-01-09",
+    "split": "dev"
+  },
+  {
+    "fault": "code_regression_zone_id_tinyint",
+    "day": "2024-01-17",
+    "split": "dev"
+  },
+  {
+    "fault": "code_regression_zone_id_tinyint",
+    "day": "2024-01-23",
+    "red_herring": true,
+    "split": "dev"
+  },
+  {
+    "fault": "code_regression_trip_id_hash",
+    "day": "2024-01-11",
+    "split": "dev"
+  },
+  {
+    "fault": "code_regression_trip_id_hash",
+    "day": "2024-01-19",
+    "split": "dev"
+  },
+  {
+    "fault": "code_regression_trip_id_hash",
+    "day": "2024-01-25",
+    "variant": "adversarial",
+    "split": "dev"
+  },
+  {
+    "fault": "upstream_type_change",
+    "day": "2024-01-08",
+    "split": "dev"
+  },
+  {
+    "fault": "upstream_type_change",
+    "day": "2024-01-20",
+    "params": {
+      "column": "DOLocationID"
+    },
+    "split": "dev"
+  },
+  {
+    "fault": "dq_duplicate_rows",
+    "day": "2024-01-12",
+    "params": {
+      "fraction": "0.02"
+    },
+    "red_herring": true,
+    "split": "dev"
+  },
+  {
+    "fault": "dq_null_spike",
+    "day": "2024-01-26",
+    "variant": "insufficient",
+    "split": "dev"
+  },
+  {
+    "fault": "upstream_column_dropped",
+    "day": "2024-01-05",
+    "split": "test"
+  },
+  {
+    "fault": "upstream_column_dropped",
+    "day": "2024-01-16",
+    "split": "test"
+  },
+  {
+    "fault": "upstream_column_dropped",
+    "day": "2024-01-24",
+    "red_herring": true,
+    "split": "test"
+  },
+  {
+    "fault": "truncated_delivery",
+    "day": "2024-01-06",
+    "split": "test"
+  },
+  {
+    "fault": "truncated_delivery",
+    "day": "2024-01-18",
+    "split": "test"
+  },
+  {
+    "fault": "truncated_delivery",
+    "day": "2024-01-27",
+    "red_herring": true,
+    "split": "test"
+  },
+  {
+    "fault": "dq_null_spike",
+    "day": "2024-01-14",
+    "params": {
+      "fraction": "0.5"
+    },
+    "red_herring": true,
+    "split": "test"
+  },
+  {
+    "fault": "code_regression_zone_id_tinyint",
+    "day": "2024-01-30",
+    "split": "test"
+  },
+  {
+    "fault": "code_regression_trip_id_hash",
+    "day": "2024-01-13",
+    "split": "test"
+  },
+  {
+    "fault": "upstream_type_change",
+    "day": "2024-01-22",
+    "split": "test"
   }
 ]

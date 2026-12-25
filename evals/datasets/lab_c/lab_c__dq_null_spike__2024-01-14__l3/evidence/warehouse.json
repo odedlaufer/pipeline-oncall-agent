@@ -1,0 +1,102 @@
+{
+  "raw.green_trips": {
+    "columns": [
+      {
+        "column": "VendorID",
+        "type": "INTEGER"
+      },
+      {
+        "column": "lpep_pickup_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "column": "lpep_dropoff_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "column": "store_and_fwd_flag",
+        "type": "VARCHAR"
+      },
+      {
+        "column": "RatecodeID",
+        "type": "BIGINT"
+      },
+      {
+        "column": "PULocationID",
+        "type": "INTEGER"
+      },
+      {
+        "column": "DOLocationID",
+        "type": "INTEGER"
+      },
+      {
+        "column": "passenger_count",
+        "type": "BIGINT"
+      },
+      {
+        "column": "trip_distance",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "fare_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "extra",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "mta_tax",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "tip_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "tolls_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "ehail_fee",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "improvement_surcharge",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "total_amount",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "payment_type",
+        "type": "BIGINT"
+      },
+      {
+        "column": "trip_type",
+        "type": "BIGINT"
+      },
+      {
+        "column": "congestion_surcharge",
+        "type": "DOUBLE"
+      },
+      {
+        "column": "delivery_date",
+        "type": "DATE"
+      },
+      {
+        "column": "loaded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows_by_delivery_date": {
+      "2024-01-01": 1189,
+      "2024-01-02": 1668,
+      "2024-01-03": 1790,
+      "2024-01-12": 2046,
+      "2024-01-13": 1699,
+      "2024-01-14": 1432
+    }
+  }
+}

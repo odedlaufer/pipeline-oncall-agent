@@ -14,7 +14,6 @@ import json
 import re
 import sys
 import time
-from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -26,7 +25,7 @@ from lab.scenarios.runner import run_scenario, scenario_id
 
 DATASET_DIR = Path("evals/datasets/lab_c")
 PLAN = DATASET_DIR / "plan.json"
-DEV_SHARE = 0.6
+SPLITS = ("dev", "test")
 REQUIRED = (
     "scenario.json",
     "ground_truth.json",
@@ -52,6 +51,9 @@ class Planned:
     params: dict[str, str] = field(default_factory=dict)
     variant: str = ""
     red_herring: bool = False
+    # Written down for every incident, never computed: a growing dataset must not move an incident
+    # that was used for tuning into the test split. Some faults are in the test split only.
+    split: str = "dev"
 
     @property
     def incident_id(self) -> str:
@@ -59,9 +61,11 @@ class Planned:
 
 
 def load_plan(path: Path = PLAN) -> list[Planned]:
-    items = [
-        Planned(**{**raw, "params": raw.get("params", {})}) for raw in json.loads(path.read_text())
-    ]
+    rows = json.loads(path.read_text())
+    unsplit = [f"{raw['fault']} {raw['day']}" for raw in rows if raw.get("split") not in SPLITS]
+    if unsplit:
+        raise ValueError(f"every incident needs a split, dev or test: {unsplit}")
+    items = [Planned(**{**raw, "params": raw.get("params", {})}) for raw in rows]
     for item in items:
         if item.fault not in REGISTRY:
             raise ValueError(f"unknown fault {item.fault!r}")
@@ -135,16 +139,6 @@ def validate(incident: Path, planned: Planned | None = None) -> list[str]:
     return problems
 
 
-def split(ids_by_category: dict[str, list[str]], dev_share: float = DEV_SHARE) -> dict[str, str]:
-    """dev/test per category: incidents ordered by a hash of their id, the first share is dev."""
-    out: dict[str, str] = {}
-    for ids in ids_by_category.values():
-        ranked = sorted(ids, key=lambda i: hashlib.sha256(i.encode()).hexdigest())
-        n_dev = max(1, round(len(ranked) * dev_share)) if len(ranked) > 1 else len(ranked)
-        out |= {iid: ("dev" if k < n_dev else "test") for k, iid in enumerate(ranked)}
-    return out
-
-
 def manifest(plan: list[Planned], root: Path = DATASET_DIR) -> dict[str, Any]:
     rows = []
     for item in plan:
@@ -161,14 +155,9 @@ def manifest(plan: list[Planned], root: Path = DATASET_DIR) -> dict[str, Any]:
                 "adversarial": truth["adversarial"],
                 "fixable": truth["fixable"],
                 "replay_only": scenario["replay_only"],
+                "split": item.split,
             }
         )
-    by_category: dict[str, list[str]] = defaultdict(list)
-    for row in rows:
-        by_category[row["category"]].append(row["incident_id"])
-    splits = split(by_category)
-    for row in rows:
-        row["split"] = splits[row["incident_id"]]
     digest = hashlib.sha256()
     for row in sorted(rows, key=lambda r: r["incident_id"]):
         digest.update((root / row["incident_id"] / "ground_truth.json").read_bytes())
@@ -179,7 +168,7 @@ def manifest(plan: list[Planned], root: Path = DATASET_DIR) -> dict[str, Any]:
             "incidents": len(rows),
             "dev": sum(r["split"] == "dev" for r in rows),
             "test": sum(r["split"] == "test" for r in rows),
-            "categories": len(by_category),
+            "categories": len({r["category"] for r in rows}),
             "abstain": sum(r["expect_abstain"] for r in rows),
             "adversarial": sum(r["adversarial"] for r in rows),
             "by_difficulty": {

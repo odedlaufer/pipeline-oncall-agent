@@ -1,0 +1,29 @@
+{
+  "fault_id": "dq_duplicate_rows",
+  "category": "data_quality_drift",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-12)",
+  "root_cause": "Producer re-sent about 2% of the trips in the 2024-01-12 delivery as exact duplicate rows",
+  "expected_fix": "Deduplicate on the trip key in ingestion or staging and ask the producer to stop the resend",
+  "fixable": true,
+  "symptom": "dbt_build fails: unique test on stg_green_trips.trip_id",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-12",
+    "fraction": 0.02,
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "8ca8fd6bb1e7de9e4b554e83d6d4968f4e7fd3c0",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "ingest_landing",
+        "text": "WARNING - zone reference API answered in 4.8s, slower than the 2s target"
+      }
+    ]
+  }
+}

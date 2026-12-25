@@ -1,0 +1,29 @@
+{
+  "fault_id": "upstream_column_dropped",
+  "category": "upstream_schema_change",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-24)",
+  "root_cause": "Producer dropped column PULocationID from the 2024-01-24 delivery; ingestion loads by name, so the whole day has NULL pickup zones",
+  "expected_fix": "Agree the column with the producer and reload the day; make ingestion fail when an expected column is missing",
+  "fixable": true,
+  "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id for every row of the day; ingest_landing succeeds",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-24",
+    "column": "PULocationID",
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "c8092f07099f2cb67a55946c44ab528e9d4c21e6",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "ingest_landing",
+        "text": "DeprecationWarning: pendulum.parse is deprecated and will be removed in a future release"
+      }
+    ]
+  }
+}

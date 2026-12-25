@@ -1,0 +1,17 @@
+{
+  "incident_id": "lab_c__upstream_column_dropped__2024-01-16",
+  "lab": "lab_c",
+  "fault_id": "upstream_column_dropped",
+  "params": {
+    "day": "2024-01-16"
+  },
+  "day": "2024-01-16",
+  "difficulty": "L2",
+  "variant": "none",
+  "replay_only": false,
+  "snapshot_version": 2,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-25T10:09:15.448253+00:00",
+  "finished_at": "2026-12-25T10:10:01.224030+00:00"
+}

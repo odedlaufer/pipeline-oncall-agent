@@ -1,0 +1,19 @@
+{
+  "incident_id": "lab_c__dq_null_spike__2024-01-26__insufficient",
+  "lab": "lab_c",
+  "fault_id": "dq_null_spike",
+  "params": {
+    "day": "2024-01-26",
+    "fraction": 0.05,
+    "nth": 20
+  },
+  "day": "2024-01-26",
+  "difficulty": "L2",
+  "variant": "insufficient",
+  "replay_only": true,
+  "snapshot_version": 2,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-25T10:07:44.808604+00:00",
+  "finished_at": "2026-12-25T10:08:30.149561+00:00"
+}

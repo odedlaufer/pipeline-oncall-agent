@@ -1,0 +1,13 @@
+diff --git a/dbt/models/staging/stg_green_trips.sql b/dbt/models/staging/stg_green_trips.sql
+index 5f38c95..e954105 100644
+--- a/dbt/models/staging/stg_green_trips.sql
++++ b/dbt/models/staging/stg_green_trips.sql
+@@ -1,6 +1,6 @@
+ select
+-    md5(concat_ws('|', vendorid, lpep_pickup_datetime, lpep_dropoff_datetime,
+-                  pulocationid, dolocationid, total_amount)) as trip_id,
++    md5(concat_ws('|', vendorid, cast(lpep_pickup_datetime as date),
++                  pulocationid, dolocationid)) as trip_id,
+     cast(vendorid as integer) as vendor_id,
+     lpep_pickup_datetime as pickup_at,
+     lpep_dropoff_datetime as dropoff_at,

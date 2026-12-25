@@ -14,6 +14,8 @@ from evals import langfuse_sync
 from evals.langfuse_sync import Langfuse, LangfuseError
 from lab.scenarios.dataset import DATASET_DIR
 
+COUNTS = json.loads((DATASET_DIR / "manifest.json").read_text())["counts"]
+TOTAL, DEV, TEST = COUNTS["incidents"], COUNTS["dev"], COUNTS["test"]
 AUTH = "Basic " + base64.b64encode(b"pk-lf-test:sk-lf-test").decode()
 
 
@@ -109,8 +111,8 @@ def _client(url: str) -> Langfuse:
 def test_build_maps_the_committed_dataset() -> None:
     datasets, items = langfuse_sync.build()
     assert [d.name for d in datasets] == ["lab_c/dev", "lab_c/test"]
-    assert len(items) == 30 and len({i.id for i in items}) == 30
-    assert sum(i.dataset == "lab_c/dev" for i in items) == 18
+    assert len(items) == TOTAL and len({i.id for i in items}) == TOTAL
+    assert sum(i.dataset == "lab_c/dev" for i in items) == DEV
     for item in items:
         incident = item.input["incident_id"]
         assert item.id == f"{item.dataset}:{incident}"
@@ -129,13 +131,13 @@ def test_sync_is_idempotent_and_archives_removed_incidents(
     datasets, items = langfuse_sync.build(dataset_copy)
 
     first = langfuse_sync.sync(client, datasets, items)
-    assert first["lab_c/dev"]["created"] == 18 and first["lab_c/test"]["created"] == 12
+    assert first["lab_c/dev"]["created"] == DEV and first["lab_c/test"]["created"] == TEST
     assert set(state.datasets) == {"lab_c/dev", "lab_c/test"}
     assert state.datasets["lab_c/dev"]["metadata"]["version"]
 
     writes = state.writes
     second = langfuse_sync.sync(client, datasets, items)
-    assert sum(c["unchanged"] for c in second.values()) == 30 and state.writes == writes
+    assert sum(c["unchanged"] for c in second.values()) == TOTAL and state.writes == writes
 
     # Change one ground truth, drop one incident and move another to the other split.
     manifest = json.loads((dataset_copy / "manifest.json").read_text())
@@ -161,7 +163,7 @@ def test_sync_is_idempotent_and_archives_removed_incidents(
 def test_dry_run_writes_nothing(fake: tuple[FakeLangfuse, str]) -> None:
     state, url = fake
     report = langfuse_sync.sync(_client(url), *langfuse_sync.build(), dry_run=True)
-    assert sum(c["created"] for c in report.values()) == 30
+    assert sum(c["created"] for c in report.values()) == TOTAL
     assert state.datasets == {} and state.writes == 0
 
 
@@ -196,8 +198,8 @@ def test_cli_needs_keys_and_reports_counts(
     assert langfuse_sync.main([]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out == [
-        "lab_c/dev: created 18, updated 0, unchanged 0, archived 0",
-        "lab_c/test: created 12, updated 0, unchanged 0, archived 0",
+        f"lab_c/dev: created {DEV}, updated 0, unchanged 0, archived 0",
+        f"lab_c/test: created {TEST}, updated 0, unchanged 0, archived 0",
     ]
     monkeypatch.setenv("LANGFUSE_URL", "http://127.0.0.1:9")
     assert langfuse_sync.main([]) == 1

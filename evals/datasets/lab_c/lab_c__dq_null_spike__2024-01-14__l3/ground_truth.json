@@ -1,0 +1,29 @@
+{
+  "fault_id": "dq_null_spike",
+  "category": "data_quality_drift",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-14)",
+  "root_cause": "Producer sent PULocationID as NULL for about 50% of the trips in the 2024-01-14 delivery",
+  "expected_fix": "Quarantine rows without a pickup zone and raise the issue with the producer",
+  "fixable": true,
+  "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-14",
+    "fraction": 0.5,
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "879f199b87ae1abb2713d0d77e9bf1139c265e47",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "ingest_landing",
+        "text": "WARNING - DuckDB checkpoint took 3.1s; warehouse.duckdb is now 1.2 GB"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "fault_id": "upstream_type_change",
+  "category": "upstream_schema_change",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-08)",
+  "root_cause": "Producer changed PULocationID from an integer to a text code such as 'Z074' in the 2024-01-08 delivery",
+  "expected_fix": "Parse the new code at ingestion, or agree with the producer to send integers again",
+  "fixable": true,
+  "symptom": "ingest_landing fails with a DuckDB conversion error: 'Z074' to INT32",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-08",
+    "column": "PULocationID"
+  }
+}

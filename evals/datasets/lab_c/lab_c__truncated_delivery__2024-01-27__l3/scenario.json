@@ -1,0 +1,17 @@
+{
+  "incident_id": "lab_c__truncated_delivery__2024-01-27__l3",
+  "lab": "lab_c",
+  "fault_id": "truncated_delivery",
+  "params": {
+    "day": "2024-01-27"
+  },
+  "day": "2024-01-27",
+  "difficulty": "L3",
+  "variant": "none",
+  "replay_only": false,
+  "snapshot_version": 2,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-25T10:12:29.563668+00:00",
+  "finished_at": "2026-12-25T10:13:27.075959+00:00"
+}

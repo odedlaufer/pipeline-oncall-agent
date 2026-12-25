@@ -1,0 +1,16 @@
+{
+  "fault_id": "code_regression_trip_id_hash",
+  "category": "code_regression",
+  "location": "dbt/models/staging/stg_green_trips.sql@d608827e",
+  "root_cause": "Commit d608827e by Dana Levi builds trip_id from vendor, pickup date and zones only, so different trips on the same route and day share an id",
+  "expected_fix": "Restore the pickup and dropoff times and the amount in the trip_id hash",
+  "fixable": true,
+  "symptom": "dbt_build fails: unique test on stg_green_trips.trip_id, on every delivery day, while raw.green_trips has no duplicate rows",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-13",
+    "commit": "d608827e9bad98952ae9616edb0f4f0d7d8cacb8",
+    "file": "dbt/models/staging/stg_green_trips.sql"
+  }
+}

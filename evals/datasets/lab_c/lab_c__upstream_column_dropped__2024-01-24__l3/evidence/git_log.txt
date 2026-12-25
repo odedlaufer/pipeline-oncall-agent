@@ -1,0 +1,2 @@
+c8092f07099f2cb67a55946c44ab528e9d4c21e6 2026-12-25 12:10:25 +0200 Priya Shah refactor: document the daily revenue rollup
+36cad7ec12a00423c48b6975304abcf192ec1097 2026-12-25 12:10:01 +0200 Lab C Bot baseline: Lab C pipeline

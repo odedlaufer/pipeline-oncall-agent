@@ -1,0 +1,30 @@
+{
+  "fault_id": "code_regression_zone_id_tinyint",
+  "category": "code_regression",
+  "location": "dbt/models/staging/stg_green_trips.sql@14224498",
+  "root_cause": "Commit 14224498 by Dana Levi casts pickup_zone_id to tinyint with try_cast, so every zone id above 127 silently becomes NULL",
+  "expected_fix": "Cast pickup_zone_id to integer again and rebuild",
+  "fixable": true,
+  "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id, on every delivery day, while raw.green_trips has no nulls",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-23",
+    "commit": "14224498d312561f2524c28f8787c40d7f2f071b",
+    "file": "dbt/models/staging/stg_green_trips.sql",
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "a305aa613ab6ab0b83624b16febb5cb9f4f345b9",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "ingest_landing",
+        "text": "DeprecationWarning: pendulum.parse is deprecated and will be removed in a future release"
+      }
+    ]
+  }
+}
