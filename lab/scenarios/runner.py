@@ -39,7 +39,7 @@ def _landing_schema(landing_dir: Path, day: str) -> list[dict[str, str]]:
                 f"DESCRIBE SELECT * FROM read_parquet({data._lit(partition / '*.parquet')}, "
                 "hive_partitioning = false)"
             ).fetchall()
-    except duckdb.IOException as exc:
+    except duckdb.Error as exc:  # no permission, or not valid Parquet
         return [{"error": str(exc)}]
     return [{"column": str(r[0]), "type": str(r[1])} for r in rows]
 
