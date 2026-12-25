@@ -1,0 +1,18 @@
+{
+  "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-17",
+  "lab": "lab_c",
+  "fault_id": "code_regression_zone_id_tinyint",
+  "params": {
+    "day": "2024-01-17",
+    "sha": "38d153eb7c2587fa2151ecc6d4178f8e09e8c043"
+  },
+  "day": "2024-01-17",
+  "difficulty": "L2",
+  "variant": "none",
+  "replay_only": false,
+  "snapshot_version": 2,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-25T10:00:54.011420+00:00",
+  "finished_at": "2026-12-25T10:01:46.851759+00:00"
+}

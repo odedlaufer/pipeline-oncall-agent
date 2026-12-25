@@ -141,11 +141,14 @@ def test_gateway_config_sets_the_context_the_code_expects() -> None:
 def test_repeated_runs_report_their_spread(fake: tuple[FakeGateway, Gateway]) -> None:
     state, gateway = fake
     result = run.evaluate("b1", "local-mid", runs=2, gateway=gateway)
-    assert len(state.bodies) == 60 and result["model"] == "ollama_chat/qwen3:8b"
+    rows = json.loads((DATASET / "manifest.json").read_text())["incidents"]
+    unclear = [r["expect_abstain"] for r in rows if r["split"] == "dev"]
+    assert len(state.bodies) == 2 * len(rows) and result["model"] == "ollama_chat/qwen3:8b"
     dev = result["splits"]["dev"]
-    assert dev["incidents"] == 18 and dev["category_accuracy"]["of"] == 32  # 16 answerable x 2
+    assert dev["incidents"] == len(unclear)
+    assert dev["category_accuracy"]["of"] == 2 * unclear.count(False)
     assert len(dev["per_run"]["category_accuracy"]) == 2
-    assert dev["abstained_when_insufficient"] == {"passed": 0, "of": 4}
+    assert dev["abstained_when_insufficient"] == {"passed": 0, "of": 2 * sum(unclear)}
     page = run.render([result])
     assert "B1 single prompt (local-mid)" in page and ", runs " in page
 

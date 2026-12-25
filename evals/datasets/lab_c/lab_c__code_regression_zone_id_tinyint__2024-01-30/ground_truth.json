@@ -1,0 +1,16 @@
+{
+  "fault_id": "code_regression_zone_id_tinyint",
+  "category": "code_regression",
+  "location": "dbt/models/staging/stg_green_trips.sql@085b151d",
+  "root_cause": "Commit 085b151d by Dana Levi casts pickup_zone_id to tinyint with try_cast, so every zone id above 127 silently becomes NULL",
+  "expected_fix": "Cast pickup_zone_id to integer again and rebuild",
+  "fixable": true,
+  "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id, on every delivery day, while raw.green_trips has no nulls",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-30",
+    "commit": "085b151dff4c8ded6beb6089c2c59cb675877983",
+    "file": "dbt/models/staging/stg_green_trips.sql"
+  }
+}

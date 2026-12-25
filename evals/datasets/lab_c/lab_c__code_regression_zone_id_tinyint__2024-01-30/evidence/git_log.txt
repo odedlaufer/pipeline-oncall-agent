@@ -1,0 +1,2 @@
+085b151dff4c8ded6beb6089c2c59cb675877983 2026-12-25 12:14:48 +0200 Dana Levi perf(staging): store pickup zone ids as tinyint
+4e1a97ef90ebda2dd66e83e9b1c91b97fc38d842 2026-12-25 12:14:24 +0200 Lab C Bot baseline: Lab C pipeline

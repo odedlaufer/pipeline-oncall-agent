@@ -1,0 +1,26 @@
+[
+  {
+    "task_id": "fetch_zone_reference",
+    "state": "success",
+    "try_number": 1,
+    "start_date": "2026-12-25T10:05:41.006074+00:00",
+    "end_date": "2026-12-25T10:05:41.214167+00:00",
+    "duration": 0.208093
+  },
+  {
+    "task_id": "ingest_landing",
+    "state": "failed",
+    "try_number": 1,
+    "start_date": "2026-12-25T10:05:42.048612+00:00",
+    "end_date": "2026-12-25T10:05:42.165151+00:00",
+    "duration": 0.116539
+  },
+  {
+    "task_id": "dbt_build",
+    "state": "upstream_failed",
+    "try_number": 0,
+    "start_date": "2026-12-25T10:05:42.977685+00:00",
+    "end_date": "2026-12-25T10:05:42.977685+00:00",
+    "duration": 0
+  }
+]

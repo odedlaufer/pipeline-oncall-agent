@@ -1,0 +1,18 @@
+{
+  "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-13",
+  "lab": "lab_c",
+  "fault_id": "code_regression_trip_id_hash",
+  "params": {
+    "day": "2024-01-13",
+    "sha": "d608827e9bad98952ae9616edb0f4f0d7d8cacb8"
+  },
+  "day": "2024-01-13",
+  "difficulty": "L2",
+  "variant": "none",
+  "replay_only": false,
+  "snapshot_version": 2,
+  "history_days": 2,
+  "run_state": "failed",
+  "started_at": "2026-12-25T10:15:09.477388+00:00",
+  "finished_at": "2026-12-25T10:15:54.766517+00:00"
+}

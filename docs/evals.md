@@ -13,12 +13,12 @@ incidents. The development split is for tuning, the test split only for reported
 
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B0 rules | lab_c 1b0e79325e57 | 18 | 81% (13/16) | 38% (6/16) | 100% (2/2) | 81% (13/16) | not measured | 100% (1/1) | not measured | not measured | 0.0 |
-| B1 single prompt (local-mid) | lab_c 1b0e79325e57 | 18 | 75% (36/48), runs 75% to 75% | 44% (21/48), runs 44% to 44% | 83% (5/6) | 96% (46/48) | not measured | 100% (3/3) | not measured | not measured | 8.6 |
+| B0 rules | lab_c 1da6abd01a39 | 28 | 56% (14/25) | 24% (6/25) | 100% (3/3) | 80% (20/25) | not measured | 100% (2/2) | not measured | not measured | 0.0 |
+| B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 28 | 52% (39/75), runs 52% to 52% | 32% (24/75), runs 32% to 32% | 78% (7/9) | 97% (73/75) | not measured | 100% (6/6) | not measured | not measured | 9.1 |
 
 ## Test split
 
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B0 rules | lab_c 1b0e79325e57 | 12 | 100% (11/11) | 55% (6/11) | 100% (1/1) | 100% (11/11) | not measured | 100% (3/3) | not measured | not measured | 0.0 |
-| B1 single prompt (local-mid) | lab_c 1b0e79325e57 | 12 | 73% (24/33), runs 73% to 73% | 64% (21/33), runs 64% to 64% | 100% (3/3) | 100% (33/33) | not measured | 100% (9/9) | not measured | not measured | 8.5 |
+| B0 rules | lab_c 1da6abd01a39 | 22 | 57% (12/21) | 29% (6/21) | 100% (1/1) | 81% (17/21) | not measured | 100% (3/3) | not measured | not measured | 0.0 |
+| B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 22 | 57% (36/63), runs 57% to 57% | 51% (32/63), runs 48% to 52% | 100% (3/3) | 100% (63/63) | not measured | 100% (9/9) | not measured | not measured | 9.8 |

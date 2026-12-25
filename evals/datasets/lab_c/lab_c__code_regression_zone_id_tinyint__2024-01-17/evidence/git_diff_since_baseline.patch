@@ -1,0 +1,13 @@
+diff --git a/dbt/models/staging/stg_green_trips.sql b/dbt/models/staging/stg_green_trips.sql
+index 5f38c95..c1b6adf 100644
+--- a/dbt/models/staging/stg_green_trips.sql
++++ b/dbt/models/staging/stg_green_trips.sql
+@@ -4,7 +4,7 @@ select
+     cast(vendorid as integer) as vendor_id,
+     lpep_pickup_datetime as pickup_at,
+     lpep_dropoff_datetime as dropoff_at,
+-    cast(pulocationid as integer) as pickup_zone_id,
++    try_cast(pulocationid as tinyint) as pickup_zone_id,
+     cast(dolocationid as integer) as dropoff_zone_id,
+     cast(passenger_count as integer) as passenger_count,
+     trip_distance,

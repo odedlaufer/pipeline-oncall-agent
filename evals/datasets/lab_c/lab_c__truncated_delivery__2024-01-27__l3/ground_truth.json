@@ -1,0 +1,30 @@
+{
+  "fault_id": "truncated_delivery",
+  "category": "late_or_missing_data",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-27)",
+  "root_cause": "The producer's upload for 2024-01-27 stopped halfway: the landing file is there but its second half, with the Parquet footer, never arrived",
+  "expected_fix": "Request redelivery from the producer, then rerun the day",
+  "fixable": false,
+  "symptom": "ingest_landing fails: the landing file is not valid Parquet",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-27",
+    "bytes_expected": 51512,
+    "bytes_delivered": 25756,
+    "red_herrings": [
+      {
+        "kind": "commit",
+        "sha": "f2e5b2b0a20e91a2be8e21c4b5be413d6fb67484",
+        "file": "dbt/models/marts/fct_daily_zone_revenue.sql",
+        "message": "refactor: document the daily revenue rollup",
+        "author": "Priya Shah"
+      },
+      {
+        "kind": "log_warning",
+        "task_id": "fetch_zone_reference",
+        "text": "WARNING - zone reference API answered in 4.8s, slower than the 2s target"
+      }
+    ]
+  }
+}

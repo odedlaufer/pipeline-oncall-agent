@@ -12,8 +12,8 @@ from lab.scenarios.dataset import Planned
 
 def test_plan_meets_the_phase_1_gate() -> None:
     plan = dataset.load_plan()
-    assert len(plan) == 30 and len({i.incident_id for i in plan}) == 30
-    assert {i.fault for i in plan} <= set(REGISTRY)
+    assert len(plan) == 50 and len({i.incident_id for i in plan}) == 50
+    assert {i.fault for i in plan} == set(REGISTRY)
     categories = Counter(REGISTRY[i.fault].category for i in plan)
     assert len(categories) == 10 and min(categories.values()) >= 2  # every category can split
     assert sum(i.variant == "insufficient" for i in plan) >= 3
@@ -24,13 +24,14 @@ def test_plan_meets_the_phase_1_gate() -> None:
 @pytest.mark.parametrize(
     "raw",
     [
-        [{"fault": "nope", "day": "2024-01-05"}],
-        [{"fault": "dq_null_spike", "day": "2024-01-05", "params": {"bogus": "1"}}],
-        [{"fault": "dq_null_spike", "day": "2024-01-05"}] * 2,
+        [{"fault": "nope", "day": "2024-01-05", "split": "dev"}],
+        [{"fault": "dq_null_spike", "day": "2024-01-05", "split": "dev", "params": {"bogus": "1"}}],
+        [{"fault": "dq_null_spike", "day": "2024-01-05", "split": "dev"}] * 2,
         [
             {
                 "fault": "dq_null_spike",
                 "day": "2024-01-05",
+                "split": "dev",
                 "variant": "insufficient",
                 "red_herring": True,
             }
@@ -138,14 +139,30 @@ def test_written_evidence_hides_machine_paths(tmp_path: Path) -> None:
     assert "<repo>/data/x" in (out / "evidence" / "logs.jsonl").read_text()
 
 
-def test_split_is_stratified_and_stable() -> None:
-    ids = {f"cat{c}": [f"cat{c}-inc{i}" for i in range(n)] for c, n in enumerate([2, 3, 5, 1])}
-    first = dataset.split(ids)
-    assert first == dataset.split(ids)
-    for cat, members in ids.items():
-        sides = {first[m] for m in members}
-        assert sides == ({"dev"} if len(members) == 1 else {"dev", "test"}), cat
-    assert sum(v == "dev" for v in first.values()) == 1 + 2 + 3 + 1
+def test_held_out_faults_appear_only_in_the_test_split() -> None:
+    plan = dataset.load_plan()
+    by_split = {s: {i.fault for i in plan if i.split == s} for s in dataset.SPLITS}
+    held_out = by_split["test"] - by_split["dev"]
+    assert held_out == {"upstream_column_dropped", "truncated_delivery"}
+    assert by_split["dev"] <= by_split["test"]
+    for split in dataset.SPLITS:
+        assert len({REGISTRY[i.fault].category for i in plan if i.split == split}) == 10
+
+
+def test_an_incident_without_a_split_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "plan.json"
+    path.write_text(json.dumps([{"fault": "dq_null_spike", "day": "2024-01-05"}]))
+    with pytest.raises(ValueError, match=r"needs a split.*dq_null_spike 2024-01-05"):
+        dataset.load_plan(path)
+
+
+def test_manifest_keeps_the_planned_split(tmp_path: Path) -> None:
+    plan = [ITEM, Planned("dq_duplicate_rows", "2024-01-06", split="test")]
+    for item in plan:
+        make_incident(tmp_path, item)
+    data = dataset.manifest(plan, tmp_path)
+    assert [r["split"] for r in data["incidents"]] == ["dev", "test"]
+    assert (data["counts"]["dev"], data["counts"]["test"]) == (1, 1)
 
 
 def test_manifest_counts(tmp_path: Path) -> None:

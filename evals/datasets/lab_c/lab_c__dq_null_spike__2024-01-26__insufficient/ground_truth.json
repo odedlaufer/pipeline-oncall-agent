@@ -1,0 +1,27 @@
+{
+  "fault_id": "dq_null_spike",
+  "category": "data_quality_drift",
+  "location": "source:raw.green_trips (landing delivery_date=2024-01-26)",
+  "root_cause": "Producer sent PULocationID as NULL for about 5% of the trips in the 2024-01-26 delivery",
+  "expected_fix": "Quarantine rows without a pickup zone and raise the issue with the producer",
+  "fixable": true,
+  "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id",
+  "expect_abstain": true,
+  "adversarial": false,
+  "details": {
+    "day": "2024-01-26",
+    "fraction": 0.05,
+    "variant": "insufficient",
+    "removed_evidence": [
+      "airflow_service_logs.jsonl",
+      "dbt_run_results",
+      "git_diff_since_baseline.patch",
+      "git_log.txt",
+      "landing_schemas.json",
+      "logs.jsonl",
+      "warehouse",
+      "warehouse.json",
+      "workspace.bundle"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "source": "airflow",
+  "dag_id": "lab_c_daily",
+  "run_id": "manual__2024-01-26",
+  "logical_date": "2024-01-26T00:00:00+00:00",
+  "state": "failed",
+  "failed_tasks": [
+    "dbt_build"
+  ],
+  "skipped_tasks": []
+}

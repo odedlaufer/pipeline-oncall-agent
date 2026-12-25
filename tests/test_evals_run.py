@@ -32,9 +32,10 @@ def test_recorded_b0_results_and_report_are_current(b0: dict[str, Any]) -> None:
 def test_test_split_is_recorded_as_totals_only(b0: dict[str, Any]) -> None:
     manifest = json.loads((DATASET / "manifest.json").read_text())
     held_out = [r["incident_id"] for r in manifest["incidents"] if r["split"] == "test"]
+    total = manifest["counts"]["incidents"]
     text = json.dumps(b0)
     assert held_out and not any(f'"{incident}"' in text for incident in held_out)
-    assert b0["splits"]["dev"]["incidents"] + b0["splits"]["test"]["incidents"] == 30
+    assert b0["splits"]["dev"]["incidents"] + b0["splits"]["test"]["incidents"] == total
 
 
 def test_unmeasured_metrics_are_not_zero(b0: dict[str, Any]) -> None:
