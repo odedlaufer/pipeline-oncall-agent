@@ -69,12 +69,12 @@ def verdicts(ids: list[str]) -> dict[str, Any]:
     return _object(verdicts={"type": "array", "minItems": 1, "maxItems": len(ids), "items": item})
 
 
-def decision(ids: list[str]) -> dict[str, Any]:
+def decision(ids: list[str], categories: Collection[str] = tuple(CATEGORIES)) -> dict[str, Any]:
     claim = _object(text=_TEXT, citations={"type": "array", "maxItems": 4, "items": _choice(ids)})
     return _object(
         summary=_TEXT,
         claims={"type": "array", "maxItems": 4, "items": claim},
-        category=_choice([*CATEGORIES, INSUFFICIENT]),
+        category=_choice([*categories, INSUFFICIENT]),
         location=_TEXT,
         confidence=_NUMBER,
         proposed_fix=_TEXT,
@@ -141,8 +141,21 @@ def parse_hypotheses(reply: Reply, first: int) -> list[dict[str, Any]]:
     ]
 
 
-def judge(hypotheses: list[dict[str, Any]], reply: Reply) -> list[dict[str, Any]]:
-    """The hypotheses with their verdicts; one without a valid verdict is unclear."""
+def new_only(known: list[dict[str, Any]], proposed: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The proposals that are not an earlier one again, with the same check."""
+
+    def key(h: dict[str, Any]) -> tuple[str, str, str]:
+        return h["category"], h["check"], h["check_argument"].strip()
+
+    seen = {key(h) for h in known}
+    return [h for h in proposed if key(h) not in seen]
+
+
+def judge(
+    hypotheses: list[dict[str, Any]], reply: Reply, failed: Collection[str] = ()
+) -> list[dict[str, Any]]:
+    """The hypotheses with their verdicts. One that was never judged is unclear and worth nothing;
+    one refuted by a check that failed (failed: ids of failed calls) is unclear."""
     try:
         found = {v.id: v for v in _Verdicts.model_validate_json(reply.content).verdicts}
     except ValidationError:
@@ -152,9 +165,17 @@ def judge(hypotheses: list[dict[str, Any]], reply: Reply) -> list[dict[str, Any]
         if v := found.get(h["id"]):
             h = h | {"verdict": v.verdict, "reason": v.reason[:600], "confidence": v.confidence}
         elif not h["verdict"]:
+            h = h | {"verdict": "unclear", "confidence": 0.0}
+        if h["verdict"] == "refutes" and h["checked_by"] in failed:
             h = h | {"verdict": "unclear"}
         judged.append(h)
     return judged
+
+
+def best(hypotheses: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The best-supported hypothesis, the first of equals; None when none of them stands."""
+    standing = [h for h in hypotheses if h["verdict"] in ("supports", "unclear")]
+    return max(standing, key=lambda h: (h["verdict"] == "supports", h["confidence"]), default=None)
 
 
 def describe(h: dict[str, Any]) -> str:
@@ -178,14 +199,16 @@ def cited(claims: list[Claim], ids: Collection[str]) -> list[Claim]:
     return [c for c in valid if c.citations]
 
 
-def parse_decision(reply: Reply, ids: Collection[str]) -> Finding:
+def parse_decision(
+    reply: Reply, ids: Collection[str], categories: Collection[str] = tuple(CATEGORIES)
+) -> Finding:
     """The finding; ValueError or ValidationError says what the model has to correct."""
     if reply.finish_reason == "length":
         raise ValueError("the answer was cut because it is too long; be shorter")
     answer = _Decision.model_validate_json(reply.content)
     abstain = answer.category == INSUFFICIENT
-    if not abstain and answer.category not in CATEGORIES:
-        raise ValueError(f"{answer.category!r} is not one of the categories")
+    if not abstain and answer.category not in categories:
+        raise ValueError(f"{answer.category!r} is not one of: {', '.join(categories)}")
     if not abstain and not cited(answer.claims, ids):
         raise ValueError(f"no claim cites a tool result; the ids are {', '.join(sorted(ids))}")
     return Finding(
@@ -200,17 +223,37 @@ def parse_decision(reply: Reply, ids: Collection[str]) -> Finding:
 
 
 def why_abstain(
-    finding: Finding, hypotheses: list[dict[str, Any]], min_confidence: float
+    finding: Finding,
+    hypotheses: list[dict[str, Any]],
+    solid: Collection[str],
+    min_confidence: float,
 ) -> str | None:
     """The reason to abstain (FR-AG4), or None when the finding stands."""
     if finding.abstain:
         return "the evidence does not support one cause"
     if finding.confidence < min_confidence:
         return f"confidence {finding.confidence} is below {min_confidence}"
-    same = [h["verdict"] for h in hypotheses if h["category"] == finding.category]
-    if same and all(v == "refutes" for v in same):
-        return "the evidence conflicts: the chosen cause was refuted when it was tested"
+    if hypotheses:
+        top = best(hypotheses)
+        if top is None:
+            return "the evidence conflicts: every candidate was refuted when it was tested"
+        if top["confidence"] < min_confidence:
+            return f"the best candidate has confidence {top['confidence']}, below {min_confidence}"
+    if not any(i in solid for c in finding.claims for i in c.citations):
+        return "no claim rests on a result that shows a cause"
     return None
+
+
+_KNOWN = re.compile(r"unknown asset .*?; known: (.+)")
+
+
+def closest_asset(name: str, error: str) -> str | None:
+    """The known asset that a name contains, e.g. the model in a dbt test's name. The lineage
+    server lists the known assets when it refuses an unknown one."""
+    found = _KNOWN.search(error)
+    known = found[1].split(", ") if found else []
+    inside = [a for a in known if a.rsplit(".", 1)[-1].lower() in name.lower()]
+    return max(inside, key=lambda a: len(a.rsplit(".", 1)[-1]), default=None)
 
 
 def partial(reason: str, hypotheses: list[dict[str, Any]]) -> Finding:

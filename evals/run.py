@@ -7,7 +7,8 @@
 Results go to evals/results/<dataset>/<config>.json and the table in docs/evals.md is rebuilt from
 every results file. Only the development split is recorded incident by incident; the held-out test
 split is recorded as totals, so it cannot be tuned against (EV-3). A run on part of the dataset
-(--split dev, --limit) is a trial: it prints the development misses and records nothing.
+(--split dev, --limit) is a trial: it prints the development misses and records nothing. For the
+agent, data/evals/misses.txt then says how it reached them.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from gateway.client import Gateway, GatewayError, underlying
 from lab.scenarios.dataset import DATASET_DIR
 from mcp_servers.common.calls import ToolCall
 
+EXPLAINED = Path("data/evals/misses.txt")
 LABELS = {"b0": "B0 rules", "b1": "B1 single prompt", "agent": "Agent"}
 # An answer that is not a valid finding: wrong, not an abstention.
 INVALID = Scores(False, False, False, None, None, None, None)
@@ -262,6 +264,29 @@ def render(results: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def explain(result: dict[str, Any]) -> str:
+    """How the agent reached each wrong development answer, from its traces."""
+    wrong = {line.split(": ")[1] for line in misses(result)}
+    out = []
+    for row in result["dev_incidents"]:
+        name = row["incident_id"].split("__", 1)[1]
+        if name not in wrong:
+            continue
+        trace = TRACES / f"{row['incident_id']}__run{row['run']}.json"
+        r = Report.model_validate_json(trace.read_text())
+        f = r.finding
+        failed = [c[:60] for c in r.checked if c.endswith("FAILED")]
+        out.append(f"## {name} run {row['run']}: {r.status}, {r.reason}, {f.confidence}")
+        out.append(f.summary[:300])
+        out.append(f"cites {[c.citations for c in f.claims]} failed {failed}")
+        out += [
+            f"- {h['id']} {h['category']} {h['verdict']} {h['confidence']} "
+            f"[{h['check']}: {h['check_argument'][:70]}] {(h['reason'] or '')[:180]}"
+            for h in r.hypotheses
+        ]
+    return "\n".join(out) + "\n"
+
+
 def misses(result: dict[str, Any], root: Path = DATASET_DIR) -> list[str]:
     """One line per wrong development answer, for tuning."""
     lines = []
@@ -310,6 +335,8 @@ def main(argv: list[str] | None = None) -> int:
     if trial:
         for line in misses(result):
             print(line)
+        if args.config == "agent":
+            EXPLAINED.write_text(explain(result))
     if args.config != "b0":
         seconds = [row["seconds"] for row in result["dev_incidents"]]
         print(

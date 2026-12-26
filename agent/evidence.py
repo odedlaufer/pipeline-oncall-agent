@@ -28,6 +28,7 @@ class Evidence(TypedDict):
     tool: str
     arguments: dict[str, Any]
     ok: bool
+    empty: bool  # it worked and found nothing
     text: str
     notes: list[str]
 
@@ -77,11 +78,18 @@ def _checks(data: dict[str, Any]) -> str:
         [
             f"failing now on {data['asset']}:",
             *([line(c) for c in data["failing_now"]] or ["nothing"]),
-            f"not failing: {', '.join(passing) or 'nothing'}",
+            f"checked and not failing: {', '.join(passing) or 'nothing'}",
+            f"dbt tests on it: {', '.join(data['checks_known']) or 'none'}. A problem that no "
+            "check looks for does not show here.",
             "earlier results of the failing checks:",
             *([line(c) for c in data["history"] if c["check"] in failing][:8] or ["none"]),
         ]
     )
+
+
+def _table(data: dict[str, Any]) -> str:
+    columns = ", ".join(f"{c['name']} {c['type']}" for c in data["columns"])
+    return f"{data['table']}: {data['row_count']} rows; columns: {columns}"
 
 
 def _lineage(data: dict[str, Any]) -> str:
@@ -96,6 +104,7 @@ _SHORT = {
     "recent_commits": _commits,
     "get_diff": _diff,
     "get_check_results": _checks,
+    "describe_table": _table,
     "upstream": _lineage,
     "downstream": _lineage,
 }
@@ -113,10 +122,36 @@ def shorten(tool: str, result: ToolResult) -> str:
         return result.body
 
 
+_ANSWER = {
+    "get_error_context": "tasks",
+    "query_logs": "lines",
+    "recent_commits": "commits",
+    "get_quarantine_stats": "days",
+    "run_readonly_sql": "rows",
+}
+
+
+def found_nothing(tool: str, result: ToolResult) -> bool:
+    """Whether a call that worked came back without any log line, commit or row."""
+    if not result.ok or tool not in _ANSWER:
+        return False
+    try:
+        return not json.loads(result.body)[_ANSWER[tool]]
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def shows_a_cause(item: Evidence) -> bool:
+    """Whether a finding can rest on this result. A failed or empty lookup says nothing about the
+    cause, and the run history only says that the run failed."""
+    return item["ok"] and not item["empty"] and item["tool"] != "list_runs"
+
+
 def label(item: Evidence) -> str:
     arguments = ", ".join(f"{k}={v}" for k, v in item["arguments"].items())
     arguments = re.sub(r"\s+", " ", arguments)[:160]
-    return f"{item['id']}: {item['tool']}({arguments}){'' if item['ok'] else ' FAILED'}"
+    outcome = " (found nothing)" if item["empty"] else "" if item["ok"] else " FAILED"
+    return f"{item['id']}: {item['tool']}({arguments}){outcome}"
 
 
 def _block(item: Evidence, limit: int) -> str:

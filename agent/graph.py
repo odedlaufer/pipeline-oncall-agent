@@ -25,7 +25,7 @@ from langgraph.graph.state import CompiledStateGraph
 from pydantic import ValidationError
 
 from agent import answers, checks, prompts
-from agent.evidence import Evidence, label, render, shorten
+from agent.evidence import Evidence, found_nothing, label, render, shorten, shows_a_cause
 from agent.schemas import Finding, Report, Usage
 from agent.tools import Toolbox
 from gateway.client import GatewayTimeout, PromptTooLong, Reply
@@ -121,6 +121,7 @@ class _Work:
             tool=name,
             arguments=arguments,
             ok=result.ok,
+            empty=found_nothing(name, result),
             text=shorten(name, result),
             notes=list(result.notes),
         )
@@ -215,7 +216,8 @@ class Investigator:
         return self._done(work, symptom=symptom, failed_asset=asset)
 
     async def gather(self, state: State) -> dict[str, Any]:
-        """The PRD's fixed list: run history, recent changes, schema, quality and lineage."""
+        """The PRD's fixed list: run history, recent changes, schema, quality and lineage; and
+        the failed table's columns, so that a check in SQL can name them."""
         work = _Work(self, state)
         alert = state["alert"]
         day = _day(alert["logical_date"])
@@ -234,8 +236,12 @@ class Investigator:
             if checks.arguments("get_check_results", state.get("failed_asset", "")):
                 asset = state["failed_asset"]
                 lineage = await work.tool("upstream", asset=asset)
+                if not lineage["ok"] and (known := answers.closest_asset(asset, lineage["text"])):
+                    asset = known
+                    lineage = await work.tool("upstream", asset=asset)
                 if lineage["ok"]:
                     await work.tool("get_check_results", asset=asset)
+                    await work.tool("describe_table", table=asset)
         except LimitReached as e:
             return self._done(work, escalate=str(e))
         return self._done(work)
@@ -250,7 +256,7 @@ class Investigator:
             reply = await work.ask("hypothesise", task, answers.HYPOTHESES, [])
         except LimitReached as e:
             return self._done(work, escalate=str(e))
-        new = answers.parse_hypotheses(reply, first=len(known) + 1)
+        new = answers.new_only(known, answers.parse_hypotheses(reply, first=len(known) + 1))
         return self._done(work, hypotheses=[*known, *new], rounds=state.get("rounds", 0) + 1)
 
     async def test(self, state: State) -> dict[str, Any]:
@@ -268,20 +274,30 @@ class Investigator:
             reply = await work.ask("test", prompts.prompt("test"), schema, [])
         except LimitReached as e:
             return self._done(work, hypotheses=hypotheses, escalate=str(e))
-        return self._done(work, hypotheses=answers.judge(hypotheses, reply))
+        failed = {e["id"] for e in work.evidence if not e["ok"]}
+        return self._done(work, hypotheses=answers.judge(hypotheses, reply, failed))
 
     async def _decide(self, state: State, follow_up: list[dict[str, str]]) -> dict[str, Any]:
+        """The finding for the best-supported candidate. The model writes it up or rejects it, but
+        does not switch to another one that did worse in the tests."""
         work = _Work(self, state)
+        top = answers.best(state.get("hypotheses", []))
+        allowed = [top["category"]] if top else list(prompts.CATEGORIES)
         task = prompts.prompt(
-            "decide", categories=prompts.categories(), insufficient=prompts.INSUFFICIENT
+            "decide",
+            candidate=f"{top['id']}: {top['cause']}" if top else "none; use the evidence alone",
+            categories=prompts.categories(allowed),
+            insufficient=prompts.INSUFFICIENT,
         )
-        ids = [e["id"] for e in work.evidence]
+        ids = [e["id"] for e in work.evidence if e["ok"]]
+        if not ids:
+            return self._done(work, escalate="every lookup failed, so nothing could be checked")
         try:
-            reply = await work.ask("decide", task, answers.decision(ids), follow_up)
+            reply = await work.ask("decide", task, answers.decision(ids, allowed), follow_up)
         except LimitReached as e:
             return self._done(work, escalate=str(e))
         try:
-            finding = answers.parse_decision(reply, ids)
+            finding = answers.parse_decision(reply, ids, allowed)
         except (ValidationError, ValueError) as e:
             error = str(e)[:500]
             return self._done(work, invalid={"answer": reply.content, "error": error})
@@ -308,7 +324,9 @@ class Investigator:
 
     async def report(self, state: State) -> dict[str, Any]:
         """Applies the rules on claims and abstention; no model call."""
-        ids = {e["id"] for e in state.get("evidence", [])}
+        evidence = state.get("evidence", [])
+        ids = {e["id"] for e in evidence if e["ok"]}
+        solid = {e["id"] for e in evidence if shows_a_cause(e)}
         hypotheses = state.get("hypotheses", [])
         reason, dropped = state.get("escalate"), 0
         status: Literal["finding", "abstained", "escalated"]
@@ -320,7 +338,7 @@ class Investigator:
             kept = answers.cited(finding.claims, ids)
             dropped = len(finding.claims) - len(kept)
             finding = finding.model_copy(update={"claims": kept})
-            reason = answers.why_abstain(finding, hypotheses, MIN_CONFIDENCE)
+            reason = answers.why_abstain(finding, hypotheses, solid, MIN_CONFIDENCE)
             status = "abstained" if reason else "finding"
             if reason:
                 finding = finding.model_copy(
@@ -330,7 +348,7 @@ class Investigator:
             status=status,
             reason=reason,
             finding=finding,
-            checked=[label(e) for e in state.get("evidence", [])],
+            checked=[label(e) for e in evidence],
             hypotheses=hypotheses,
             dropped_claims=dropped,
             usage=Usage(**state.get("usage", {})),
@@ -347,8 +365,8 @@ def _unless_escalated(following: str) -> Any:
 def _after_hypotheses(state: State) -> str:
     if state.get("escalate"):
         return "report"
-    # Without a single valid hypothesis the decision is made on the evidence alone.
-    return "test" if state["hypotheses"] else "decide"
+    # Nothing new to test, or not a single valid hypothesis: decide on what there is.
+    return "test" if any(not h["verdict"] for h in state["hypotheses"]) else "decide"
 
 
 def _after_test(state: State) -> str:
