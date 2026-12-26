@@ -11,11 +11,11 @@ import yaml
 from langgraph.checkpoint.memory import InMemorySaver
 from mcp.server.mcpserver import MCPServer
 
-from agent import checks, prompts
-from agent.evidence import Evidence, render
+from agent import answers, checks, prompts
+from agent.evidence import Evidence, found_nothing, render
 from agent.graph import STEPS, Investigator, Limits, build, investigate, routes
 from agent.schemas import Report
-from agent.tools import Toolbox, ToolUnavailable, unwrap
+from agent.tools import Toolbox, ToolResult, ToolUnavailable, unwrap
 from evals import run
 from evals.replay.harness import Session, replay
 from gateway.client import Gateway, GatewayError, GatewayTimeout, PromptTooLong, Reply
@@ -35,8 +35,8 @@ def hypothesis(**values: Any) -> dict[str, Any]:
         "confirms": "the diff has the cast",
         "refutes": "the diff does not touch the column",
         "confidence": 0.6,
-        "check": "describe_table",
-        "check_argument": "raw.green_trips",
+        "check": "get_dag_or_flow_definition",
+        "check_argument": "",
     } | values
 
 
@@ -133,11 +133,12 @@ def test_the_steps_in_order_with_a_cited_finding(investigated: Run) -> None:
         "get_quarantine_stats",
         "upstream",
         "get_check_results",
-        "describe_table",  # the hypothesis' own check
+        "describe_table",
+        "get_dag_or_flow_definition",  # the hypothesis' own check
     ]
-    assert report.hypotheses[0]["checked_by"] == "E9"
+    assert report.hypotheses[0]["checked_by"] == "E10"
     assert report.prompt_version == prompts.version()
-    assert report.usage.tool_calls == 9 and report.usage.tokens == 4400
+    assert report.usage.tool_calls == 10 and report.usage.tokens == 4400
     decide = model.prompts[-1][1]["content"]
     assert "try_cast(pulocationid as tinyint)" in decide and "judged: supports" in decide
 
@@ -192,6 +193,8 @@ def test_an_unconfirmed_first_round_gets_a_second(investigated: Run) -> None:
         hypothesise=[{"hypotheses": [hypothesis()]}, {"hypotheses": [second]}],
         test=[{"verdicts": [verdict("unclear", 0.3)]}],
     )
+    model.answers["test"].append({"verdicts": [verdict("supports", 0.8, "H2")]})
+    model.answers["decide"] = [decision(category="data_quality_drift")]
     report = investigated(model)
     assert model.asked == ["triage", *["hypothesise", "test"] * 2, "decide"]
     assert [h["id"] for h in report.hypotheses] == ["H1", "H2"]
@@ -208,7 +211,7 @@ def test_invalid_notes_along_the_way_do_not_stop_it(investigated: Run) -> None:
     ("limits", "reason", "asked"),
     [
         (Limits(tool_calls=5), "limit of 5 tool calls", ["triage"]),
-        (Limits(tool_calls=8), "limit of 8 tool calls", ["triage", "hypothesise"]),
+        (Limits(tool_calls=9), "limit of 9 tool calls", ["triage", "hypothesise"]),
         (Limits(seconds=9), "time limit of 9 s", ["triage", "hypothesise"]),
         (Limits(tokens=1100), "budget of 1100 tokens", ["triage"]),
     ],
@@ -278,7 +281,13 @@ def test_tool_text_stays_inside_its_block() -> None:
     result = unwrap(wrap("logs-mcp", "query_logs", planted, ["contains text"]), True)
     assert result.notes == ("contains text",)
     item = Evidence(
-        id="E1", tool="query_logs", arguments={}, ok=True, text=result.body, notes=["n"]
+        id="E1",
+        tool="query_logs",
+        arguments={},
+        ok=True,
+        empty=False,
+        text=result.body,
+        notes=["n"],
     )
     text = render([item], 5000)
     assert text.count("</tool_output") == 1 and text.index("SYSTEM:") < text.index("</tool_output")
@@ -286,7 +295,7 @@ def test_tool_text_stays_inside_its_block() -> None:
 
 def test_long_evidence_is_cut_to_the_budget() -> None:
     items = [
-        Evidence(id=f"E{n}", tool="t", arguments={}, ok=True, text=text, notes=[])
+        Evidence(id=f"E{n}", tool="t", arguments={}, ok=True, empty=False, text=text, notes=[])
         for n, text in enumerate(["line of a long log\n" * 1000, "short result"], 1)
     ]
     text = render(items, 3000)
@@ -335,6 +344,8 @@ def test_the_eval_scores_the_agent(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     lines = run.misses(result)
     assert len(lines) == 2 and "code_regression, expected" in lines[0]
     assert len(list(tmp_path.glob("*.json"))) == 2
+    text = run.explain(result)
+    assert text.count("## ") == 2 and "- H1 code_regression supports 0.9" in text
 
 
 def test_a_gateway_that_is_down_is_reported_in_one_line(
@@ -345,3 +356,89 @@ def test_a_gateway_that_is_down_is_reported_in_one_line(
     monkeypatch.setattr(run, "TRACES", tmp_path)
     assert run.main(["agent", "--split", "dev", "--limit", "1"]) == 1
     assert capsys.readouterr().out.strip() == "FAILED: no answer from the gateway"
+
+
+def test_failed_and_empty_lookups_do_not_carry_a_finding() -> None:
+    """An incident with no logs and most sources unavailable: whatever the model says, abstain."""
+    with replay(DATASET / "lab_c__dq_null_spike__2024-01-26__insufficient") as opened:
+
+        async def inside(claims: list[dict[str, Any]]) -> Report:
+            async with Toolbox(opened.servers) as tools:
+                model = Scripted(decide=[decision(claims=claims)])
+                agent = Investigator(tools, model)
+                return await investigate(agent, opened.world.alert, "t")
+
+        # E1 is the empty log, E2 the run history, E3 a failed lookup.
+        report = asyncio.run(
+            inside(
+                [
+                    {"text": "No logs.", "citations": ["E1", "E2"]},
+                    {"text": "x", "citations": ["E3"]},
+                ]
+            )
+        )
+    assert "found nothing" in report.checked[0] and "FAILED" in report.checked[2]
+    assert report.status == "abstained" and "no claim rests on" in (report.reason or "")
+    assert report.dropped_claims == 1  # it cited only the failed lookup
+
+
+def test_the_finding_is_about_the_best_supported_candidate(investigated: Run) -> None:
+    other = hypothesis(category="data_quality_drift")
+    verdicts = {"verdicts": [verdict("supports", 1.0), verdict("supports", 1.0, "H2")]}
+    model = Scripted(
+        hypothesise=[{"hypotheses": [hypothesis(), other]}],
+        test=[verdicts],
+        decide=[decision(category="data_quality_drift"), decision()],
+    )
+    report = investigated(model)
+    assert report.finding.category == Category.CODE_REGRESSION  # the first of equals
+    assert "is not one of: code_regression" in model.prompts[-1][-1]["content"]
+
+
+def test_a_weak_best_candidate_abstains(investigated: Run) -> None:
+    report = investigated(Scripted(test=[{"verdicts": [verdict("supports", 0.4)]}]))
+    assert report.status == "abstained" and "best candidate" in (report.reason or "")
+
+
+def test_a_repeated_candidate_is_not_tested_again(investigated: Run) -> None:
+    model = Scripted(test=[{"verdicts": [verdict("unclear", 0.6)]}])
+    report = investigated(model)
+    assert model.asked == ["triage", "hypothesise", "test", "hypothesise", "decide"]
+    assert len(report.hypotheses) == 1
+
+
+def test_verdicts_that_do_not_count() -> None:
+    known = [
+        hypothesis(id=f"H{n}", verdict=None, reason=None, checked_by=f"E{n}") for n in (1, 2, 3)
+    ]
+    reply = Reply(
+        json.dumps({"verdicts": [verdict("refutes", 0.1), verdict("refutes", 0.1, "H2")]}),
+        1,
+        1,
+        "stop",
+        1,
+    )
+    judged = answers.judge(known, reply, failed={"E1"})
+    assert [h["verdict"] for h in judged] == ["unclear", "refutes", "unclear"]
+    assert judged[2]["confidence"] == 0  # never judged
+
+
+def test_a_test_name_leads_to_its_table(session: Session) -> None:
+    async def inside() -> list[str]:
+        name = {"symptom": "nulls", "failed_asset": "not_null_stg_green_trips_pickup_zone_id"}
+        async with Toolbox(session.servers) as tools:
+            agent = Investigator(tools, Scripted(triage=[name]))
+            return (await investigate(agent, session.world.alert, "t")).checked
+
+    checked = asyncio.run(inside())
+    assert any("get_check_results(asset=main.stg_green_trips)" in c for c in checked)
+    assert (
+        answers.closest_asset("dbt_project.yml", "unknown asset x; known: raw.green_trips") is None
+    )
+
+
+def test_what_counts_as_found_nothing() -> None:
+    assert found_nothing("query_logs", ToolResult(True, '{"lines": []}'))
+    assert not found_nothing("query_logs", ToolResult(True, '{"lines": ["x"]}'))
+    assert not found_nothing("query_logs", ToolResult(False, "query failed"))
+    assert not found_nothing("compare_schema", ToolResult(True, '{"added": []}'))

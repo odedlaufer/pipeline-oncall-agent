@@ -7,6 +7,7 @@ The version is a hash of every prompt, so a finding can always be traced to the 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Collection
 from pathlib import Path
 
 from lab.faults.base import Category
@@ -37,8 +38,8 @@ _DIR = Path(__file__).parent
 _FILES = {p.stem: p.read_text().strip() for p in sorted(_DIR.glob("*.md"))}
 
 
-def categories() -> str:
-    return "\n".join(f"- {name}: {text}" for name, text in CATEGORIES.items())
+def categories(only: Collection[str] = tuple(CATEGORIES)) -> str:
+    return "\n".join(f"- {name}: {CATEGORIES[name]}" for name in only)
 
 
 def prompt(name: str, **values: str) -> str:

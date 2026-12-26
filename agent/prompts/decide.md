@@ -1,4 +1,6 @@
-Decide the root cause from the evidence and the judged candidates.
+Write the finding for the best-supported candidate, or reject it.
+
+Best-supported candidate: {candidate}
 
 - summary: what happened and why, in one to three sentences
 - claims: 1 to 4 statements that lead to the cause, each with the ids of the tool results that show it
@@ -10,4 +12,4 @@ Decide the root cause from the evidence and the judged candidates.
 Categories:
 {categories}
 
-If the evidence does not support one cause, use {insufficient} instead of guessing.
+If the evidence does not show this cause, use {insufficient} instead of guessing. Failed and empty lookups do not show a cause.

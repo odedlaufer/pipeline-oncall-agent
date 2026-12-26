@@ -69,8 +69,10 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 
 - **Gather** is a fixed list of calls. The model picks what to suspect (up to three causes) and one
   check for each from a short menu; an unconfirmed first round gets a second.
-- **Report** removes claims that cite no tool call, and abstains when confidence is below 0.5 or the
-  chosen cause was refuted by its own test. An invalid answer gets one repair, then escalates.
+- **Decide** writes up the candidate that did best in the tests, or rejects it.
+- **Report** removes claims that cite no tool call that worked. It abstains when confidence is below
+  0.5, when every candidate was refuted, or when nothing it cites shows a cause: failed lookups,
+  empty ones and the run history do not count. An invalid answer gets one repair, then escalates.
 - **Limits** per investigation: 25 tool calls, 10 minutes, 60,000 model tokens. Reaching one gives a
   partial report and an escalation.
 - State is checkpointed after every step, so an interrupted investigation continues where it
