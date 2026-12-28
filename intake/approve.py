@@ -42,7 +42,7 @@ def approve(
         print(f"{incident_id} is decided already: {last['status']}, {last['detail']}")
         return 1
     run_id = store.alert(incident_id).run_id
-    print(show.report(incident_id, report, fix))
+    print(show.report(incident_id, report, fix, whole=True))
     question = f"\nUndo {fix.commit[:10]} in the pipeline and rerun {run_id}? (yes/no) "
     answer = read(question).strip().lower()
     if answer not in ("yes", "no"):
