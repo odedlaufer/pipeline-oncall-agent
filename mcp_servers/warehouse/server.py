@@ -17,7 +17,7 @@ from pydantic import Field
 from mcp_servers.common.calls import CallSink, stderr_sink
 from mcp_servers.common.redaction import Redactor
 from mcp_servers.common.tools import READ_ONLY, ToolRunner
-from mcp_servers.warehouse.backend import MAX_SAMPLE, Backend, DuckDBBackend
+from mcp_servers.warehouse.backend import MAX_SAMPLE, Backend, DuckDBBackend, NotFound
 
 NAME = "warehouse-mcp"
 INSTRUCTIONS = (
@@ -33,7 +33,7 @@ Table = Annotated[
 def build_server(backend: Backend, redactor: Redactor, sink: CallSink = stderr_sink) -> MCPServer:
     server = MCPServer(NAME, instructions=INSTRUCTIONS)
 
-    call = ToolRunner(NAME, redactor, sink, failures=(duckdb.Error,)).call
+    call = ToolRunner(NAME, redactor, sink, failures=(duckdb.Error, NotFound)).call
 
     @server.tool(
         description="Columns (name, type, nullable) and row count of a warehouse table.",

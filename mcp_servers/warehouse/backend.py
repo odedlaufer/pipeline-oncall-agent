@@ -18,6 +18,10 @@ _TABLE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$")
 MAX_SAMPLE = 50
 
 
+class NotFound(LookupError):
+    """An allowed request for something the warehouse does not have: a miss, not a violation."""
+
+
 class Backend(Protocol):
     def describe_table(self, table: str) -> dict[str, Any]: ...
     def sample_rows(self, table: str, n: int) -> dict[str, Any]: ...
@@ -40,20 +44,33 @@ class DuckDBBackend:
         return Policy(catalog=str(con.execute("SELECT current_database()").fetchall()[0][0]))
 
     def _resolve(self, con: duckdb.DuckDBPyConnection, table: str) -> tuple[str, str]:
-        """(schema, name) of an existing table the guard allows; SqlBlocked otherwise."""
+        """(schema, name) of a table. SqlBlocked when the guard does not allow it, NotFound when
+        it does not exist. A name without a schema is looked up in all allowed ones, the default
+        first, like the other servers do."""
         if not _TABLE_NAME.match(table):
             raise SqlBlocked(f"not a table name: {table!r}; use schema.table")
+        policy = self._policy(con)
+        if "." not in table:
+            others = sorted(policy.schemas - {policy.default_schema})
+            for schema in (policy.default_schema, *others):
+                if self._exists(con, schema, table):
+                    table = f"{schema}.{table}"
+                    break
         # Safe to format: the name is only letters, digits, underscores and one dot.
-        guarded = guard(f"SELECT * FROM {table}", self._policy(con))  # noqa: S608
+        guarded = guard(f"SELECT * FROM {table}", policy)  # noqa: S608
         schema, name = guarded.tables[0].split(".", 1)
-        found = con.execute(
-            "SELECT count(*) FROM information_schema.tables "
-            "WHERE table_catalog = current_database() AND table_schema = ? AND table_name = ?",
-            [schema, name],
-        ).fetchall()[0][0]
-        if not found:
-            raise SqlBlocked(f"table {schema}.{name} does not exist")
+        if not self._exists(con, schema, name):
+            raise NotFound(f"table {schema}.{name} does not exist")
         return schema, name
+
+    def _exists(self, con: duckdb.DuckDBPyConnection, schema: str, name: str) -> bool:
+        return bool(
+            con.execute(
+                "SELECT count(*) FROM information_schema.tables WHERE table_catalog = "
+                "current_database() AND table_schema = ? AND lower(table_name) = lower(?)",
+                [schema, name],
+            ).fetchall()[0][0]
+        )
 
     def describe_table(self, table: str) -> dict[str, Any]:
         with readonly.connect(self.warehouse) as con:
@@ -98,7 +115,7 @@ class DuckDBBackend:
         key = table.lower() if "." in table else f"main.{table.lower()}"
         if key not in self.landing:
             kept = ", ".join(sorted(self.landing)) or "none"
-            raise SqlBlocked(f"no schema history for {table}; kept for: {kept}")
+            raise NotFound(f"no schema history for {table}; kept for: {kept}")
         days = []
         for value in (t1, t2):
             try:

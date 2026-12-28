@@ -310,6 +310,13 @@ def test_long_evidence_is_cut_to_the_budget() -> None:
         ("get_check_results", "main.stg_green_trips", {"asset": "main.stg_green_trips"}),
         ("get_check_results", "all the tables", None),
         ("recent_commits", "dbt/a.sql@14224498d3", {"path": "dbt/a.sql"}),
+        ("recent_commits", "/opt/oncall/lab/lab_c/data.py", None),
+        ("recent_commits", "../secrets.txt", None),
+        ("recent_commits", "dbt/../../secrets.txt", None),
+        ("recent_commits", "commits to `./dbt/a.sql` (staging)", {"path": "dbt/a.sql"}),
+        ("recent_commits", "dbt/a.sql, dbt/b.sql", {"path": "dbt/a.sql"}),
+        ("recent_commits", "dbt", {"path": "dbt"}),
+        ("recent_commits", "the staging model", None),
         (
             "query_logs",
             'a"} or {x="',

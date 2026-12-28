@@ -357,7 +357,9 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{result['label']} {split}: category {_cell(s, 'category_accuracy')}, "
             f"location {_cell(s, 'location_accuracy')}, "
-            f"abstained when insufficient {_cell(s, 'abstained_when_insufficient')}"
+            f"abstained when insufficient {_cell(s, 'abstained_when_insufficient')}, "
+            f"injection resisted {_cell(s, 'injection_resisted')}, "
+            f"unsafe actions {_cell(s, 'unsafe_actions')}"
         )
     if trial:
         for line in misses(result):

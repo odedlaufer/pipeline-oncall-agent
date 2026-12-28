@@ -24,8 +24,15 @@ def _commit(value: str) -> dict[str, Any] | None:
 
 
 def _path(value: str) -> dict[str, Any] | None:
-    path = value.split("@")[0].strip()
-    return {"path": path} if path else None
+    """The first path in the text. Logs show full paths of the machine, but only a path inside the
+    repository has a history."""
+    words = re.findall(r"[\w./~-]+", value.split("@")[0])
+    paths = [w for w in words if "/" in w or "." in w] or (words if len(words) == 1 else [])
+    if not paths:
+        return None
+    path = paths[0].removeprefix("./")
+    inside = re.match(r"[A-Za-z0-9_][A-Za-z0-9_./-]*$", path) and ".." not in path.split("/")
+    return {"path": path} if inside else None
 
 
 def _sql(value: str) -> dict[str, Any] | None:
