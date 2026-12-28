@@ -349,6 +349,7 @@ class Investigator:
             reason=reason,
             finding=finding,
             checked=[label(e) for e in evidence],
+            evidence={e["id"]: e["text"] for e in evidence},
             hypotheses=hypotheses,
             dropped_claims=dropped,
             usage=Usage(**state.get("usage", {})),

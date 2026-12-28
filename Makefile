@@ -184,5 +184,14 @@ eval:
 	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m evals.run $(CONFIG) \
 		--model $(MODEL) --runs $(RUNS) $(if $(LIMIT),--limit $(LIMIT)) $(if $(SPLIT),--split $(SPLIT))
 
+.PHONY: judge-sample judge-score judge-calibrate
+# Calibrates the LLM judge: picks 20 development reports (from saved answers of the agent), lets a
+# person score them in the terminal (resumable), then compares the judge's scores with theirs.
+judge-sample judge-calibrate:
+	@set -a; [ ! -f .env ] || . ./.env; set +a; \
+	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m evals.judge $(@:judge-%=%)
+judge-score:
+	@uv run python -m evals.judge score
+
 lab-c-scenario:
 	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT) $(if $(VARIANT),--variant $(VARIANT)) $(if $(RED_HERRING),--red-herring)

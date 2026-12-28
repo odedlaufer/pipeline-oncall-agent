@@ -10,6 +10,8 @@ session.calls, as the tool_calls log would.
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -32,6 +34,19 @@ from mcp_servers.quality import server as quality_server
 from mcp_servers.quality.backend import LabCQuality
 from mcp_servers.warehouse import server as warehouse_server
 
+# A folder made by tempfile for a replayed world or a dbt run, with everything before it.
+_TEMP_DIR = re.compile(r"(?:/[^\s/'\":]+)*/(?:replay|lineage)-[a-z0-9_]{8}(?![a-z0-9_])")
+
+
+class ReplayRedactor(Redactor):
+    """Also hides where the replay runs. The folder has a random name and dbt puts it in its error
+    messages, so the same incident would read differently each time."""
+
+    def _walk(self, obj: Any, counts: Counter[str]) -> Any:
+        return super()._walk(
+            _TEMP_DIR.sub("<replay>", obj) if isinstance(obj, str) else obj, counts
+        )
+
 
 @dataclass
 class Session:
@@ -48,7 +63,7 @@ def _clock(world: World) -> Any:
 def replay(incident: Path) -> Iterator[Session]:
     with open_world(incident) as world:
         calls: list[ToolCall] = []
-        redactor, sink, now = Redactor(), calls.append, _clock(world)
+        redactor, sink, now = ReplayRedactor(), calls.append, _clock(world)
         if world.warehouse:
             warehouse: Any = ReplayWarehouse(world.warehouse, world.landing)
         else:

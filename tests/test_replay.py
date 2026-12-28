@@ -10,7 +10,7 @@ from mcp import Client
 from mcp.types import CallToolResult, TextContent
 
 from evals.replay.backends import ReplayLoki
-from evals.replay.harness import Session, replay
+from evals.replay.harness import ReplayRedactor, Session, replay
 from evals.replay.world import _warehouse, open_world
 
 DATASET = Path("evals/datasets/lab_c")
@@ -200,3 +200,34 @@ def test_cli_replays_one_call(capsys: pytest.CaptureFixture[str]) -> None:
         == 1
     )
     assert main(["nope", "logs-mcp", "query_logs"]) == 2
+
+
+def test_an_error_reads_the_same_in_every_replay() -> None:
+    """dbt names the folder it ran in, which is a new one each time."""
+
+    def upstream() -> str:
+        with replay(DATASET / "lab_c__dependency_dbt_version_pin__2024-01-26__l3") as session:
+
+            async def fn() -> str:
+                async with Client(session.servers["lineage-mcp"]) as c:
+                    result = await c.call_tool("upstream", {"asset": "stg_green_trips"})
+                return "".join(t.text for t in result.content if isinstance(t, TextContent))
+
+            text = anyio.run(fn)
+        return text.split("\n---\n")[1].rsplit("\n", 1)[0]
+
+    first = upstream()
+    assert "Required version of dbt" in first and "<replay>/workspace/dbt" in first
+    assert first == upstream()
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("in /var/folders/zz/T/replay-khf_kmm1/workspace/a.yml", "in <replay>/workspace/a.yml"),
+        ("'/private/tmp/lineage-3hkrw2bs/x'", "'<replay>/x'"),
+        ("/opt/replay-notes/a.md", "/opt/replay-notes/a.md"),
+    ],
+)
+def test_only_temporary_folders_are_hidden(text: str, shown: str) -> None:
+    assert ReplayRedactor().value({"a": [text]}).value == {"a": [shown]}
