@@ -22,6 +22,7 @@ jobs:
           --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 20
     env:
       ONCALL_TEST_DSN: postgresql://postgres:ci@localhost:5432/postgres
+      ONCALL_TEST_TEMPORAL: "1"
     steps:
       - uses: actions/checkout@v7
         with:

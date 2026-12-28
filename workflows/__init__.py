@@ -1,1 +1,1 @@
-"""Temporal workflows and activities for durable investigations."""
+"""Temporal workflows: one per incident, so an investigation outlives the process that runs it."""

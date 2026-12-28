@@ -88,11 +88,15 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 
 ### On call
 
-`make up PROFILES="lab-c llm"`, then `make oncall`, starts the on-call service. Airflow reports every
+`make up PROFILES="lab-c llm temporal"`, then `make oncall`, starts the on-call service. Airflow reports every
 failed run to it (`infra/airflow/plugins/oncall_alerts.py`); it waits 30 seconds for the logs,
 investigates and saves the report. The same run reported again within 15 minutes is one incident.
 `make incidents` lists them and `make incident ID=...` shows a report. Alerts need the token
 `ONCALL_ALERT_TOKEN` in `.env`, and other tools can post theirs to `/alerts/generic`.
+
+Every incident has one Temporal workflow (`workflows/incident.py`), and the agent's state is saved in
+Postgres after every step. When the service is stopped or killed during an investigation, it
+continues after the last finished step once `make oncall` runs again, and still gives one report.
 
 Prompts are the Markdown files in `agent/prompts/`; every report records their version.
 `make prompts-sync` mirrors them into Langfuse as `oncall-agent/<name>`, where the label

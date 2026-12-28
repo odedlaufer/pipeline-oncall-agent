@@ -1,40 +1,46 @@
-"""The on-call service: receives alerts and investigates them one at a time.
+"""The on-call service: receives alerts and has Temporal run an investigation for each incident.
 
-One at a time because a laptop runs one local model. The incidents table is the queue, so alerts
-that arrive during an investigation, or while the service restarts, are not lost.
+One investigation at a time, because a laptop runs one local model. Alerts that arrive meanwhile
+wait in the incidents table and in Temporal, so neither a restart nor a crash loses them.
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import hmac
 import json
-import threading
-import traceback
-from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+import os
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from functools import partial
 
 import psycopg
+import uvicorn
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
+from temporalio.client import Client
+from temporalio.common import WorkflowIDConflictPolicy, WorkflowIDReusePolicy
+from temporalio.exceptions import WorkflowAlreadyStartedError
+from temporalio.service import RPCError
+from temporalio.worker import Worker
 
-from agent.schemas import Report
 from intake.alerts import parse
-from intake.store import Incident, Store
+from intake.show import say
+from intake.store import Store
+from workflows.activities import Activities
+from workflows.incident import TASK_QUEUE, InvestigateIncident
 
+POLL_S = 30
 MAX_BODY = 64 * 1024
-# Logs reach Loki some seconds after a run ends. Looking earlier finds nothing.
-SETTLE = timedelta(seconds=30)
 
 
 def _now() -> datetime:
     return datetime.now(UTC)
-
-
-def say(text: str) -> None:
-    print(f"{datetime.now():%H:%M:%S} {text}", flush=True)
 
 
 def app(store: Store, token: str, wake: Callable[[], None] = lambda: None) -> Starlette:
@@ -75,58 +81,59 @@ def app(store: Store, token: str, wake: Callable[[], None] = lambda: None) -> St
     )
 
 
-class Worker:
-    """Investigates open incidents, oldest first, until it is stopped."""
+async def _start(client: Client, incident_id: str) -> None:
+    """Starts the incident's workflow, unless it already has one (FR-IN3)."""
+    with contextlib.suppress(WorkflowAlreadyStartedError):
+        await client.start_workflow(
+            InvestigateIncident.run,
+            incident_id,
+            id=incident_id,
+            task_queue=TASK_QUEUE,
+            id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
+            id_conflict_policy=WorkflowIDConflictPolicy.USE_EXISTING,
+        )
 
-    def __init__(
-        self,
-        store: Store,
-        investigate: Callable[[Incident], Report],
-        settle: timedelta = SETTLE,
-        poll_s: float = 5,
-    ) -> None:
-        self.store = store
-        self.investigate = investigate
-        self.settle = settle
-        self.poll_s = poll_s
-        self._wake = threading.Event()
-        self._stop = threading.Event()
 
-    def wake(self) -> None:
-        self._wake.set()
+async def start_workflows(
+    store: Store, start: Callable[[str], Awaitable[None]], wake: asyncio.Event
+) -> None:
+    """Gives every unfinished incident its workflow, at each alert and every POLL_S seconds.
 
-    def stop(self) -> None:
-        self._stop.set()
-        self._wake.set()
-
-    def step(self) -> bool:
-        """Investigates one incident; False when there is none to investigate."""
-        incident = self.store.claim(_now() - self.settle, _now())
-        if incident is None:
-            return False
-        name = incident.incident_id
-        say(f"investigating {name}")
+    From the incidents table and not from the webhook, so that an alert is not lost when Temporal
+    is down at that moment.
+    """
+    while True:
         try:
-            report = self.investigate(incident)
-        except Exception as e:  # one bad incident must not stop the service
-            traceback.print_exc()
-            self.store.fail(incident, f"{type(e).__name__}: {e}", _now())
-            say(f"{name}: the investigation failed: {type(e).__name__}: {e}"[:300])
-            return True
-        finding = report.finding
-        result = finding.category.value if finding.category else report.reason
-        say(f"{name}: {report.status}: {result} (make incident ID={name})")
-        return True
+            for incident_id in await asyncio.to_thread(store.unfinished):
+                await start(incident_id)
+        except (psycopg.OperationalError, RPCError) as e:
+            say(f"cannot start investigations now, will try again: {e}"[:200])
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(wake.wait(), POLL_S)
+        wake.clear()
 
-    def run(self) -> None:
-        if released := self.store.release():
-            say(f"{released} interrupted investigation(s) start again")
-        while not self._stop.is_set():
-            try:
-                busy = self.step()
-            except psycopg.OperationalError as e:
-                say(f"the database is not available: {e}"[:200])
-                busy = False
-            if not busy:
-                self._wake.wait(self.poll_s)
-                self._wake.clear()
+
+async def serve(store: Store, activities: Activities, token: str, host: str, port: int) -> None:
+    """Webhooks and investigations in one process, until it is stopped."""
+    wake = asyncio.Event()
+    web = uvicorn.Server(
+        uvicorn.Config(app(store, token, wake.set), host=host, port=port, log_level="warning")
+    )
+    address = os.environ.get("TEMPORAL_ADDRESS", "localhost:57233")
+    client = await Client.connect(address, namespace="oncall")
+    async with AsyncPostgresSaver.from_conn_string(store.dsn) as saver:
+        await saver.setup()
+    worker = Worker(
+        client,
+        task_queue=TASK_QUEUE,
+        workflows=[InvestigateIncident],
+        activities=[activities.investigate, activities.give_up],
+        max_concurrent_activities=1,  # a laptop runs one local model
+    )
+    async with worker:
+        starter = asyncio.create_task(start_workflows(store, partial(_start, client), wake))
+        print(f"waiting for alerts on http://{host}:{port} (Ctrl+C stops)", flush=True)
+        try:
+            await web.serve()
+        finally:
+            starter.cancel()

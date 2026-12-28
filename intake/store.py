@@ -72,24 +72,33 @@ class Store:
             )
             return new, True
 
-    def release(self) -> int:
-        """Puts back what a stopped process was investigating; returns how many."""
+    def unfinished(self) -> list[str]:
+        """The incidents that still need a report, oldest first."""
         with self._connect() as con:
-            return con.execute(
-                "UPDATE incidents SET status = 'open' WHERE status = 'investigating'"
-            ).rowcount
+            rows = con.execute(
+                "SELECT incident_id FROM incidents WHERE status IN ('open', 'investigating') "
+                "ORDER BY opened_at"
+            ).fetchall()
+        return [r["incident_id"] for r in rows]
 
-    def claim(self, opened_before: datetime, now: datetime) -> Incident | None:
-        """The oldest open incident, now marked as being investigated."""
+    def start(self, incident_id: str, now: datetime) -> Incident | None:
+        """The incident, now marked as being investigated; None when it already has a result."""
         with self._connect() as con:
             row = con.execute(
-                "UPDATE incidents SET status = 'investigating', updated_at = %s "
-                "WHERE incident_id = (SELECT incident_id FROM incidents WHERE status = 'open' "
-                "AND opened_at <= %s ORDER BY opened_at LIMIT 1 FOR UPDATE SKIP LOCKED) "
-                "RETURNING incident_id, alert",
-                [now, opened_before],
+                "UPDATE incidents SET status = 'investigating', updated_at = %s WHERE "
+                "incident_id = %s AND status IN ('open', 'investigating') RETURNING alert",
+                [now, incident_id],
             ).fetchone()
-        return Incident(row["incident_id"], Alert.model_validate(row["alert"])) if row else None
+        return Incident(incident_id, Alert.model_validate(row["alert"])) if row else None
+
+    def status(self, incident_id: str) -> str:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT status FROM incidents WHERE incident_id = %s", [incident_id]
+            ).fetchone()
+        if row is None:
+            raise LookupError(f"no incident {incident_id}")
+        return str(row["status"])
 
     def save(
         self, incident: Incident, report: Report, calls: Iterable[dict[str, Any]], now: datetime
@@ -141,12 +150,12 @@ class Store:
                     ],
                 )
 
-    def fail(self, incident: Incident, problem: str, now: datetime) -> None:
+    def fail(self, incident_id: str, problem: str, now: datetime) -> None:
         with self._connect() as con:
             con.execute(
                 "UPDATE incidents SET status = 'failed', problem = %s, updated_at = %s "
-                "WHERE incident_id = %s",
-                [problem[:1000], now, incident.incident_id],
+                "WHERE incident_id = %s AND status IN ('open', 'investigating')",
+                [problem[:1000], now, incident_id],
             )
 
     def latest(self, limit: int = 15) -> list[dict[str, Any]]:
