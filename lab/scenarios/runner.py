@@ -16,7 +16,7 @@ from typing import Any
 
 import duckdb
 
-from lab.faults.base import Fault, LabContext
+from lab.faults.base import Fault, GroundTruth, LabContext
 from lab.lab_c import data
 from lab.lab_c.reset import reset
 from lab.lab_c.workspace import git
@@ -123,6 +123,23 @@ def write_incident(out_dir: Path, files: dict[str, Any]) -> list[str]:
 
 def scenario_id(fault_id: str, day: str, variant: str = "", red_herring: bool = False) -> str:
     return incident_id(fault_id, day, "-".join(p for p in (variant, red_herring * "l3") if p))
+
+
+def break_pipeline(fault: Fault, day: str) -> GroundTruth:
+    """Resets the lab, makes one good run and then a failed one, and leaves the fault in place."""
+    day = date.fromisoformat(day).isoformat()
+    before = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+    reset()
+    stack.reset_dag_history()
+    stack.trigger(before, f"manual__{before}")
+    if (state := stack.wait_run(before)) != "success":
+        raise RuntimeError(f"the run of {before} ended in state {state}")
+    truth = fault.inject(LabContext())
+    if marker := fault.dag_marker():
+        stack.refresh_dag(marker)
+    stack.trigger(day, f"manual__{day}")
+    stack.wait_run(day)
+    return truth
 
 
 def run_scenario(

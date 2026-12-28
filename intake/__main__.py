@@ -19,7 +19,10 @@ from gateway.client import Gateway
 from intake import show
 from intake.service import serve
 from intake.store import Store
+from lab.lab_c.data import LANDING_DIR, WAREHOUSE
+from lab.lab_c.workspace import WORKSPACE
 from mcp_servers.orchestrator.adapters import AirflowAdapter
+from sandbox.runner import Pipeline
 from workflows.activities import Activities
 
 HOST, PORT = "127.0.0.1", 58100
@@ -42,7 +45,10 @@ def _serve(store: Store) -> int:
     gateway = Gateway.from_env()
     gateway.cache_dir = DATA / "llm_cache"  # apart from the saved answers of the evals
     store.migrate()
-    activities = Activities(store, gateway, airflow.get_run, DATA / "running")
+    pipeline = Pipeline(WORKSPACE, WAREHOUSE, LANDING_DIR)
+    activities = Activities(
+        store, gateway, airflow.get_run, DATA / "running", pipeline, airflow.pools
+    )
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(serve(store, activities, os.environ.get("ONCALL_ALERT_TOKEN", ""), HOST, PORT))
     return 0
@@ -64,7 +70,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         wanted = args.incident or (rows[0]["incident_id"] if rows else "")
         found = store.report(wanted)
-        print(show.report(wanted, found) if found else f"no report for {wanted or 'any incident'}")
+        print(
+            show.report(wanted, found, store.fix(wanted))
+            if found
+            else f"no report for {wanted or 'any incident'}"
+        )
         return 0 if found else 1
     except KeyError as e:
         print(f"FAILED: {e.args[0]} is not set; run through make, which reads .env")

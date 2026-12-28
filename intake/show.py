@@ -7,8 +7,10 @@ from datetime import datetime
 from typing import Any
 
 from agent.schemas import Report
+from sandbox.fix import Fix
 
 WIDTH = 92
+PATCH_LINES = 30
 
 
 def say(text: str) -> None:
@@ -23,7 +25,19 @@ def _fill(text: str, indent: str = "  ") -> str:
     return textwrap.fill(text, WIDTH, initial_indent=indent, subsequent_indent=indent)
 
 
-def report(incident_id: str, r: Report) -> str:
+def _fix(fix: Fix) -> list[str]:
+    commit = f'{(fix.commit or "")[:10]} "{fix.title}"' if fix.title else (fix.commit or "")
+    if fix.status != "verified":
+        return ["", f"FIX NOT PROVEN: undo {commit}", _fill(fix.reason)]
+    patch = (fix.patch or "").splitlines()
+    lines = ["", f"PROVEN FIX: undo {commit}", _fill(fix.reason), ""]
+    lines += [f"  {line}"[: WIDTH + 20] for line in patch[:PATCH_LINES]]
+    if len(patch) > PATCH_LINES:
+        lines.append(f"  ... {len(patch) - PATCH_LINES} more lines")
+    return lines
+
+
+def report(incident_id: str, r: Report, fix: Fix | None = None) -> str:
     f = r.finding
     calls = {c.split(":")[0]: c.split(": ", 1)[1] for c in r.checked}
     if r.status == "finding" and f.category:
@@ -38,8 +52,10 @@ def report(incident_id: str, r: Report) -> str:
         for claim in f.claims:
             lines.append(textwrap.fill(f"- {claim.text}", WIDTH, subsequent_indent="  "))
             lines += [f"    {i} {calls.get(i, '')}"[:WIDTH] for i in claim.citations]
-    if f.proposed_fix:
-        lines += ["", "PROPOSED FIX", _fill(f.proposed_fix)]
+    if fix and fix.status != "no_code_fix":
+        lines += _fix(fix)
+    elif f.proposed_fix:
+        lines += ["", "SUGGESTED FIX (not tested)", _fill(f.proposed_fix)]
     u = r.usage
     lines += ["", f"{u.tool_calls} tool calls, {u.model_calls} model calls, {u.seconds:.0f} s"]
     return "\n".join(lines)

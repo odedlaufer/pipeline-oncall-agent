@@ -21,7 +21,7 @@ from temporalio.common import RetryPolicy
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
 from temporalio.worker import UnsandboxedWorkflowRunner, Worker
-from test_agent import Scripted
+from test_agent import Scripted, decision
 
 from evals.replay.harness import replay
 from intake import service, show
@@ -31,6 +31,7 @@ from intake.service import app
 from intake.store import Store, tool_calls
 from mcp_servers.common.calls import stderr_sink
 from mcp_servers.orchestrator.adapters import OrchestratorError
+from sandbox.runner import HOME, Pipeline, SandboxError
 from workflows import incident
 from workflows.activities import Activities
 from workflows.incident import RETRY, TASK_QUEUE, InvestigateIncident
@@ -39,6 +40,7 @@ DSN = os.environ.get("ONCALL_TEST_DSN", "")
 needs_postgres = pytest.mark.skipif(not DSN, reason="ONCALL_TEST_DSN is not set")
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 TOKEN = "a-token-of-this-test"  # noqa: S105
+NOWHERE = Pipeline(Path("none"), Path("none"), Path("none"))
 INCIDENT = Path("evals/datasets/lab_c/lab_c__code_regression_zone_id_tinyint__2024-01-09")
 AIRFLOW = {
     "dag_id": "lab_c_daily",
@@ -163,7 +165,9 @@ def test_an_incident_is_investigated_and_saved_once(
 ) -> None:
     model = Scripted()
     with replay(INCIDENT) as session:
-        activities = Activities(store, model, tasks, tmp_path, lambda log: session.servers)
+        activities = Activities(
+            store, model, tasks, tmp_path, NOWHERE, list, lambda log: session.servers
+        )
         name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
         assert store.unfinished() == [name]
         assert run_activity(activities, name) == "reported"
@@ -196,7 +200,7 @@ def test_a_killed_investigation_continues_and_gives_one_report(
     assert store.status(name) == "investigating"
 
     model = Scripted()
-    activities = Activities(store, model, tasks, tmp_path, live_servers)
+    activities = Activities(store, model, tasks, tmp_path, NOWHERE, list, live_servers)
     with no_systems(tmp_path):
         assert run_activity(activities, name) in ("abstained", "escalated")
     assert "continues at test" in capsys.readouterr().out
@@ -214,7 +218,7 @@ def test_a_killed_investigation_continues_and_gives_one_report(
 
 @needs_postgres
 def test_giving_up_is_recorded_but_never_over_a_report(store: Store, tmp_path: Path) -> None:
-    activities = Activities(store, Scripted(), tasks, tmp_path)
+    activities = Activities(store, Scripted(), tasks, tmp_path, NOWHERE, list)
     name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
     assert asyncio.run(activities.give_up(name, "the gateway is down")) == "failed"
     row = store.latest()[0]
@@ -225,6 +229,52 @@ def test_giving_up_is_recorded_but_never_over_a_report(store: Store, tmp_path: P
         run_activity(activities, other)
     store.fail(other, "too late", NOW)
     assert store.status(other) == "reported"
+
+
+@needs_postgres
+def test_a_fix_is_tried_and_shown(store: Store, tmp_path: Path) -> None:
+    """The blamed commit is undone in a copy; the container is replaced by a look at that copy."""
+    docker = {"up": True}
+
+    def execute(command: list[str], _: float) -> str:
+        if not docker["up"]:
+            raise SandboxError("Cannot connect to the Docker daemon")
+        mount = next(c for c in command if c.endswith(f":{HOME}:rw"))
+        home = Path(mount.removeprefix("--volume=").split(":")[0])
+        model = (home / "workspace/dbt/models/staging/stg_green_trips.sql").read_text()
+        job = json.loads(command[-1])
+        assert job["tasks"] == ["dbt_build"] and job["pools"] == ["default_pool"]
+        step = {"name": "run dbt_build", "ok": "tinyint" not in model, "output": "2391 nulls"}
+        return json.dumps({"steps": [step]})
+
+    with replay(INCIDENT) as session:
+        world = session.world
+        assert world.workspace and world.warehouse
+        (tmp_path / "landing").mkdir()
+        sha = json.loads((INCIDENT / "ground_truth.json").read_text())["details"]["commit"]
+        activities = Activities(
+            store,
+            Scripted(decide=[decision(location=f"dbt/a.sql@{sha[:10]}")]),
+            tasks,
+            tmp_path / "running",
+            Pipeline(world.workspace, world.warehouse, tmp_path / "landing"),
+            lambda: ["default_pool"],
+            lambda log: session.servers,
+            execute,
+        )
+        name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
+        run_activity(activities, name)
+        assert asyncio.run(ActivityEnvironment().run(activities.try_fix, name)) == "verified"
+        saved, fix = store.report(name), store.fix(name)
+        assert saved and fix and fix.commit == sha
+        text = show.report(name, saved, fix)
+        assert f"PROVEN FIX: undo {sha[:10]}" in text and "cast(pulocationid as integer)" in text
+        assert "SUGGESTED" not in text and "SUGGESTED FIX" in show.report(name, saved)
+
+        docker["up"] = False
+        assert asyncio.run(ActivityEnvironment().run(activities.try_fix, name)) == "not_tried"
+        fix = store.fix(name)
+        assert fix and "FIX NOT PROVEN" in show.report(name, saved, fix)
 
 
 @needs_postgres
@@ -270,6 +320,11 @@ def test_the_workflow_retries_and_gives_up_in_the_end(monkeypatch: pytest.Monkey
             raise RuntimeError("the gateway is down")
         return "reported"
 
+    @activity.defn(name="try_fix")
+    async def try_fix(incident_id: str) -> str:
+        calls.append(("try_fix", incident_id))
+        return "verified"
+
     @activity.defn(name="give_up")
     async def give_up(incident_id: str, problem: str) -> str:
         calls.append(("give_up", incident_id, problem))
@@ -282,7 +337,7 @@ def test_the_workflow_retries_and_gives_up_in_the_end(monkeypatch: pytest.Monkey
                 env.client,
                 task_queue=TASK_QUEUE,
                 workflows=[InvestigateIncident],
-                activities=[investigate, give_up],
+                activities=[investigate, try_fix, give_up],
                 workflow_runner=UnsandboxedWorkflowRunner(),
             ),
         ):
@@ -290,7 +345,7 @@ def test_the_workflow_retries_and_gives_up_in_the_end(monkeypatch: pytest.Monkey
             await service._start(env.client, "one")  # while it runs
             assert await env.client.get_workflow_handle("one").result() == "reported"
             await service._start(env.client, "one")  # after it finished
-            assert calls == [("investigate", "one")] * 3
+            assert calls == [*[("investigate", "one")] * 3, ("try_fix", "one")]
             await service._start(env.client, "hopeless")
             assert await env.client.get_workflow_handle("hopeless").result() == "failed"
             assert calls[-1] == ("give_up", "hopeless", "RuntimeError: the gateway is down")

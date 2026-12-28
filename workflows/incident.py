@@ -30,7 +30,7 @@ RETRY = RetryPolicy(
 class InvestigateIncident:
     @workflow.run
     async def run(self, incident_id: str) -> str:
-        """The incident's final status."""
+        """Investigates, then tries a fix for what was found. Returns the incident's status."""
         await workflow.sleep(SETTLE)
         try:
             status: str = await workflow.execute_activity(
@@ -47,5 +47,14 @@ class InvestigateIncident:
                 args=[incident_id, str(e.cause or e)],
                 result_type=str,
                 start_to_close_timeout=timedelta(minutes=1),
+            )
+        if status == "reported":
+            await workflow.execute_activity(
+                "try_fix",
+                incident_id,
+                result_type=str,
+                start_to_close_timeout=timedelta(minutes=10),
+                heartbeat_timeout=SILENCE,
+                retry_policy=RETRY,
             )
         return status
