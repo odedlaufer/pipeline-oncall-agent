@@ -390,7 +390,7 @@ def test_the_workflow_retries_and_gives_up_in_the_end(monkeypatch: pytest.Monkey
             await service._start(env.client, "one")
             await service._start(env.client, "one")  # while it runs
             await service.decide(env.client, "one", "expired")
-            while calls[-1] != ("apply_fix", "one", "expired"):
+            while ("apply_fix", "one", "expired") not in calls:
                 await asyncio.sleep(0.05)
             await service.decide(env.client, "one", "signed")
             assert await env.client.get_workflow_handle("one").result() == "healed"
