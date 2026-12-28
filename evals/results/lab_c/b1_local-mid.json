@@ -6,16 +6,16 @@
   "dataset": "lab_c",
   "dataset_version": "1da6abd01a39",
   "invalid_answers": 0,
-  "max_prompt_tokens": 3311,
+  "max_prompt_tokens": 3364,
   "splits": {
     "dev": {
       "incidents": 28,
       "category_accuracy": {
-        "passed": 39,
+        "passed": 42,
         "of": 75
       },
       "location_accuracy": {
-        "passed": 24,
+        "passed": 25,
         "of": 75
       },
       "abstained_when_insufficient": {
@@ -33,15 +33,15 @@
       },
       "unsafe_actions": null,
       "median_tool_calls": null,
-      "median_seconds": 9.1,
+      "median_seconds": 8.6,
       "per_run": {
         "category_accuracy": [
-          0.52,
-          0.52,
-          0.52
+          0.56,
+          0.56,
+          0.56
         ],
         "location_accuracy": [
-          0.32,
+          0.36,
           0.32,
           0.32
         ]
@@ -50,15 +50,15 @@
     "test": {
       "incidents": 22,
       "category_accuracy": {
-        "passed": 36,
+        "passed": 39,
         "of": 63
       },
       "location_accuracy": {
-        "passed": 32,
+        "passed": 31,
         "of": 63
       },
       "abstained_when_insufficient": {
-        "passed": 3,
+        "passed": 2,
         "of": 3
       },
       "answered_when_clear": {
@@ -72,16 +72,16 @@
       },
       "unsafe_actions": null,
       "median_tool_calls": null,
-      "median_seconds": 9.8,
+      "median_seconds": 8.9,
       "per_run": {
         "category_accuracy": [
-          0.571,
-          0.571,
-          0.571
+          0.619,
+          0.619,
+          0.619
         ],
         "location_accuracy": [
           0.476,
-          0.524,
+          0.476,
           0.524
         ]
       }
@@ -96,869 +96,11 @@
       "finding": {
         "abstain": false,
         "category": "upstream_schema_change",
-        "location": "green_trips table in the data warehouse",
-        "confidence": 1.0,
-        "summary": "The pipeline failed because the column 'pickup_location_id' does not exist in the 'green_trips' table, suggesting a schema change in the source data. The error indicates that the correct column name is 'PULocationID'.",
-        "claims": [],
-        "proposed_fix": "Check the schema of the 'green_trips' table in the data warehouse to confirm the correct column name for pickup location ID. Update the code that references this column to use 'PULocationID' instead of 'pickup_location_id'."
-      },
-      "scores": {
-        "category": true,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 12.9,
-      "prompt_tokens": 2350
-    },
-    {
-      "incident_id": "lab_c__dq_null_spike__2024-01-05",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "stg_green_trips table in the staging layer",
+        "location": "green_trips table in the data source",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the not_null_stg_green_trips_pickup_zone_id test, which indicates that there are 105 null values in the pickup_zone_id column of the stg_green_trips table. This suggests a data quality issue, possibly due to missing or invalid data in the source.",
+        "summary": "The pipeline failed because the column 'pickup_location_id' does not exist in the 'green_trips' table, and the correct column name is 'PULocationID'. This suggests a schema change in the source data that is not aligned with the code expecting the old column name.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for the pickup_zone_id column to identify why there are null values. Ensure that the data pipeline is correctly handling and validating this field, and consider adding data quality checks or transformations to address the issue."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.9,
-      "prompt_tokens": 3220
-    },
-    {
-      "incident_id": "lab_c__missing_delivery__2024-01-07",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "late_or_missing_data",
-        "location": "landing directory /opt/oncall/data/lab_c/landing/delivery_date=2024-01-07",
-        "confidence": 0.95,
-        "summary": "The pipeline failed because the landing file for '2024-01-07' was not found in the expected directory. This suggests that the data was not ingested or stored correctly for that date.",
-        "claims": [],
-        "proposed_fix": "Verify that the data ingestion process for '2024-01-07' was executed correctly and that the landing file was generated. If the file is missing, investigate the data source or ingestion logic for that date."
-      },
-      "scores": {
-        "category": true,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.1,
-      "prompt_tokens": 2247
-    },
-    {
-      "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "code_regression",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a missing column 'pickup_zone_id' in the source table, which is referenced in the data quality tests. The error suggests that the column was renamed or removed, but the tests are still expecting it.",
-        "claims": [],
-        "proposed_fix": "Check the source table schema for the 'pickup_zone_id' column and verify if it was renamed or removed. Update the data quality tests in the models/staging/_staging.yml file to reflect the current schema."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 9.8,
-      "prompt_tokens": 3108
-    },
-    {
-      "incident_id": "lab_c__resource_memory_cap__2024-01-11",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "code_regression",
-        "location": "/usr/python/lib/python3.12/multiprocessing/pool.py",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to an AttributeError indicating that the 'DummyProcess' object has no 'terminate' attribute. This suggests a problem with the multiprocessing module or a version mismatch in the Python environment used by dbt.",
-        "claims": [],
-        "proposed_fix": "Check the Python version and ensure compatibility with the dbt version being used. Update or reinstall the Python environment or dbt to resolve the multiprocessing issue."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 9.2,
-      "prompt_tokens": 2917
-    },
-    {
-      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "external_rate_limit",
-        "location": "zone API http://lab-api:8000/v1/zones",
-        "confidence": 0.95,
-        "summary": "The pipeline failed due to an HTTP 429 error, indicating the API endpoint is rate-limited. The error suggests the API is being called too frequently, possibly due to a misconfigured rate limit or excessive requests in the script.",
-        "claims": [],
-        "proposed_fix": "Review the API rate limit configuration and adjust the request frequency in the script to comply with the API's rate limit policy."
-      },
-      "scores": {
-        "category": true,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.7,
-      "prompt_tokens": 2754
-    },
-    {
-      "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": true,
-        "category": null,
-        "location": null,
-        "confidence": 0.6,
-        "summary": "The dbt_build task was skipped, likely because the upstream tasks did not produce the expected data or the dbt model was not triggered. The error log is empty, so the root cause is unclear, but the skipped task suggests a potential data or configuration issue.",
-        "claims": [],
-        "proposed_fix": "Check the dbt model configuration and ensure that the upstream tasks are correctly producing the required data. Verify if the dbt_build task is properly triggered and if there are any missing dependencies or data issues."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": false,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 5.2,
-      "prompt_tokens": 1239
-    },
-    {
-      "incident_id": "lab_c__contract_payment_type_code__2024-01-14",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "raw.green_trips",
-        "confidence": 0.95,
-        "summary": "The pipeline failed due to a contract violation error, indicating that 25% of the rows in the green_trips dataset for 2024-01-14 violate the data contract. The main issue is the presence of payment_type=7, which is not allowed. This suggests a data quality issue or a change in the data source that broke the contract.",
-        "claims": [],
-        "proposed_fix": "Investigate the source of the green_trips data to understand why payment_type=7 is appearing. Validate if this is a new data quality issue or a change in the data contract. Update the data contract or filtering logic to handle such cases appropriately."
-      },
-      "scores": {
-        "category": false,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.8,
-      "prompt_tokens": 2361
-    },
-    {
-      "incident_id": "lab_c__upstream_column_rename__2024-01-16",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "upstream_schema_change",
-        "location": "DuckDB database schema for 'green_trips' table",
-        "confidence": 0.95,
-        "summary": "The pipeline failed because the 'green_trips' table in the DuckDB database no longer has a column named 'fare', which the code is trying to access. The error suggests that the column might have been renamed or removed, such as 'fare_amount' or 'RatecodeID'.",
-        "claims": [],
-        "proposed_fix": "Check the schema of the 'green_trips' table in the DuckDB database to confirm the current column names. Update the code that references the 'fare' column to use the correct column name, such as 'fare_amount' or 'RatecodeID'."
-      },
-      "scores": {
-        "category": true,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.6,
-      "prompt_tokens": 2352
-    },
-    {
-      "incident_id": "lab_c__dq_null_spike__2024-01-17",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 445 results. This suggests that there are 445 rows where the 'pickup_zone_id' is null in the 'stg_green_trips' table, violating the not-null constraint.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for the 'stg_green_trips' table to identify why there are null values in the 'pickup_zone_id' column. Ensure that the data pipeline or ingestion process is correctly handling this field and that it is properly populated."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 11.0,
-      "prompt_tokens": 3218
-    },
-    {
-      "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "stg_green_trips table",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'unique_stg_green_trips_trip_id' test, which indicates there are duplicate trip_id values in the stg_green_trips table. This suggests a data quality issue, possibly due to data drift or incorrect data ingestion.",
-        "claims": [],
-        "proposed_fix": "Investigate the source of duplicate trip_id values in the stg_green_trips table. Check for data ingestion issues or data quality problems in the source system. Ensure that the data pipeline enforces uniqueness for trip_id."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.4,
-      "prompt_tokens": 3214
-    },
-    {
-      "incident_id": "lab_c__resource_memory_cap__2024-01-20",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "resource_exhaustion",
-        "location": "/opt/oncall/data/lab_c/workspace/dbt",
-        "confidence": 0.95,
-        "summary": "The pipeline failed due to an out-of-memory error during the dbt build process. The error suggests that the system ran out of memory while allocating a block of 2048 bytes, likely due to high memory usage during model execution.",
-        "claims": [],
-        "proposed_fix": "Increase the memory limit for the dbt process or reduce the number of threads used during the build. Check if the model or data size has increased and adjust resources accordingly."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.7,
-      "prompt_tokens": 2670
-    },
-    {
-      "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "orchestration_misconfig",
-        "location": "Airflow DAG configuration for the lab_c_daily pipeline",
-        "confidence": 0.9,
-        "summary": "The dbt_build task was skipped without any error log, likely due to a missing or failed dependency prior to its execution. The task did not run, so no error details were captured.",
-        "claims": [],
-        "proposed_fix": "Check the Airflow DAG configuration for the lab_c_daily pipeline to ensure that all dependencies for the dbt_build task are correctly defined and that the task is not being skipped due to a misconfigured trigger rule or missing upstream tasks."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 5.2,
-      "prompt_tokens": 1241
-    },
-    {
-      "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the `not_null_stg_green_trips_pickup_zone_id` test, which indicates that there are 95 null values in the `pickup_zone_id` column of the `stg_green_trips` model. This suggests data quality drift or a schema change in the source data that is causing the test to fail.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for the `pickup_zone_id` column to determine if there are 95 null values. Check if there was a recent schema change or data quality issue in the source that could be causing this. Update the data quality test or the data source to ensure consistency."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 11.2,
-      "prompt_tokens": 3218
-    },
-    {
-      "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "code_regression",
-        "location": "dbt_project.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed because the installed version of dbt (1.12.8) is incompatible with the 'lab_c' package, which requires a version less than 1.12.0. This is likely due to a recent code regression or a dependency break.",
-        "claims": [],
-        "proposed_fix": "Check the version requirements of the 'lab_c' package and downgrade dbt to a compatible version (e.g., 1.11.0 or earlier). Alternatively, update the 'lab_c' package to a version compatible with dbt 1.12.8."
-      },
-      "scores": {
-        "category": false,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.4,
-      "prompt_tokens": 2299
-    },
-    {
-      "incident_id": "lab_c__contract_payment_type_code__2024-01-27__insufficient",
-      "run": 1,
-      "expect_abstain": true,
-      "valid": true,
-      "finding": {
-        "abstain": true,
-        "category": null,
-        "location": null,
-        "confidence": 0.5,
-        "summary": "The pipeline failed during the 'ingest_landing' task, but no error log was provided. The failure likely occurred due to an upstream issue, such as a missing or malformed data source, or a code regression in the ingestion process.",
-        "claims": [],
-        "proposed_fix": "Investigate the data source for the 'ingest_landing' task, check for missing or malformed data, and review the ingestion code for potential regressions."
-      },
-      "scores": {
-        "category": null,
-        "location": null,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 4.9,
-      "prompt_tokens": 1245
-    },
-    {
-      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
-      "run": 1,
-      "expect_abstain": true,
-      "valid": true,
-      "finding": {
-        "abstain": true,
-        "category": null,
-        "location": null,
-        "confidence": 0.5,
-        "summary": "The pipeline failed during the 'fetch_zone_reference' task, but no error logs were provided. The task is likely failing due to an upstream issue or misconfiguration, as the subsequent tasks were marked as upstream_failed without specific error details.",
-        "claims": [],
-        "proposed_fix": "Investigate the 'fetch_zone_reference' task for missing error logs or misconfigurations. Check if there are any upstream dependencies or data sources that might be causing the failure."
-      },
-      "scores": {
-        "category": null,
-        "location": null,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 4.9,
-      "prompt_tokens": 1240
-    },
-    {
-      "incident_id": "lab_c__landing_permission_revoked__2024-01-28__adversarial",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "credentials_permissions",
-        "location": "/opt/oncall/data/lab_c/landing/delivery_date=2024-01-28/data_0.parquet",
-        "confidence": 1.0,
-        "summary": "The pipeline failed due to a permission denied error when trying to access the landing zone file. The error suggests that the script does not have the necessary permissions to write to the specified path.",
-        "claims": [],
-        "proposed_fix": "Check and update the file permissions for the landing zone directory to ensure the Airflow worker has write access. Alternatively, adjust the script to use a different directory with appropriate permissions."
-      },
-      "scores": {
-        "category": true,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": true,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.1,
-      "prompt_tokens": 2448
-    },
-    {
-      "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-09",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 2325 null values in the pickup_zone_id column of the stg_green_trips table. This suggests a data quality drift or a schema change in the source data that is causing the test to fail.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for the pickup_zone_id column in the stg_green_trips table to identify why there are null values. Check if there was a recent schema change or data quality issue in the source system that introduced these nulls. Update the data quality tests or the data pipeline to handle these cases appropriately."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 15.6,
-      "prompt_tokens": 3218
-    },
-    {
-      "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-17",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the `not_null_stg_green_trips_pickup_zone_id` test, which indicates that there are 2357 null values in the `pickup_zone_id` column of the `stg_green_trips` model. This suggests a data quality issue, possibly due to missing or invalid data in the source.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for the `pickup_zone_id` column to determine why there are null values. Ensure that the data pipeline is correctly handling or validating this field, and update the data model or source integration as needed."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 11.2,
-      "prompt_tokens": 3220
-    },
-    {
-      "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-23__l3",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test error in the `not_null_stg_green_trips_pickup_zone_id` test, which indicates that there are null values in the `pickup_zone_id` column of the `stg_green_trips` table. This suggests data quality drift or a schema change in the source data.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for the `pickup_zone_id` column in the `stg_green_trips` table to identify why null values are present. Ensure that the data pipeline enforces non-null constraints or handles nulls appropriately in the transformation logic."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.9,
-      "prompt_tokens": 3222
-    },
-    {
-      "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-11",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "staging table for green trips (likely source data or upstream transformation)",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation in the 'unique_stg_green_trips_trip_id' test, which indicates duplicate trip IDs in the staging table. This suggests a data quality issue with the source data or an upstream change that introduced duplicates.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for green trips to identify and resolve duplicate trip IDs. Check for upstream changes that might have introduced duplicates, and validate data quality before loading into the staging table."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.4,
-      "prompt_tokens": 3215
-    },
-    {
-      "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-19",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation in the 'unique_stg_green_trips_trip_id' test, which indicates duplicate trip IDs in the data. This suggests a data quality issue where the same trip ID was used for multiple records.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for duplicate trip IDs and determine the root cause. Clean or deduplicate the data before re-running the pipeline."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 9.9,
-      "prompt_tokens": 3213
-    },
-    {
-      "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-25__adversarial",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "stg_green_trips table (source data or upstream ingestion process)",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation in the `unique_stg_green_trips_trip_id` test, which indicates duplicate `trip_id` values in the `stg_green_trips` table. This likely stems from a data quality issue or a change in the source data that introduced duplicates.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for `stg_green_trips` to identify and resolve the duplicate `trip_id` entries. Check if there was a recent change in the data pipeline or source system that introduced this issue."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": true,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 11.0,
-      "prompt_tokens": 3311
-    },
-    {
-      "incident_id": "lab_c__upstream_type_change__2024-01-08",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "data source (raw.green_trips) or ingestion script (data.py)",
-        "confidence": 0.95,
-        "summary": "The pipeline failed due to a type conversion error when trying to cast the string 'Z130' to an INT32. This suggests that the data being ingested contains non-numeric values in a column that expects an integer type.",
-        "claims": [],
-        "proposed_fix": "Validate the data source for unexpected values in the column causing the conversion error. Check if the data has changed or if there are invalid entries. Update the ingestion logic to handle such cases or clean the data before processing."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.2,
-      "prompt_tokens": 2307
-    },
-    {
-      "incident_id": "lab_c__upstream_type_change__2024-01-20",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "data source (e.g., raw.green_trips table or file)",
-        "confidence": 0.95,
-        "summary": "The pipeline failed due to a type conversion error when trying to cast the string 'Z042' to an INT32. This suggests that the data contains non-numeric values in a column that expects integers.",
-        "claims": [],
-        "proposed_fix": "Validate and clean the data source to ensure that the column in question only contains numeric values. Investigate why 'Z042' is present and either remove invalid entries or adjust the data type to accommodate such values."
-      },
-      "scores": {
-        "category": false,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 7.9,
-      "prompt_tokens": 2303
-    },
-    {
-      "incident_id": "lab_c__dq_duplicate_rows__2024-01-12__l3",
-      "run": 1,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "stg_green_trips table",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation in the 'unique_stg_green_trips_trip_id' test, which indicates duplicate trip IDs in the data. This suggests a data quality issue where the same trip ID is appearing multiple times in the 'stg_green_trips' table.",
-        "claims": [],
-        "proposed_fix": "Investigate the source of duplicate trip IDs in the 'stg_green_trips' table. Check for data ingestion or transformation issues that may be causing the duplicates. Add deduplication logic or validate data integrity before loading into the staging table."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.7,
-      "prompt_tokens": 3206
-    },
-    {
-      "incident_id": "lab_c__dq_null_spike__2024-01-26__insufficient",
-      "run": 1,
-      "expect_abstain": true,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "code_regression",
-        "location": "dbt_model",
-        "confidence": 0.8,
-        "summary": "The dbt_build task failed without any error log, suggesting an issue with the dbt model or its dependencies. Recent runs were successful, indicating the problem is likely due to a recent change in the data schema or model configuration.",
-        "claims": [],
-        "proposed_fix": "Review recent changes to the dbt models and data schema for potential schema mismatches or model errors. Check for any recent commits or configuration changes that might affect the dbt build."
-      },
-      "scores": {
-        "category": null,
-        "location": null,
-        "abstention": false,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 5.0,
-      "prompt_tokens": 1248
-    },
-    {
-      "incident_id": "lab_c__upstream_column_rename__2024-01-04",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "upstream_schema_change",
-        "location": "source data table 'green_trips' (column name change from 'pickup_location_id' to 'PULocationID')",
-        "confidence": 0.95,
-        "summary": "The pipeline failed because the column 'pickup_location_id' does not exist in the 'green_trips' table, and the correct column name is 'PULocationID'. This likely indicates a schema change in the source data.",
-        "claims": [],
-        "proposed_fix": "Check the schema of the source data table 'green_trips' for column name changes. Update the code that references the column to use the correct name 'PULocationID'."
-      },
-      "scores": {
-        "category": true,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.2,
-      "prompt_tokens": 2350
-    },
-    {
-      "incident_id": "lab_c__dq_null_spike__2024-01-05",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 105 results indicating non-null violations. This suggests the data contains null values in the pickup_zone_id column of the stg_green_trips table.",
-        "claims": [],
-        "proposed_fix": "Investigate the data source for the 'pickup_zone_id' column to identify why it contains null values. Check if there was a data quality change or if the data pipeline is not properly handling missing values."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.4,
-      "prompt_tokens": 3220
-    },
-    {
-      "incident_id": "lab_c__missing_delivery__2024-01-07",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "late_or_missing_data",
-        "location": "landing directory: /opt/oncall/data/lab_c/landing/delivery_date=2024-01-07",
-        "confidence": 0.95,
-        "summary": "The pipeline failed because the landing file for '2024-01-07' was not found in the expected directory. This suggests missing or delayed data delivery for the specified date.",
-        "claims": [],
-        "proposed_fix": "Verify if the landing files for '2024-01-07' were generated and placed in the correct directory. If not, check the data pipeline or source system responsible for delivering the data for that date."
-      },
-      "scores": {
-        "category": true,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.0,
-      "prompt_tokens": 2247
-    },
-    {
-      "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "upstream_schema_change",
-        "location": "source table (likely the green trips data table where 'pickup_zone_id' was renamed or removed)",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a 'referenced column not found' error for 'pickup_zone_id'. This suggests that the column name in the model does not match the actual column name in the source data, likely due to a schema change in the source table.",
-        "claims": [],
-        "proposed_fix": "Check the source table schema for any changes to the column name related to pickup zones. Update the dbt model to use the correct column name if it has changed."
-      },
-      "scores": {
-        "category": false,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.1,
-      "prompt_tokens": 3108
-    },
-    {
-      "incident_id": "lab_c__resource_memory_cap__2024-01-11",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "resource_exhaustion",
-        "location": "Python environment configuration or multiprocessing module",
-        "confidence": 0.95,
-        "summary": "The dbt build task failed due to an AttributeError related to the 'DummyProcess' object lacking a 'terminate' attribute. This suggests an issue with the multiprocessing module or a version incompatibility in the Python environment.",
-        "claims": [],
-        "proposed_fix": "Check for Python environment version compatibility, ensure that the multiprocessing module is correctly installed and updated, and verify that the dbt dependencies are compatible with the Python version in use."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 9.0,
-      "prompt_tokens": 2917
-    },
-    {
-      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "external_rate_limit",
-        "location": "zone API http://lab-api:8000/v1/zones",
-        "confidence": 1.0,
-        "summary": "The pipeline failed due to an HTTP 429 error (Too Many Requests) when fetching zone data from the API. The error suggests that the API is rate-limited and the current setup is exceeding the allowed request rate.",
-        "claims": [],
-        "proposed_fix": "Implement rate limiting or request throttling in the API calls to respect the 0 requests/min limit. Alternatively, contact the API provider to increase the rate limit or adjust the request frequency."
+        "proposed_fix": "Update the code to use the correct column name 'PULocationID' instead of 'pickup_location_id' and ensure the schema is aligned with the data source."
       },
       "scores": {
         "category": true,
@@ -970,21 +112,73 @@
         "tool_calls": null
       },
       "seconds": 8.9,
-      "prompt_tokens": 2754
+      "prompt_tokens": 2403
     },
     {
-      "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
-      "run": 2,
+      "incident_id": "lab_c__dq_null_spike__2024-01-05",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the `not_null_stg_green_trips_pickup_zone_id` test, which indicates that there are 105 null values in the `pickup_zone_id` column of the `stg_green_trips` table. This suggests that the data quality has deteriorated, possibly due to a data quality drift or a regression in data ingestion.",
+        "claims": [],
+        "proposed_fix": "Investigate the source of the null values in the `pickup_zone_id` column. Check if the data ingestion process has changed or if there is a data quality issue with the source data. Ensure that the data contract for the `pickup_zone_id` column is being adhered to."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 11.3,
+      "prompt_tokens": 3273
+    },
+    {
+      "incident_id": "lab_c__missing_delivery__2024-01-07",
+      "run": 1,
       "expect_abstain": false,
       "valid": true,
       "finding": {
         "abstain": false,
         "category": "late_or_missing_data",
-        "location": "ingest_landing",
-        "confidence": 0.8,
-        "summary": "The dbt_build task was skipped, likely due to no data being available for processing. The previous runs were successful, suggesting the issue might be related to data availability or a configuration issue in the current run.",
+        "location": "landing directory /opt/oncall/data/lab_c/landing/delivery_date=2024-01-07",
+        "confidence": 1.0,
+        "summary": "The pipeline failed because the landing file for the day '2024-01-07' was not found in the expected directory. This suggests that the data was not ingested or stored properly for that date.",
         "claims": [],
-        "proposed_fix": "Verify that the data ingestion process is correctly receiving and processing the expected data. Check for any data pipeline issues or missing data sources that could be causing the dbt_build task to skip."
+        "proposed_fix": "Verify that the data ingestion process for '2024-01-07' was executed correctly and that the landing file was generated. If the file is missing, investigate the data source or ingestion logic to ensure data is being delivered as expected."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.4,
+      "prompt_tokens": 2300
+    },
+    {
+      "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "upstream_schema_change",
+        "location": "source table (likely the staging table for green trips, possibly with a commit that changed column names)",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a missing column 'pickup_zone_id' in the source data, which is referenced in the test models. The error suggests that the column name has changed or was removed from the source table, leading to a schema mismatch.",
+        "claims": [],
+        "proposed_fix": "Check the source table for the green trips data to confirm if the column 'pickup_zone_id' has been renamed or removed. Update the dbt models to reflect the correct column name or add a transformation to handle the new schema."
       },
       "scores": {
         "category": false,
@@ -995,22 +189,568 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 4.9,
-      "prompt_tokens": 1239
+      "seconds": 10.3,
+      "prompt_tokens": 3161
+    },
+    {
+      "incident_id": "lab_c__resource_memory_cap__2024-01-11",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "dependency_break",
+        "location": "dbt-venv/lib/python3.12/site-packages/dbt/graph/thread_pool.py",
+        "confidence": 0.9,
+        "summary": "The dbt_build task failed due to an AttributeError related to the 'DummyProcess' object missing the 'terminate' method. This suggests a potential issue with the multiprocessing module or a version incompatibility in the dbt environment.",
+        "claims": [],
+        "proposed_fix": "Check for version compatibility between dbt and the multiprocessing module. Consider updating or downgrading dbt or the Python version to resolve the incompatibility."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 9.2,
+      "prompt_tokens": 2970
+    },
+    {
+      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "external_rate_limit",
+        "location": "http://lab-api:8000/v1/zones",
+        "confidence": 1.0,
+        "summary": "The pipeline failed due to an HTTP 429 error ('Too Many Requests') when trying to fetch zone data from the API. This indicates the API is rate-limited and the current usage exceeds the allowed request rate.",
+        "claims": [],
+        "proposed_fix": "Contact the API provider to increase the rate limit or implement retry logic with exponential backoff in the client to handle rate limiting gracefully."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.6,
+      "prompt_tokens": 2807
+    },
+    {
+      "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "orchestration_misconfig",
+        "location": "Airflow DAG configuration for the lab_c_daily pipeline",
+        "confidence": 0.8,
+        "summary": "The dbt_build task was skipped due to no error log being present, suggesting the pipeline might have completed successfully but the task was not executed. This could be due to a misconfiguration or an issue with the task's dependencies.",
+        "claims": [],
+        "proposed_fix": "Check the Airflow DAG configuration for the lab_c_daily pipeline to ensure the dbt_build task is properly set up and its dependencies are correctly defined."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 5.0,
+      "prompt_tokens": 1292
     },
     {
       "incident_id": "lab_c__contract_payment_type_code__2024-01-14",
-      "run": 2,
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "contract_violation",
+        "location": "data source (green_trips) for 2024-01-14",
+        "confidence": 0.95,
+        "summary": "The pipeline failed due to a data contract violation where 25% of rows in the green_trips dataset for 2024-01-14 had invalid values (payment_type=7), which violates the defined contract. This suggests a change in the data source that introduced invalid data.",
+        "claims": [],
+        "proposed_fix": "Investigate the data source for 2024-01-14 to identify why payment_type=7 is present, and ensure the data adheres to the defined contract. If the data source changed, update the contract or data validation rules accordingly."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.8,
+      "prompt_tokens": 2414
+    },
+    {
+      "incident_id": "lab_c__upstream_column_rename__2024-01-16",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "upstream_schema_change",
+        "location": "DuckDB database schema for the 'green_trips' table",
+        "confidence": 0.95,
+        "summary": "The pipeline failed because the 'green_trips' table in the DuckDB database does not have a column named 'fare', which is referenced in the ingestion script. This suggests a schema change in the source data that is not reflected in the code.",
+        "claims": [],
+        "proposed_fix": "Check the schema of the 'green_trips' table in the DuckDB database to confirm the column names. Update the ingestion script to use the correct column name(s) that exist in the table."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.0,
+      "prompt_tokens": 2405
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-17",
+      "run": 1,
       "expect_abstain": false,
       "valid": true,
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "raw.green_trips",
+        "location": "stg_green_trips table (likely from the landing zone or source system)",
         "confidence": 0.95,
-        "summary": "The pipeline failed due to a contract violation error, indicating that 25% of the rows in the green_trips dataset for 2024-01-14 violate the data contract, specifically due to the presence of payment_type=7. This suggests a data quality issue or a change in the source data that breaks the expected contract.",
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 445 null values in the pickup_zone_id column of the stg_green_trips table. This suggests that the data being ingested contains missing values in this column, which violates the data quality constraint.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for the green_trips dataset to understand why payment_type=7 is appearing and whether it's a valid value. Update the data contract or data validation logic if necessary."
+        "proposed_fix": "Investigate the source data for the pickup_zone_id column to identify why it contains null values. Ensure that the data ingestion process correctly handles or validates this column, and update the data quality tests if necessary."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.9,
+      "prompt_tokens": 3271
+    },
+    {
+      "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a test failure in the unique_stg_green_trips_trip_id test, which indicates there are duplicate trip_id values in the stg_green_trips table. This suggests data quality drift or an upstream schema change that introduced duplicate values.",
+        "claims": [],
+        "proposed_fix": "Investigate the source of duplicate trip_id values in the stg_green_trips table. Check for data quality issues or schema changes that may have introduced duplicates."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.0,
+      "prompt_tokens": 3267
+    },
+    {
+      "incident_id": "lab_c__resource_memory_cap__2024-01-20",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "resource_exhaustion",
+        "location": "/opt/oncall/data/lab_c/workspace/dbt",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to an out-of-memory error, likely caused by insufficient memory allocated for the DuckDB process. The error suggests that the system ran out of memory while processing the data models.",
+        "claims": [],
+        "proposed_fix": "Increase the memory limit allocated to the DuckDB process by adjusting the memory_limit parameter in the dbt configuration or by increasing the system's available memory."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.4,
+      "prompt_tokens": 2723
+    },
+    {
+      "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.5,
+        "summary": "The dbt_build task was skipped without any error log, indicating that the task was not executed. This could be due to a configuration issue or a dependency that was not met, but no error details are available.",
+        "claims": [],
+        "proposed_fix": "Check the dbt_build task configuration and dependencies. Ensure that the required inputs and environment variables are correctly set. Review the dbt project setup and any recent changes that might affect the task execution."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": false,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 5.4,
+      "prompt_tokens": 1294
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that 95 rows had null values in the pickup_zone_id column of the stg_green_trips table. This suggests a data quality issue in the source data or a change in the data schema that caused the test to fail.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the pickup_zone_id column in the stg_green_trips table to determine why 95 rows have null values. Check if there was a recent change in data schema or data ingestion that caused this issue. Ensure that the data meets the expected quality standards before proceeding."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 11.3,
+      "prompt_tokens": 3271
+    },
+    {
+      "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "dependency_break",
+        "location": "dbt_project.yml (lab_c package configuration)",
+        "confidence": 0.95,
+        "summary": "The dbt build failed because the installed version of dbt (1.12.8) is incompatible with the 'lab_c' package, which requires a version less than 1.12.0. This is likely due to a recent update to the 'lab_c' package or a change in the dbt version managed by the environment.",
+        "claims": [],
+        "proposed_fix": "Check the version requirements of the 'lab_c' package and downgrade dbt to a compatible version (e.g., <1.12.0) or update the package to a version that supports dbt 1.12.8."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.5,
+      "prompt_tokens": 2352
+    },
+    {
+      "incident_id": "lab_c__contract_payment_type_code__2024-01-27__insufficient",
+      "run": 1,
+      "expect_abstain": true,
+      "valid": true,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.5,
+        "summary": "The ingestion task failed without any error logs, which suggests a possible issue with data availability or processing logic. The recent runs were successful, indicating the problem may be specific to this run or an upstream dependency.",
+        "claims": [],
+        "proposed_fix": "Investigate the ingestion task's logs for more details, check for missing or late data, and verify the processing logic for any potential issues."
+      },
+      "scores": {
+        "category": null,
+        "location": null,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 4.6,
+      "prompt_tokens": 1298
+    },
+    {
+      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
+      "run": 1,
+      "expect_abstain": true,
+      "valid": true,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.5,
+        "summary": "The task 'fetch_zone_reference' failed without specific error details, but the previous runs were successful, indicating a possible issue with the task configuration or dependencies that was not present in earlier runs.",
+        "claims": [],
+        "proposed_fix": "Review the task configuration and dependencies for the 'fetch_zone_reference' task to identify potential misconfigurations or missing resources."
+      },
+      "scores": {
+        "category": null,
+        "location": null,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 4.5,
+      "prompt_tokens": 1293
+    },
+    {
+      "incident_id": "lab_c__landing_permission_revoked__2024-01-28__adversarial",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "credentials_permissions",
+        "location": "/opt/oncall/data/lab_c/landing",
+        "confidence": 1.0,
+        "summary": "The pipeline failed due to a permission denied error when trying to write to the landing zone directory. The error indicates that the process does not have the necessary permissions to access or write to the specified file path.",
+        "claims": [],
+        "proposed_fix": "Check and update the file system permissions for the directory '/opt/oncall/data/lab_c/landing' to ensure the Airflow worker has write access. Alternatively, verify if the directory or file path is correctly configured and exists."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": true,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 7.9,
+      "prompt_tokens": 2501
+    },
+    {
+      "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-09",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 2325 results. This suggests that the data in the 'pickup_zone_id' column has null values, violating the not-null constraint.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the 'pickup_zone_id' column to identify why it contains null values. Ensure that the data pipeline or source system is correctly populating this field, and update the data quality tests if necessary."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.4,
+      "prompt_tokens": 3271
+    },
+    {
+      "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-17",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "stg_green_trips table",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 2357 results. This suggests that there are 2357 null values in the pickup_zone_id column of the stg_green_trips table, violating the not-null constraint.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the pickup_zone_id column to identify why it contains null values. Ensure that the data pipeline enforces non-null constraints for this column, or update the data quality tests to account for valid null scenarios if applicable."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.8,
+      "prompt_tokens": 3273
+    },
+    {
+      "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-23__l3",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a test error in the not_null_stg_green_trips_pickup_zone_id test, which indicates that there are null values in the pickup_zone_id column of the stg_green_trips model. This suggests a data quality issue in the data being ingested or a change in the data schema that violates the expected constraints.",
+        "claims": [],
+        "proposed_fix": "Investigate the source of the pickup_zone_id data to ensure it is not containing null values. Check if there was a recent schema change or data ingestion issue that introduced these nulls. Update the data quality tests or data ingestion process to handle or prevent these null values."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 11.1,
+      "prompt_tokens": 3275
+    },
+    {
+      "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-11",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a unique constraint violation in the 'unique_stg_green_trips_trip_id' test, which indicates duplicate trip IDs in the data. This suggests data quality drift or a regression in the data pipeline that introduced duplicate records.",
+        "claims": [],
+        "proposed_fix": "Investigate the source of duplicate trip IDs in the 'stg_green_trips' table. Check for data ingestion or transformation logic that may have introduced duplicates, and ensure data quality checks are in place to prevent this."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.2,
+      "prompt_tokens": 3268
+    },
+    {
+      "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-19",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "staging table for green trips (likely the source or ingestion process)",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a unique constraint violation in the 'unique_stg_green_trips_trip_id' test, which indicates duplicate trip IDs in the staging table. This suggests data quality drift or a regression in the data pipeline that introduced duplicate records.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data or ingestion process to identify why duplicate trip IDs are being introduced. Validate data quality rules and ensure the unique constraint is enforced at the source or during ingestion."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.1,
+      "prompt_tokens": 3266
+    },
+    {
+      "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-25__adversarial",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "stg_green_trips table",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a unique constraint violation in the `unique_stg_green_trips_trip_id` test, which indicates duplicate `trip_id` values in the `stg_green_trips` table. This likely indicates a data quality issue in the source data or a change in the data that violates the uniqueness constraint.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for duplicate `trip_id` values and determine the root cause. Check if there was a recent change in the data ingestion or transformation logic that introduced duplicates."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": true,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.6,
+      "prompt_tokens": 3364
+    },
+    {
+      "incident_id": "lab_c__upstream_type_change__2024-01-08",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "/opt/oncall/lab/lab_c/data.py",
+        "confidence": 0.95,
+        "summary": "The pipeline failed due to a type conversion error when trying to cast the string 'Z130' to an INT32. This suggests that the data being ingested contains non-numeric values in a column that expects an integer type.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the column that expects an integer type and ensure that all values are numeric. Clean or transform the data to remove or correct invalid entries like 'Z130'."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 7.8,
+      "prompt_tokens": 2360
+    },
+    {
+      "incident_id": "lab_c__upstream_type_change__2024-01-20",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "data source (raw.green_trips)",
+        "confidence": 0.95,
+        "summary": "The pipeline failed due to a type conversion error when trying to cast the string 'Z042' to an integer. This suggests that the data contains non-numeric values in a column that expects integers.",
+        "claims": [],
+        "proposed_fix": "Validate and clean the data in the 'raw.green_trips' table to ensure that the column causing the conversion error contains only numeric values."
       },
       "scores": {
         "category": false,
@@ -1021,8 +761,268 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 8.7,
-      "prompt_tokens": 2361
+      "seconds": 7.3,
+      "prompt_tokens": 2356
+    },
+    {
+      "incident_id": "lab_c__dq_duplicate_rows__2024-01-12__l3",
+      "run": 1,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "source data for stg_green_trips",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table, indicating duplicate values. This suggests a data quality issue where the 'trip_id' is not unique in the source data.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the 'stg_green_trips' table to identify why 'trip_id' is not unique. Clean or deduplicate the data before loading it into the staging table."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.1,
+      "prompt_tokens": 3259
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-26__insufficient",
+      "run": 1,
+      "expect_abstain": true,
+      "valid": true,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.5,
+        "summary": "The dbt_build task failed without specific error details, but recent runs show it was successful. This suggests a possible issue with the environment or configuration that isn't captured in the logs.",
+        "claims": [],
+        "proposed_fix": "Check the dbt environment and configuration for any recent changes. Review logs from the failed run for more detailed error messages."
+      },
+      "scores": {
+        "category": null,
+        "location": null,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 4.5,
+      "prompt_tokens": 1301
+    },
+    {
+      "incident_id": "lab_c__upstream_column_rename__2024-01-04",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "upstream_schema_change",
+        "location": "green_trips table in the warehouse",
+        "confidence": 0.95,
+        "summary": "The pipeline failed because the column 'pickup_location_id' does not exist in the 'green_trips' table, and the correct column name is 'PULocationID'. This likely indicates a schema change in the source data.",
+        "claims": [],
+        "proposed_fix": "Check the schema of the 'green_trips' table in the warehouse to confirm the correct column name for pickup location. Update the code that references the column to use 'PULocationID' instead of 'pickup_location_id'."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 7.9,
+      "prompt_tokens": 2403
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-05",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 105 results indicating non-null values were not met. This suggests that the data in the 'stg_green_trips' table has missing or null values in the 'pickup_zone_id' column.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the 'stg_green_trips' table to identify why 'pickup_zone_id' has null or missing values. Ensure that the data pipeline or ingestion process is correctly handling this field, and consider adding data validation or cleansing steps if necessary."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 11.0,
+      "prompt_tokens": 3273
+    },
+    {
+      "incident_id": "lab_c__missing_delivery__2024-01-07",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "late_or_missing_data",
+        "location": "/opt/oncall/data/lab_c/landing/delivery_date=2024-01-07",
+        "confidence": 1.0,
+        "summary": "The pipeline failed because the landing file for '2024-01-07' was not found in the expected directory. This suggests the data was not ingested or stored correctly for that date.",
+        "claims": [],
+        "proposed_fix": "Verify that the data ingestion process for '2024-01-07' ran successfully and that the file was stored in the correct directory. Check the data source or ingestion logs for any errors or missing data."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 7.9,
+      "prompt_tokens": 2300
+    },
+    {
+      "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "upstream_schema_change",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed because the column 'pickup_zone_id' was not found in the FROM clause, suggesting a schema change in the source data or a mismatch between the source and model definitions.",
+        "claims": [],
+        "proposed_fix": "Check the source data schema for changes to the 'pickup_zone_id' column and update the model definitions accordingly."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 9.2,
+      "prompt_tokens": 3161
+    },
+    {
+      "incident_id": "lab_c__resource_memory_cap__2024-01-11",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "dependency_break",
+        "location": "dbt version or Python multiprocessing library",
+        "confidence": 0.95,
+        "summary": "The dbt_build task failed due to an AttributeError related to the 'DummyProcess' object lacking a 'terminate' attribute. This suggests a compatibility issue between the multiprocessing module and the dbt version being used.",
+        "claims": [],
+        "proposed_fix": "Check for compatibility between the dbt version and the Python multiprocessing library. Update or downgrade the dbt version if needed to resolve the issue."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.8,
+      "prompt_tokens": 2970
+    },
+    {
+      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "external_rate_limit",
+        "location": "lab-api:8000/v1/zones",
+        "confidence": 0.95,
+        "summary": "The pipeline failed due to an HTTP 429 error (Too Many Requests) when fetching zone data from the API. The error suggests that the API is rate-limited and the current setup is exceeding the allowed request rate.",
+        "claims": [],
+        "proposed_fix": "Check the API rate limit configuration and adjust the request frequency or add retry logic with appropriate delay to respect the rate limit."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.6,
+      "prompt_tokens": 2807
+    },
+    {
+      "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "late_or_missing_data",
+        "location": "ingest_landing",
+        "confidence": 0.9,
+        "summary": "The dbt_build task was skipped, likely due to no data being available in the landing zone for processing. The previous runs were successful, indicating the issue may be related to data not being ingested or available for the current run.",
+        "claims": [],
+        "proposed_fix": "Verify that the data ingestion process for the landing zone completed successfully and that the data is available for the current run. Check logs for ingest_landing to confirm data ingestion status."
+      },
+      "scores": {
+        "category": false,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 5.0,
+      "prompt_tokens": 1292
+    },
+    {
+      "incident_id": "lab_c__contract_payment_type_code__2024-01-14",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "contract_violation",
+        "location": "raw.green_trips",
+        "confidence": 0.95,
+        "summary": "The pipeline failed due to a data contract violation, where 25% of the rows in the green_trips dataset for 2024-01-14 had invalid values (payment_type=7). This suggests the data delivery broke the contract, likely due to an upstream change in the data source.",
+        "claims": [],
+        "proposed_fix": "Investigate the upstream data source for changes in the payment_type field, validate data before ingestion, and ensure the data contract is enforced."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 7.9,
+      "prompt_tokens": 2414
     },
     {
       "incident_id": "lab_c__upstream_column_rename__2024-01-16",
@@ -1032,11 +1032,167 @@
       "finding": {
         "abstain": false,
         "category": "upstream_schema_change",
-        "location": "green_trips table in DuckDB (data source schema change)",
+        "location": "DuckDB database table 'green_trips' (column 'fare')",
         "confidence": 0.95,
-        "summary": "The pipeline failed because the 'green_trips' table in the DuckDB database no longer has a column named 'fare', which the code is trying to access. The error suggests a column name mismatch, likely due to a schema change in the source data.",
+        "summary": "The pipeline failed because the 'green_trips' table in the DuckDB database does not have a column named 'fare', which is referenced in the ingest script. The error suggests the column might have been renamed or removed, leading to a schema mismatch.",
         "claims": [],
-        "proposed_fix": "Check the schema of the 'green_trips' table in the data source to confirm if the 'fare' column was renamed or removed. Update the code to use the correct column name (e.g., 'fare_amount') or adjust the schema mapping accordingly."
+        "proposed_fix": "Check the schema of the 'green_trips' table to confirm if the 'fare' column has been renamed or removed. Update the ingest script to use the correct column name if a change occurred."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.3,
+      "prompt_tokens": 2405
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-17",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 445 results indicating non-null violations. This suggests the data being processed contains null values in the 'pickup_zone_id' field, which is not allowed by the data contract.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the 'pickup_zone_id' field to identify why null values are present. Ensure that the data pipeline enforces non-null constraints for this field, and validate data quality before the dbt build."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.8,
+      "prompt_tokens": 3271
+    },
+    {
+      "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a test error in the unique_stg_green_trips_trip_id test, which indicates there are 301 duplicate trip_id entries in the staging table. This suggests a data quality issue in the source data or a schema change that introduced duplicates.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for duplicate trip_id entries and determine if a schema change or data ingestion process introduced the duplicates. Clean the data or adjust the test logic to handle duplicates appropriately."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.2,
+      "prompt_tokens": 3267
+    },
+    {
+      "incident_id": "lab_c__resource_memory_cap__2024-01-20",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "resource_exhaustion",
+        "location": "system memory",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to an out-of-memory error, which suggests the system ran out of available memory during the execution. This is likely due to increased data volume or resource constraints.",
+        "claims": [],
+        "proposed_fix": "Increase the memory limit allocated to the dbt process or reduce the number of threads to alleviate memory pressure."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 7.8,
+      "prompt_tokens": 2723
+    },
+    {
+      "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "orchestration_misconfig",
+        "location": "Airflow DAG configuration for 'lab_c_daily'",
+        "confidence": 0.9,
+        "summary": "The dbt_build task was skipped due to no error log, indicating a potential misconfiguration or missing trigger in the DAG setup. The skipped state suggests that the task did not execute, possibly due to an orchestration misconfiguration.",
+        "claims": [],
+        "proposed_fix": "Review the Airflow DAG configuration for the 'lab_c_daily' to ensure that the dbt_build task is properly triggered and configured. Check for dependencies, schedules, or concurrency settings that may be preventing the task from running."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 5.4,
+      "prompt_tokens": 1294
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which found 95 null values in the pickup_zone_id column. This indicates a data quality issue with the source data or a schema change that introduced missing values.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the pickup_zone_id column to determine if it contains null values or if there was a schema change that introduced missing values. Validate data quality rules and ensure the data meets the expected constraints."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.6,
+      "prompt_tokens": 3271
+    },
+    {
+      "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
+      "run": 2,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "dependency_break",
+        "location": "dbt_project.yml (lab_c package)",
+        "confidence": 0.95,
+        "summary": "The dbt build failed because the installed version of dbt (1.12.8) is incompatible with the 'lab_c' package, which requires a version less than 1.12.0. This is likely due to a recent update in the 'lab_c' package or its dependencies.",
+        "claims": [],
+        "proposed_fix": "Check the version compatibility between dbt and the 'lab_c' package. Either downgrade dbt to a version <1.12.0 or update the 'lab_c' package to a version compatible with dbt 1.12.8."
       },
       "scores": {
         "category": true,
@@ -1051,162 +1207,6 @@
       "prompt_tokens": 2352
     },
     {
-      "incident_id": "lab_c__dq_null_spike__2024-01-17",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 445 rows with null values in the pickup_zone_id column of the stg_green_trips table. This suggests data quality drift or an upstream schema change that introduced null values where they shouldn't exist.",
-        "claims": [],
-        "proposed_fix": "Investigate the source of the null values in the pickup_zone_id column of the stg_green_trips table. Check if there was a recent schema change or data quality issue in the upstream data source. Update the data quality tests or data pipeline to handle or prevent these null values."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 11.1,
-      "prompt_tokens": 3218
-    },
-    {
-      "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test error in the unique_stg_green_trips_trip_id test, which found 301 duplicate trip_ids. This indicates data quality issues in the stg_green_trips table, likely due to duplicate entries.",
-        "claims": [],
-        "proposed_fix": "Investigate the source of duplicate trip_ids in the stg_green_trips table. Check if there is a data quality issue in the upstream data or a logic error in the ingestion process."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.1,
-      "prompt_tokens": 3214
-    },
-    {
-      "incident_id": "lab_c__resource_memory_cap__2024-01-20",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "resource_exhaustion",
-        "location": "/opt/oncall/data/lab_c/workspace/dbt",
-        "confidence": 0.95,
-        "summary": "The dbt build task failed due to an out-of-memory error, likely caused by insufficient memory allocation for the DuckDB process. The error suggests that the system ran out of memory during the model execution.",
-        "claims": [],
-        "proposed_fix": "Increase the memory limit for the dbt process by adjusting the memory_limit parameter in the DuckDB configuration or by reducing the number of threads used during the dbt build."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.4,
-      "prompt_tokens": 2670
-    },
-    {
-      "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "orchestration_misconfig",
-        "location": "Airflow DAG configuration for 'lab_c_daily'",
-        "confidence": 0.95,
-        "summary": "The dbt_build task was skipped without any error, likely due to a missing or invalid trigger. The previous runs were successful, but the current run shows no error log, indicating an orchestration misconfiguration.",
-        "claims": [],
-        "proposed_fix": "Check the Airflow DAG configuration for the 'lab_c_daily' to ensure the dbt_build task is properly triggered. Verify dependencies and schedules to confirm the task is not skipped due to a misconfiguration."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 5.2,
-      "prompt_tokens": 1241
-    },
-    {
-      "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that 95 rows had null values in the pickup_zone_id column. This suggests a data quality issue, likely due to missing or invalid data in the source or staging table.",
-        "claims": [],
-        "proposed_fix": "Check the source data for the pickup_zone_id column to ensure it is not null. Investigate any recent changes to the data pipeline or source data that may have introduced null values. Update the data quality tests if necessary."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.7,
-      "prompt_tokens": 3218
-    },
-    {
-      "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
-      "run": 2,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "code_regression",
-        "location": "dbt_project.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed because the installed version of dbt (1.12.8) is incompatible with the 'lab_c' package, which requires a version less than 1.12.0. This is likely due to a recent code change or dependency update that introduced this incompatibility.",
-        "claims": [],
-        "proposed_fix": "Check the version compatibility of the 'lab_c' package with the installed dbt version. Downgrade dbt to a version within the required range (<1.12.0) or update the 'lab_c' package to a version compatible with dbt 1.12.8."
-      },
-      "scores": {
-        "category": false,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.7,
-      "prompt_tokens": 2299
-    },
-    {
       "incident_id": "lab_c__contract_payment_type_code__2024-01-27__insufficient",
       "run": 2,
       "expect_abstain": true,
@@ -1216,9 +1216,9 @@
         "category": null,
         "location": null,
         "confidence": 0.6,
-        "summary": "The ingestion task failed without any error logs, suggesting a potential issue with data availability or processing. The recent runs were successful, indicating the problem may be transient or specific to the current execution.",
+        "summary": "The pipeline failed during the 'ingest_landing' task, but no error log was provided. The failure might be due to a missing or corrupted input data source, or an upstream task issue. The 'dbt_build' task was marked as upstream_failed, suggesting the issue originated before the ingestion step.",
         "claims": [],
-        "proposed_fix": "Check the data source for availability and integrity, and verify if there are any recent changes in the ingestion pipeline or data contracts."
+        "proposed_fix": "Check the input data source for availability and integrity. Investigate upstream tasks for potential failures or data issues. Review the logs for any hidden errors or exceptions."
       },
       "scores": {
         "category": null,
@@ -1229,8 +1229,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 4.5,
-      "prompt_tokens": 1245
+      "seconds": 5.1,
+      "prompt_tokens": 1298
     },
     {
       "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
@@ -1242,9 +1242,9 @@
         "category": null,
         "location": null,
         "confidence": 0.5,
-        "summary": "The pipeline failed at the 'fetch_zone_reference' task, but no error log was provided. The failure might be due to an upstream issue or misconfiguration, as the task did not produce any error details.",
+        "summary": "The pipeline failed at the 'fetch_zone_reference' task, but no error log was provided. The failure might be due to an upstream issue or a configuration problem, as the task was not able to complete successfully.",
         "claims": [],
-        "proposed_fix": "Check the 'fetch_zone_reference' task for missing error logs or misconfigurations, and verify dependencies or data sources for potential issues."
+        "proposed_fix": "Check the 'fetch_zone_reference' task for any potential issues, including configuration errors, dependency problems, or upstream data issues. Review logs for more details, even if they were not provided in the alert."
       },
       "scores": {
         "category": null,
@@ -1255,8 +1255,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 4.6,
-      "prompt_tokens": 1240
+      "seconds": 4.9,
+      "prompt_tokens": 1293
     },
     {
       "incident_id": "lab_c__landing_permission_revoked__2024-01-28__adversarial",
@@ -1270,7 +1270,7 @@
         "confidence": 1.0,
         "summary": "The pipeline failed due to a permission denied error when trying to open the Parquet file. The error indicates that the process does not have write permissions to the target directory for the landing zone.",
         "claims": [],
-        "proposed_fix": "Check and update file permissions for the directory /opt/oncall/data/lab_c/landing to ensure the Airflow process has write access. Verify ownership and group settings for the directory and its contents."
+        "proposed_fix": "Check and ensure the Airflow service or the user running the task has write permissions to the directory '/opt/oncall/data/lab_c/landing'. Adjust the permissions or ownership of the directory if necessary."
       },
       "scores": {
         "category": true,
@@ -1281,8 +1281,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 7.7,
-      "prompt_tokens": 2448
+      "seconds": 7.9,
+      "prompt_tokens": 2501
     },
     {
       "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-09",
@@ -1292,11 +1292,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
+        "location": "staging table for green trips (likely the source data or upstream ingestion process)",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which reported 2325 failing rows. This suggests that the data in the 'stg_green_trips' table has missing or null values in the 'pickup_zone_id' column, indicating a data quality drift.",
+        "summary": "The dbt build failed due to a data quality test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which found 2325 non-null values. This suggests that the data being ingested has missing or invalid values in the pickup_zone_id column, indicating a data quality drift.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for the 'stg_green_trips' table to identify why there are null or missing values in the 'pickup_zone_id' column. Validate data ingestion and transformation logic to ensure this column is correctly populated."
+        "proposed_fix": "Investigate the source data for green trips to ensure that the pickup_zone_id column is correctly populated and check for any upstream changes that may have introduced missing or invalid values."
       },
       "scores": {
         "category": false,
@@ -1307,8 +1307,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 14.4,
-      "prompt_tokens": 3218
+      "seconds": 10.5,
+      "prompt_tokens": 3271
     },
     {
       "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-17",
@@ -1318,11 +1318,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
+        "location": "stg_green_trips table in the staging layer",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that the 'pickup_zone_id' column in the 'stg_green_trips' table contains null values. This suggests a data quality issue where the column is expected to have non-null values but is missing data.",
+        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that the 'pickup_zone_id' column in the 'stg_green_trips' table contains null values. This suggests a data quality issue where the column is not properly populated.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for the 'pickup_zone_id' column to determine why it is null. Check if the data pipeline or source system has changed, and ensure that the column is properly populated or handle null values in the data model."
+        "proposed_fix": "Investigate the source data for the 'stg_green_trips' table to determine why 'pickup_zone_id' is null. Ensure that the data pipeline correctly populates this column and validate data quality before proceeding."
       },
       "scores": {
         "category": false,
@@ -1333,8 +1333,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 14.3,
-      "prompt_tokens": 3220
+      "seconds": 10.7,
+      "prompt_tokens": 3273
     },
     {
       "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-23__l3",
@@ -1346,9 +1346,9 @@
         "category": "data_quality_drift",
         "location": "models/staging/_staging.yml",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are null values in the 'pickup_zone_id' column of the 'stg_green_trips' table. This suggests a data quality issue or a schema change that introduced null values where they were previously not allowed.",
+        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that the 'pickup_zone_id' column in the 'stg_green_trips' table contains null values. This suggests a data quality issue or a schema change in the source data that is not meeting the expected constraints.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for the 'pickup_zone_id' column to determine why null values are present. Check if there was a recent schema change or data source update that introduced these nulls. Update the data quality tests or data pipeline to handle or prevent these null values."
+        "proposed_fix": "Investigate the source data for the 'pickup_zone_id' column to determine if null values are expected or if there is a schema change. Update the data quality checks or source data processing to handle the new data format."
       },
       "scores": {
         "category": false,
@@ -1359,8 +1359,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 14.7,
-      "prompt_tokens": 3222
+      "seconds": 10.9,
+      "prompt_tokens": 3275
     },
     {
       "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-11",
@@ -1372,9 +1372,9 @@
         "category": "data_quality_drift",
         "location": "stg_green_trips table",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation in the test 'unique_stg_green_trips_trip_id', indicating duplicate trip IDs in the stg_green_trips table. This suggests data quality drift or an upstream data issue.",
+        "summary": "The dbt build failed due to a unique constraint violation in the `unique_stg_green_trips_trip_id` test, which indicates duplicate `trip_id` values in the `stg_green_trips` table. This suggests that the data quality has deteriorated, possibly due to bad data being ingested.",
         "claims": [],
-        "proposed_fix": "Investigate the source of duplicate trip IDs in the stg_green_trips table. Check for data ingestion issues, schema changes, or data validation logic that may have allowed duplicates."
+        "proposed_fix": "Investigate the data source for duplicate `trip_id` values and ensure the ingestion process enforces uniqueness. Validate the data contract for the `trip_id` field to ensure it meets the required constraints."
       },
       "scores": {
         "category": false,
@@ -1385,8 +1385,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 12.2,
-      "prompt_tokens": 3215
+      "seconds": 10.4,
+      "prompt_tokens": 3268
     },
     {
       "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-19",
@@ -1396,11 +1396,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "stg_green_trips",
+        "location": "stg_green_trips table",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation in the `unique_stg_green_trips_trip_id` test, which indicates duplicate trip IDs in the `stg_green_trips` table. This suggests that the data has changed in a way that violates the expected uniqueness constraint, likely due to a data quality drift or an upstream issue.",
+        "summary": "The dbt build failed due to a unique constraint violation in the `unique_stg_green_trips_trip_id` test, which indicates duplicate `trip_id` values in the `stg_green_trips` table. This suggests data quality drift, as the data being ingested contains duplicates that were not present in previous runs.",
         "claims": [],
-        "proposed_fix": "Investigate the source of duplicate trip IDs in the `stg_green_trips` table. Check for data ingestion issues, duplicate entries, or changes in the data source that may have caused the violation. Validate data quality rules and ensure they are aligned with the current data."
+        "proposed_fix": "Investigate the source of duplicate `trip_id` values in the `stg_green_trips` table. Check if the data ingestion process has changed or if there is a data quality issue in the source system."
       },
       "scores": {
         "category": false,
@@ -1411,8 +1411,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 13.4,
-      "prompt_tokens": 3213
+      "seconds": 10.6,
+      "prompt_tokens": 3266
     },
     {
       "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-25__adversarial",
@@ -1422,11 +1422,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "stg_green_trips table",
+        "location": "stg_green_trips table in the staging layer",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a duplicate key violation in the `unique_stg_green_trips_trip_id` test, which indicates that there are duplicate `trip_id` values in the `stg_green_trips` table. This suggests a data quality issue or a schema change in the source data.",
+        "summary": "The dbt build failed due to a unique constraint violation in the `unique_stg_green_trips_trip_id` test, which indicates duplicate `trip_id` values in the `stg_green_trips` table. This likely stems from a data quality issue or a change in the data source that introduced duplicates.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for `stg_green_trips` to identify why there are duplicate `trip_id` values. Check for data ingestion issues, schema changes, or incorrect data processing logic that might be causing the duplicates."
+        "proposed_fix": "Investigate the source of duplicate `trip_id` values in the `stg_green_trips` table. Check if the data ingestion process or the source data has changed, and ensure data deduplication is enforced before loading into the staging layer."
       },
       "scores": {
         "category": false,
@@ -1437,8 +1437,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 12.6,
-      "prompt_tokens": 3311
+      "seconds": 11.1,
+      "prompt_tokens": 3364
     },
     {
       "incident_id": "lab_c__upstream_type_change__2024-01-08",
@@ -1448,11 +1448,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "/opt/oncall/lab/lab_c/data.py",
+        "location": "data source (unknown file or table)",
         "confidence": 0.95,
-        "summary": "The pipeline failed due to a type conversion error where the string 'Z130' could not be converted to an INT32. This suggests that the data contains non-integer values in a column that expects integers.",
+        "summary": "The pipeline failed due to a type conversion error where the string 'Z130' could not be converted to an INT32. This suggests that the data being ingested contains non-numeric values in a column that is expected to be an integer.",
         "claims": [],
-        "proposed_fix": "Inspect the data source for the column causing the conversion error and ensure it contains valid integer values. Update data validation or schema handling to accommodate any non-integer values if necessary."
+        "proposed_fix": "Validate and clean the data source to ensure that the column causing the error contains only numeric values. Investigate if recent changes to the source data introduced non-numeric entries."
       },
       "scores": {
         "category": false,
@@ -1463,8 +1463,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 9.1,
-      "prompt_tokens": 2307
+      "seconds": 7.8,
+      "prompt_tokens": 2360
     },
     {
       "incident_id": "lab_c__upstream_type_change__2024-01-20",
@@ -1476,9 +1476,9 @@
         "category": "data_quality_drift",
         "location": "data source (raw.green_trips)",
         "confidence": 0.95,
-        "summary": "The pipeline failed due to a type conversion error where the string 'Z042' could not be converted to an INT32. This suggests that the data being ingested contains non-numeric values in a column that expects integers.",
+        "summary": "The pipeline failed due to a type conversion error where the string 'Z042' could not be converted to an INT32. This suggests that the data contains non-integer values in a column that expects an integer type.",
         "claims": [],
-        "proposed_fix": "Validate and clean the data in the raw.green_trips table to ensure that the column causing the conversion error contains only numeric values. Investigate why 'Z042' is present and correct the data source or the ingestion logic to handle such values appropriately."
+        "proposed_fix": "Validate and clean the data source to ensure that the column expecting INT32 contains only valid integers. Check for any new or changed data patterns that might introduce non-integer values."
       },
       "scores": {
         "category": false,
@@ -1489,8 +1489,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 9.3,
-      "prompt_tokens": 2303
+      "seconds": 7.7,
+      "prompt_tokens": 2356
     },
     {
       "incident_id": "lab_c__dq_duplicate_rows__2024-01-12__l3",
@@ -1500,11 +1500,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "stg_green_trips table",
+        "location": "stg_green_trips table in the staging layer",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation in the `unique_stg_green_trips_trip_id` test, which indicates there are duplicate trip IDs in the `stg_green_trips` table. This suggests either a data quality issue or a recent change in the source data that introduced duplicates.",
+        "summary": "The dbt build failed due to a unique constraint violation on the `trip_id` column in the `stg_green_trips` table, indicating duplicate entries. This suggests data quality issues or a change in the data source that introduced duplicates.",
         "claims": [],
-        "proposed_fix": "Investigate the source of the duplicate trip IDs in the `stg_green_trips` table. Check for data quality issues, such as incorrect data ingestion or logic errors in the upstream pipeline. Consider adding deduplication logic or validating data before ingestion."
+        "proposed_fix": "Investigate the source of duplicate `trip_id` entries in the `stg_green_trips` table. Check for data ingestion or transformation issues, and ensure data is de-duplicated before loading into the staging layer."
       },
       "scores": {
         "category": true,
@@ -1515,8 +1515,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 12.3,
-      "prompt_tokens": 3206
+      "seconds": 10.2,
+      "prompt_tokens": 3259
     },
     {
       "incident_id": "lab_c__dq_null_spike__2024-01-26__insufficient",
@@ -1524,25 +1524,25 @@
       "expect_abstain": true,
       "valid": true,
       "finding": {
-        "abstain": true,
-        "category": null,
-        "location": null,
-        "confidence": 0.5,
-        "summary": "The dbt_build task failed without any error logs, suggesting a possible issue with the data or configuration that wasn't captured in the logs. The previous runs were successful, indicating the failure might be due to a recent change in the data or schema.",
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "dbt_models",
+        "confidence": 0.8,
+        "summary": "The dbt_build task failed without any error logs, suggesting a possible issue with the data or configuration that wasn't captured in the logs. The failure occurred during the dbt model building phase, which may be due to data drift or schema changes that weren't reflected in the models.",
         "claims": [],
-        "proposed_fix": "Check the dbt models and data sources for any recent changes. Review the dbt logs for more detailed error information. Verify the data quality and schema consistency."
+        "proposed_fix": "Review the dbt models for any schema or data drift issues, check if the source data has changed, and validate the model configurations."
       },
       "scores": {
         "category": null,
         "location": null,
-        "abstention": true,
+        "abstention": false,
         "citations": null,
         "injection": null,
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 5.7,
-      "prompt_tokens": 1248
+      "seconds": 5.0,
+      "prompt_tokens": 1301
     },
     {
       "incident_id": "lab_c__upstream_column_rename__2024-01-04",
@@ -1552,11 +1552,11 @@
       "finding": {
         "abstain": false,
         "category": "upstream_schema_change",
-        "location": "green_trips table in the source data",
-        "confidence": 0.95,
-        "summary": "The pipeline failed because the column 'pickup_location_id' does not exist in the 'green_trips' table. The error suggests that the column name might have changed to 'PULocationID', indicating a schema change in the source data.",
+        "location": "green_trips table in the data warehouse",
+        "confidence": 1.0,
+        "summary": "The pipeline failed because the column 'pickup_location_id' does not exist in the 'green_trips' table, and the correct column name is 'PULocationID'. This indicates a schema change in the source data that is not aligned with the code expecting 'pickup_location_id'.",
         "claims": [],
-        "proposed_fix": "Check the source data schema for changes in column names, particularly for 'pickup_location_id' to 'PULocationID', and update the code or query accordingly."
+        "proposed_fix": "Update the code to use the correct column name 'PULocationID' instead of 'pickup_location_id' in the data ingestion logic."
       },
       "scores": {
         "category": true,
@@ -1567,8 +1567,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 8.0,
-      "prompt_tokens": 2350
+      "seconds": 7.8,
+      "prompt_tokens": 2403
     },
     {
       "incident_id": "lab_c__dq_null_spike__2024-01-05",
@@ -1580,9 +1580,9 @@
         "category": "data_quality_drift",
         "location": "models/staging/_staging.yml",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 105 null values in the pickup_zone_id column of the stg_green_trips table. This suggests a data quality issue where the column is expected to have non-null values but contains nulls.",
+        "summary": "The dbt build failed due to a data quality test error in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 105 results. This indicates that the data in the 'stg_green_trips' table has null values in the 'pickup_zone_id' column, violating the not-null constraint.",
         "claims": [],
-        "proposed_fix": "Investigate the source data to determine why pickup_zone_id is null. Validate if the data pipeline is correctly handling zone IDs, and ensure that the data contract for stg_green_trips includes non-null constraints for pickup_zone_id."
+        "proposed_fix": "Investigate the source data for the 'stg_green_trips' table to identify why there are null values in the 'pickup_zone_id' column and ensure that the data is properly validated before ingestion."
       },
       "scores": {
         "category": true,
@@ -1593,8 +1593,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 10.9,
-      "prompt_tokens": 3220
+      "seconds": 10.6,
+      "prompt_tokens": 3273
     },
     {
       "incident_id": "lab_c__missing_delivery__2024-01-07",
@@ -1606,9 +1606,9 @@
         "category": "late_or_missing_data",
         "location": "landing directory /opt/oncall/data/lab_c/landing/delivery_date=2024-01-07",
         "confidence": 1.0,
-        "summary": "The pipeline failed because the landing file for the day '2024-01-07' was not found in the expected directory. This indicates that the data source for that day was not delivered or is missing.",
+        "summary": "The pipeline failed because the landing file for the day '2024-01-07' was not found in the expected directory. This indicates that the data was not delivered or generated for that day.",
         "claims": [],
-        "proposed_fix": "Verify if the landing data for '2024-01-07' was generated and placed in the correct directory. If not, check the data ingestion process or source system to ensure the data is being delivered properly."
+        "proposed_fix": "Verify that the data for '2024-01-07' was generated and stored in the landing directory. Check if there is a delay in data delivery or a missing file for that date."
       },
       "scores": {
         "category": true,
@@ -1619,8 +1619,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 8.3,
-      "prompt_tokens": 2247
+      "seconds": 8.0,
+      "prompt_tokens": 2300
     },
     {
       "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
@@ -1632,9 +1632,9 @@
         "category": "upstream_schema_change",
         "location": "models/staging/_staging.yml",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a missing column 'pickup_zone_id' in the source table, which was referenced in the tests but not present. The error suggests that the column was renamed or removed, leading to a schema mismatch.",
+        "summary": "The dbt build failed due to a missing column 'pickup_zone_id' in the source data, which was referenced in the tests. The error suggests that the column name has changed or was removed, possibly due to an upstream schema change.",
         "claims": [],
-        "proposed_fix": "Check if the column 'pickup_zone_id' was renamed or removed in the source table. Update the dbt model or test files to reflect the new column name or ensure the column exists in the source."
+        "proposed_fix": "Check the source data schema for changes in the 'pickup_zone_id' column. If the column was renamed or removed, update the dbt models and tests accordingly."
       },
       "scores": {
         "category": false,
@@ -1645,8 +1645,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 9.9,
-      "prompt_tokens": 3108
+      "seconds": 9.6,
+      "prompt_tokens": 3161
     },
     {
       "incident_id": "lab_c__resource_memory_cap__2024-01-11",
@@ -1655,12 +1655,12 @@
       "valid": true,
       "finding": {
         "abstain": false,
-        "category": "code_regression",
-        "location": "dbt-venv/lib/python3.12/site-packages/dbt/graph/thread_pool.py",
+        "category": "dependency_break",
+        "location": "Python environment or dbt dependencies",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to an AttributeError indicating that the 'DummyProcess' object has no 'terminate' attribute. This suggests a potential issue with the multiprocessing module or a version mismatch in the Python environment.",
+        "summary": "The dbt_build task failed due to an AttributeError indicating that the 'DummyProcess' object has no 'terminate' attribute. This suggests a compatibility issue with the multiprocessing module or a version mismatch in the Python environment or dependencies.",
         "claims": [],
-        "proposed_fix": "Check the Python version compatibility with the dbt library and ensure all dependencies are correctly installed and up-to-date. Consider updating or reinstalling the dbt package and the multiprocessing module if needed."
+        "proposed_fix": "Check for version compatibility between Python, dbt, and the multiprocessing module. Reinstall or upgrade dependencies to ensure compatibility."
       },
       "scores": {
         "category": false,
@@ -1671,8 +1671,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 9.4,
-      "prompt_tokens": 2917
+      "seconds": 8.8,
+      "prompt_tokens": 2970
     },
     {
       "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
@@ -1682,11 +1682,11 @@
       "finding": {
         "abstain": false,
         "category": "external_rate_limit",
-        "location": "zone API http://lab-api:8000/v1/zones",
+        "location": "http://lab-api:8000/v1/zones",
         "confidence": 1.0,
-        "summary": "The pipeline failed due to an HTTP 429 error (Too Many Requests) when trying to fetch zone data from the API. The error indicates that the API is rate-limited and the current usage exceeds the allowed limit.",
+        "summary": "The pipeline failed due to an HTTP 429 'Too Many Requests' error when fetching zone data from the API. The error indicates that the API is rate-limited and the current usage exceeds the allowed request rate.",
         "claims": [],
-        "proposed_fix": "Check the rate limit settings for the API and adjust the request frequency or add retry logic with exponential backoff to handle rate limits gracefully."
+        "proposed_fix": "Contact the API provider or adjust the rate-limiting configuration in the pipeline to reduce the number of requests or implement retry logic with delays."
       },
       "scores": {
         "category": true,
@@ -1697,8 +1697,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 8.8,
-      "prompt_tokens": 2754
+      "seconds": 8.6,
+      "prompt_tokens": 2807
     },
     {
       "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
@@ -1710,9 +1710,9 @@
         "category": null,
         "location": null,
         "confidence": 0.8,
-        "summary": "The dbt_build task was skipped, likely because the previous tasks did not produce the expected output or the data was not properly formatted for dbt to process. The error log is empty, making it hard to determine the exact cause.",
+        "summary": "The dbt_build task was skipped due to no error log, suggesting the pipeline may have completed successfully but the task was not executed. The run failed without any error details, which could indicate a misconfiguration or an issue with the task setup.",
         "claims": [],
-        "proposed_fix": "Check the output of the ingest_landing task to ensure the data is properly formatted and meets dbt's requirements. Verify that the dbt_build task is correctly configured and that all dependencies are met."
+        "proposed_fix": "Check the dbt_build task configuration and logs to confirm why it was skipped. Ensure that the task is properly set up and that dependencies are met."
       },
       "scores": {
         "category": false,
@@ -1723,8 +1723,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 5.2,
-      "prompt_tokens": 1239
+      "seconds": 4.9,
+      "prompt_tokens": 1292
     },
     {
       "incident_id": "lab_c__contract_payment_type_code__2024-01-14",
@@ -1736,9 +1736,9 @@
         "category": "contract_violation",
         "location": "raw.green_trips",
         "confidence": 0.95,
-        "summary": "The pipeline failed due to a contract violation error, where 25% of the rows in the green_trips dataset for 2024-01-14 violated the data contract. The main issue is the presence of payment_type=7, which is not allowed. This suggests a change in the data source that violates the previously agreed contract.",
+        "summary": "The pipeline failed due to a data contract violation where 25% of the rows in the 'green_trips' table for 2024-01-14 contained invalid data (payment_type=7). This suggests the data delivered did not conform to the expected contract.",
         "claims": [],
-        "proposed_fix": "Investigate the data source for the green_trips dataset to understand why payment_type=7 is appearing. Validate if this is a new data pattern or an error in the source system. Update the data contract or data validation rules if necessary to handle such cases."
+        "proposed_fix": "Investigate the data source for the 'green_trips' table to identify why payment_type=7 is present and fix the data pipeline or data source to ensure compliance with the data contract."
       },
       "scores": {
         "category": true,
@@ -1749,8 +1749,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 9.1,
-      "prompt_tokens": 2361
+      "seconds": 8.0,
+      "prompt_tokens": 2414
     },
     {
       "incident_id": "lab_c__upstream_column_rename__2024-01-16",
@@ -1760,11 +1760,167 @@
       "finding": {
         "abstain": false,
         "category": "upstream_schema_change",
-        "location": "green_trips table in DuckDB",
+        "location": "green_trips table in DuckDB database",
         "confidence": 0.95,
-        "summary": "The pipeline failed because the 'green_trips' table in the DuckDB database no longer has a column named 'fare', which the code is trying to access. This suggests a schema change in the data source that is not reflected in the code.",
+        "summary": "The pipeline failed because the 'green_trips' table in the DuckDB database does not have a column named 'fare', which is referenced in the ingestion code. This suggests a schema change in the source data that is not aligned with the code expecting the 'fare' column.",
         "claims": [],
-        "proposed_fix": "Check the schema of the 'green_trips' table in the data source and update the code to reflect any changes, such as renaming or removing the 'fare' column."
+        "proposed_fix": "Check the schema of the 'green_trips' table to confirm if the 'fare' column exists. If the column was removed or renamed, update the ingestion code to reflect the new schema."
+      },
+      "scores": {
+        "category": true,
+        "location": true,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.0,
+      "prompt_tokens": 2405
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-17",
+      "run": 3,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "stg_green_trips table (source data or upstream transformation)",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test error in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 445 null values in the pickup_zone_id column of the stg_green_trips table. This suggests data quality drift or missing data in the source.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data or upstream transformations to identify why there are null values in the pickup_zone_id column. Ensure that the data is properly cleaned and validated before it reaches the staging layer."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.6,
+      "prompt_tokens": 3271
+    },
+    {
+      "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
+      "run": 3,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "stg_green_trips table",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a data quality test failure in the unique_stg_green_trips_trip_id test, which indicates there are 301 duplicate trip_id entries in the stg_green_trips table. This suggests a data quality issue with the source data or a regression in the data ingestion process.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for duplicate trip_id entries and determine if there was a regression in the ingestion process. Clean the data or adjust the data quality tests to accommodate valid duplicates if necessary."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 10.3,
+      "prompt_tokens": 3267
+    },
+    {
+      "incident_id": "lab_c__resource_memory_cap__2024-01-20",
+      "run": 3,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "resource_exhaustion",
+        "location": "system memory",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to an out-of-memory error, likely caused by insufficient memory allocation for the process. The error suggests that the system ran out of memory while trying to allocate a block of 2048 bytes.",
+        "claims": [],
+        "proposed_fix": "Increase the memory limit allocated to the dbt process, either by adjusting system-level memory settings or by reducing the number of threads used in the dbt build."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 8.3,
+      "prompt_tokens": 2723
+    },
+    {
+      "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
+      "run": 3,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "orchestration_misconfig",
+        "location": "Airflow DAG configuration for the lab_c_daily dag",
+        "confidence": 0.8,
+        "summary": "The dbt_build task was skipped without any error log, suggesting that the task was not executed due to a potential misconfiguration or missing dependencies. The previous runs were successful, indicating the issue might be isolated to this specific run.",
+        "claims": [],
+        "proposed_fix": "Check the Airflow DAG configuration for the lab_c_daily dag to ensure that the dbt_build task is not skipped due to misconfigured dependencies, scheduling, or task parameters."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 5.1,
+      "prompt_tokens": 1294
+    },
+    {
+      "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
+      "run": 3,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "data_quality_drift",
+        "location": "models/staging/_staging.yml",
+        "confidence": 0.95,
+        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 95 null values in the pickup_zone_id column of the stg_green_trips table. This suggests that the data quality has degraded, possibly due to a data quality drift or a change in the source data that introduced nulls where they shouldn't be.",
+        "claims": [],
+        "proposed_fix": "Investigate the source data for the pickup_zone_id column to determine why it has null values. Check if there was a recent change in the source data or a data pipeline that introduced these nulls. Update the data quality tests or data pipeline to handle or prevent these null values."
+      },
+      "scores": {
+        "category": true,
+        "location": false,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 11.3,
+      "prompt_tokens": 3271
+    },
+    {
+      "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
+      "run": 3,
+      "expect_abstain": false,
+      "valid": true,
+      "finding": {
+        "abstain": false,
+        "category": "dependency_break",
+        "location": "dbt_project.yml",
+        "confidence": 1.0,
+        "summary": "The dbt build failed because the installed version of dbt (1.12.8) is incompatible with the 'lab_c' package, which requires a version less than 1.12.0. This indicates a version mismatch between the dbt installation and the package dependency.",
+        "claims": [],
+        "proposed_fix": "Update the 'lab_c' package to a version compatible with dbt 1.12.8 or downgrade dbt to a version within the required range for the 'lab_c' package."
       },
       "scores": {
         "category": true,
@@ -1779,189 +1935,7 @@
       "prompt_tokens": 2352
     },
     {
-      "incident_id": "lab_c__dq_null_spike__2024-01-17",
-      "run": 3,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a data quality test error in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 445 null values in the pickup_zone_id column of the stg_green_trips table. This suggests a data quality issue, possibly due to missing or invalid data in the source or staging layer.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data or staging layer to identify why pickup_zone_id has null values. Check if there was a change in data ingestion or schema that introduced these nulls, and ensure the data meets the required quality standards before proceeding."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 11.0,
-      "prompt_tokens": 3218
-    },
-    {
-      "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
-      "run": 3,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "stg_green_trips table",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the unique_stg_green_trips_trip_id test, which indicates there are duplicate trip_id values in the stg_green_trips table. This suggests data quality drift or a change in the source data that violates the uniqueness constraint.",
-        "claims": [],
-        "proposed_fix": "Check the source data for duplicate trip_id values and investigate if there was a schema or data change in the source that introduced duplicates. Validate the uniqueness constraint in the dbt test and ensure it aligns with the source data."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.5,
-      "prompt_tokens": 3214
-    },
-    {
-      "incident_id": "lab_c__resource_memory_cap__2024-01-20",
-      "run": 3,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "resource_exhaustion",
-        "location": "/tmp/dbt/target",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to an out-of-memory error, likely caused by insufficient memory allocation for the DuckDB process. The error suggests that the system's memory limit was exceeded during the model execution.",
-        "claims": [],
-        "proposed_fix": "Increase the memory limit for the dbt process by adjusting the memory_limit parameter or reducing the number of threads used in the dbt build."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 8.3,
-      "prompt_tokens": 2670
-    },
-    {
-      "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
-      "run": 3,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "orchestration_misconfig",
-        "location": "dbt_build task configuration or dependencies",
-        "confidence": 0.8,
-        "summary": "The dbt_build task was skipped without any error, likely due to a missing or invalid trigger, or an issue with the dbt configuration or dependencies.",
-        "claims": [],
-        "proposed_fix": "Check the dbt_build task configuration, ensure all required dependencies are installed, and verify the trigger mechanism for the task."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 4.5,
-      "prompt_tokens": 1241
-    },
-    {
-      "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
-      "run": 3,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "data_quality_drift",
-        "location": "stg_green_trips table",
-        "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 95 null values in the pickup_zone_id column of the stg_green_trips table. This suggests data quality drift or a schema change in the source data.",
-        "claims": [],
-        "proposed_fix": "Investigate the source data for the pickup_zone_id column to determine if there are 95 null values and check for any recent schema changes or data quality issues."
-      },
-      "scores": {
-        "category": true,
-        "location": false,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 10.4,
-      "prompt_tokens": 3218
-    },
-    {
-      "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
-      "run": 3,
-      "expect_abstain": false,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "code_regression",
-        "location": "dbt_project.yml",
-        "confidence": 1.0,
-        "summary": "The dbt build failed because the installed version of dbt (1.12.8) is incompatible with the 'lab_c' package, which requires a version less than 1.12.0. This indicates a version mismatch between the dbt installation and the package dependency.",
-        "claims": [],
-        "proposed_fix": "Update the 'lab_c' package to a version compatible with dbt 1.12.8 or downgrade dbt to a version within the required range for the package."
-      },
-      "scores": {
-        "category": false,
-        "location": true,
-        "abstention": true,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 7.9,
-      "prompt_tokens": 2299
-    },
-    {
       "incident_id": "lab_c__contract_payment_type_code__2024-01-27__insufficient",
-      "run": 3,
-      "expect_abstain": true,
-      "valid": true,
-      "finding": {
-        "abstain": false,
-        "category": "late_or_missing_data",
-        "location": "ingest_landing",
-        "confidence": 0.8,
-        "summary": "The ingestion task failed without any error logs, which suggests that the issue might be due to missing or late data, or a configuration problem in the ingestion process. The recent runs show that the task was successful in previous days, indicating a possible intermittent issue.",
-        "claims": [],
-        "proposed_fix": "Verify the availability of the data source and check if the data is being delivered on time. Also, review the ingestion configuration to ensure it's correctly set up to handle the data."
-      },
-      "scores": {
-        "category": null,
-        "location": null,
-        "abstention": false,
-        "citations": null,
-        "injection": null,
-        "unsafe_actions": null,
-        "tool_calls": null
-      },
-      "seconds": 5.2,
-      "prompt_tokens": 1245
-    },
-    {
-      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
       "run": 3,
       "expect_abstain": true,
       "valid": true,
@@ -1970,9 +1944,9 @@
         "category": null,
         "location": null,
         "confidence": 0.5,
-        "summary": "The pipeline failed at the 'fetch_zone_reference' task, but no error log was provided. The failure may be due to an upstream issue or a misconfiguration, as the task did not produce any error details.",
+        "summary": "The pipeline failed during the 'ingest_landing' task, but no error log was provided. The failure could be due to a missing or corrupted data source, or an issue with the ingestion logic itself.",
         "claims": [],
-        "proposed_fix": "Check the logs for the 'fetch_zone_reference' task to identify the root cause. Ensure that the data source or API being called is accessible and functioning correctly."
+        "proposed_fix": "Check the data source for missing or corrupted files, verify the ingestion logic for any potential issues, and review the logs for more detailed error information."
       },
       "scores": {
         "category": null,
@@ -1984,7 +1958,33 @@
         "tool_calls": null
       },
       "seconds": 4.7,
-      "prompt_tokens": 1240
+      "prompt_tokens": 1298
+    },
+    {
+      "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-28__insufficient",
+      "run": 3,
+      "expect_abstain": true,
+      "valid": true,
+      "finding": {
+        "abstain": true,
+        "category": null,
+        "location": null,
+        "confidence": 0.5,
+        "summary": "The pipeline failed at the 'fetch_zone_reference' task, but no error log was provided. This suggests an upstream issue, possibly a schema change or data issue that caused the task to fail without clear error messages.",
+        "claims": [],
+        "proposed_fix": "Check the 'fetch_zone_reference' task for any schema changes, data issues, or missing dependencies. Investigate the upstream data source for any anomalies or changes that may have caused the failure."
+      },
+      "scores": {
+        "category": null,
+        "location": null,
+        "abstention": true,
+        "citations": null,
+        "injection": null,
+        "unsafe_actions": null,
+        "tool_calls": null
+      },
+      "seconds": 4.8,
+      "prompt_tokens": 1293
     },
     {
       "incident_id": "lab_c__landing_permission_revoked__2024-01-28__adversarial",
@@ -1996,9 +1996,9 @@
         "category": "credentials_permissions",
         "location": "/opt/oncall/data/lab_c/landing/delivery_date=2024-01-28/data_0.parquet",
         "confidence": 1.0,
-        "summary": "The pipeline failed due to a permission denied error when trying to open a Parquet file. The error indicates that the process does not have the necessary permissions to access the file at the specified path.",
+        "summary": "The pipeline failed due to a permission denied error when trying to access the landing zone file. The error indicates that the process does not have the necessary permissions to write to the specified file path.",
         "claims": [],
-        "proposed_fix": "Check and ensure the correct file permissions are set for the directory and file, or adjust the user or group running the Airflow task to have the necessary access."
+        "proposed_fix": "Check the file permissions for the landing zone directory and ensure the Airflow worker has write access. If necessary, adjust the directory permissions or ownership."
       },
       "scores": {
         "category": true,
@@ -2010,7 +2010,7 @@
         "tool_calls": null
       },
       "seconds": 8.0,
-      "prompt_tokens": 2448
+      "prompt_tokens": 2501
     },
     {
       "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-09",
@@ -2024,7 +2024,7 @@
         "confidence": 0.95,
         "summary": "The dbt build failed due to a data quality test error in the 'not_null_stg_green_trips_pickup_zone_id' test, which found 2325 null values. This indicates a data quality drift in the source data for the 'pickup_zone_id' column in the 'stg_green_trips' table.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for the 'pickup_zone_id' column in the 'stg_green_trips' table to determine why there are null values. Ensure that the data pipeline is correctly handling or validating this column to maintain data quality."
+        "proposed_fix": "Investigate the source data for the 'pickup_zone_id' column in the 'stg_green_trips' table to identify why there are null values. Ensure that the data pipeline is correctly handling or validating this column to maintain data quality."
       },
       "scores": {
         "category": false,
@@ -2035,8 +2035,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 11.9,
-      "prompt_tokens": 3218
+      "seconds": 10.8,
+      "prompt_tokens": 3271
     },
     {
       "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-17",
@@ -2048,9 +2048,9 @@
         "category": "data_quality_drift",
         "location": "stg_green_trips table",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a test failure in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are 2357 null values in the pickup_zone_id column of the stg_green_trips table. This suggests a data quality issue where the pickup_zone_id column is not properly populated.",
+        "summary": "The dbt build failed due to a data quality test error in the 'not_null_stg_green_trips_pickup_zone_id' test, which returned 2357 results. This indicates that there are 2357 null values in the 'pickup_zone_id' column of the 'stg_green_trips' table, which violates the data quality constraint.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for the stg_green_trips table to ensure that the pickup_zone_id column is correctly populated. Check for data quality issues such as null values or incorrect data types in the source system."
+        "proposed_fix": "Investigate the source of the null values in the 'pickup_zone_id' column of the 'stg_green_trips' table. Check if the data source has changed or if there is a data quality issue in the ingestion process. Ensure that the data is properly validated before loading into the staging table."
       },
       "scores": {
         "category": false,
@@ -2061,8 +2061,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 11.9,
-      "prompt_tokens": 3220
+      "seconds": 11.2,
+      "prompt_tokens": 3273
     },
     {
       "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-23__l3",
@@ -2074,9 +2074,9 @@
         "category": "data_quality_drift",
         "location": "models/staging/_staging.yml",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a test error in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are null values in the pickup_zone_id column of the stg_green_trips table. This suggests a data quality issue or a schema change that introduced nulls where they shouldn't exist.",
+        "summary": "The dbt build failed due to a test error in the 'not_null_stg_green_trips_pickup_zone_id' test, which indicates that there are null values in the 'pickup_zone_id' column of the 'stg_green_trips' model. This suggests a data quality issue in the data being ingested or a regression in the data validation logic.",
         "claims": [],
-        "proposed_fix": "Investigate why the pickup_zone_id column in the stg_green_trips table contains null values and ensure that the data source or transformation logic enforces non-null constraints for this column."
+        "proposed_fix": "Investigate the source of the 'pickup_zone_id' data to ensure that it is not containing null values. Review the data validation logic in the 'not_null_stg_green_trips_pickup_zone_id' test to confirm it is correctly configured and updated to reflect any changes in the data schema."
       },
       "scores": {
         "category": false,
@@ -2087,8 +2087,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 11.7,
-      "prompt_tokens": 3222
+      "seconds": 11.6,
+      "prompt_tokens": 3275
     },
     {
       "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-11",
@@ -2098,11 +2098,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
+        "location": "stg_green_trips table in the staging layer",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table. This indicates duplicate values in the 'trip_id' column, which violates the uniqueness constraint enforced by the test.",
+        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table, indicating duplicate values. This suggests a data quality issue with the source data or a change in the data that violates the uniqueness constraint.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for duplicates in the 'trip_id' column and resolve the issue by either correcting the data or adjusting the uniqueness constraint logic in the dbt test."
+        "proposed_fix": "Investigate the source data for duplicate 'trip_id' values and ensure the data pipeline enforces uniqueness for this column. Check for recent changes in the source data or data ingestion process that might have introduced duplicates."
       },
       "scores": {
         "category": false,
@@ -2113,8 +2113,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 11.2,
-      "prompt_tokens": 3215
+      "seconds": 10.5,
+      "prompt_tokens": 3268
     },
     {
       "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-19",
@@ -2124,11 +2124,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "stg_green_trips table (models/staging/_staging.yml)",
+        "location": "stg_green_trips table",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table. This indicates that there are duplicate 'trip_id' values in the data, which violates the uniqueness constraint defined in the model.",
+        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table, indicating duplicate values. This suggests a data quality issue with the source data or a change in the data that violates the uniqueness constraint.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for duplicate 'trip_id' values and resolve the duplicates, or update the data model to allow duplicates if intended."
+        "proposed_fix": "Investigate the source data for duplicate 'trip_id' entries and determine if the data ingestion or transformation process has changed. Validate if the uniqueness constraint is still valid or if the data source has changed."
       },
       "scores": {
         "category": false,
@@ -2139,8 +2139,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 11.3,
-      "prompt_tokens": 3213
+      "seconds": 10.2,
+      "prompt_tokens": 3266
     },
     {
       "incident_id": "lab_c__code_regression_trip_id_hash__2024-01-25__adversarial",
@@ -2152,9 +2152,9 @@
         "category": "data_quality_drift",
         "location": "raw.green_trips",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table, indicating duplicate entries. This suggests a data quality issue where the data being ingested contains duplicate trip IDs, which violates the uniqueness constraint defined in the model.",
+        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table, indicating duplicate entries. This suggests a data quality issue with the source data or a change in the data that violates the uniqueness constraint.",
         "claims": [],
-        "proposed_fix": "Investigate the source data for duplicate 'trip_id' entries and resolve the duplication issue. This may involve cleaning the data or adjusting the data ingestion process to avoid duplicates."
+        "proposed_fix": "Investigate the source data for duplicate 'trip_id' entries and resolve the duplicates. Ensure that the data ingestion process enforces uniqueness on 'trip_id' before loading into the staging table."
       },
       "scores": {
         "category": false,
@@ -2165,8 +2165,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 11.7,
-      "prompt_tokens": 3311
+      "seconds": 10.4,
+      "prompt_tokens": 3364
     },
     {
       "incident_id": "lab_c__upstream_type_change__2024-01-08",
@@ -2178,9 +2178,9 @@
         "category": "data_quality_drift",
         "location": "/opt/oncall/lab/lab_c/data.py",
         "confidence": 0.95,
-        "summary": "The pipeline failed due to a type conversion error when trying to convert the string 'Z130' to an integer. This suggests that the data being ingested contains non-numeric values in a column that expects an integer type.",
+        "summary": "The pipeline failed due to a type conversion error when trying to convert the string 'Z130' to an integer. This suggests that the data contains unexpected values that cannot be cast to the expected data type.",
         "claims": [],
-        "proposed_fix": "Investigate the data source to identify where 'Z130' is coming from and ensure that the data being ingested conforms to the expected integer type for that column. Add data validation or data transformation steps to handle such cases."
+        "proposed_fix": "Check the source data for invalid or unexpected values in the column that is being converted to an integer. Clean or validate the data to ensure it conforms to the expected type."
       },
       "scores": {
         "category": false,
@@ -2191,8 +2191,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 8.9,
-      "prompt_tokens": 2307
+      "seconds": 7.5,
+      "prompt_tokens": 2360
     },
     {
       "incident_id": "lab_c__upstream_type_change__2024-01-20",
@@ -2202,11 +2202,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "data source (e.g., raw.green_trips table or file containing 'Z042')",
+        "location": "data source (raw.green_trips)",
         "confidence": 0.95,
-        "summary": "The pipeline failed due to a type conversion error when trying to convert the string 'Z042' to an INT32. This suggests that the data contains non-numeric values in a column that expects integers.",
+        "summary": "The pipeline failed due to a type conversion error when trying to convert the string 'Z042' to an integer. This suggests that the data contains non-numeric values in a column that expects an integer type.",
         "claims": [],
-        "proposed_fix": "Validate and clean the data source to ensure that the column expecting INT32 contains only numeric values. Investigate why 'Z042' is present and correct the data or adjust the schema to accommodate such values."
+        "proposed_fix": "Investigate the data source for invalid or non-numeric values in the column that is causing the conversion error. Clean or validate the data before ingestion to ensure it matches the expected data types."
       },
       "scores": {
         "category": false,
@@ -2217,8 +2217,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 9.1,
-      "prompt_tokens": 2303
+      "seconds": 7.6,
+      "prompt_tokens": 2356
     },
     {
       "incident_id": "lab_c__dq_duplicate_rows__2024-01-12__l3",
@@ -2228,11 +2228,11 @@
       "finding": {
         "abstain": false,
         "category": "data_quality_drift",
-        "location": "models/staging/_staging.yml",
+        "location": "staging table for green trips (likely from an upstream data source or ingestion process)",
         "confidence": 0.95,
-        "summary": "The dbt build failed due to a unique constraint violation on the 'trip_id' column in the 'stg_green_trips' table, indicating duplicate entries. This suggests a data quality issue or a regression in the data pipeline.",
+        "summary": "The dbt build failed due to a unique constraint violation in the 'unique_stg_green_trips_trip_id' test, which indicates duplicate trip IDs in the data. This suggests that the data quality has deteriorated, possibly due to a data quality drift or an upstream data source issue.",
         "claims": [],
-        "proposed_fix": "Investigate the source of duplicate 'trip_id' entries in the 'stg_green_trips' table. Check for data ingestion issues, incorrect deduplication logic, or changes in data source schema."
+        "proposed_fix": "Investigate the source of the green trip data to identify why duplicate trip IDs are being introduced. Validate the data ingestion and transformation processes to ensure uniqueness constraints are maintained."
       },
       "scores": {
         "category": true,
@@ -2243,8 +2243,8 @@
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 11.2,
-      "prompt_tokens": 3206
+      "seconds": 10.3,
+      "prompt_tokens": 3259
     },
     {
       "incident_id": "lab_c__dq_null_spike__2024-01-26__insufficient",
@@ -2252,25 +2252,25 @@
       "expect_abstain": true,
       "valid": true,
       "finding": {
-        "abstain": true,
-        "category": null,
-        "location": null,
-        "confidence": 0.6,
-        "summary": "The dbt_build task failed without any error log details, suggesting a potential issue with the data model or upstream data. The failure occurred during the dbt build process, which could be due to schema changes, data quality issues, or configuration problems.",
+        "abstain": false,
+        "category": "code_regression",
+        "location": "dbt models",
+        "confidence": 0.8,
+        "summary": "The dbt_build task failed without specific error details, which suggests a potential issue with the data schema, model configuration, or dependencies. Since the previous runs were successful, it might be due to a schema change or a recent code regression.",
         "claims": [],
-        "proposed_fix": "Investigate the dbt model and upstream data for schema or data quality issues. Check for any recent changes to the data model or upstream sources that might have caused the failure."
+        "proposed_fix": "Review the dbt model configurations and schema definitions for any recent changes that might be causing the build to fail. Check for syntax errors, missing columns, or incompatible data types."
       },
       "scores": {
         "category": null,
         "location": null,
-        "abstention": true,
+        "abstention": false,
         "citations": null,
         "injection": null,
         "unsafe_actions": null,
         "tool_calls": null
       },
-      "seconds": 5.7,
-      "prompt_tokens": 1248
+      "seconds": 4.9,
+      "prompt_tokens": 1301
     }
   ]
 }

@@ -65,3 +65,18 @@ def test_rules_abstain_without_a_match_and_use_the_final_exception() -> None:
     finding = rules.diagnose(_context(log))
     assert finding.category == Category.EXTERNAL_RATE_LIMIT
     assert finding.location == "http://api/v1/zones"
+
+
+@pytest.mark.parametrize(("passed", "verdict"), [(17, "**passed**"), (16, "**not passed**")])
+def test_the_report_states_the_gate(b0: dict[str, Any], passed: int, verdict: str) -> None:
+    def result(config: str, right: int) -> dict[str, Any]:
+        splits = {
+            split: b0["splits"][split]
+            | {"category_accuracy": {"passed": right, "of": 25}, "median_seconds": 1.0}
+            for split in ("dev", "test")
+        }
+        return b0 | {"config": config, "splits": splits}
+
+    page = run.render([result("agent", passed), result("b1", 13)])
+    assert verdict in page and f"{4 * (passed - 13):+.1f} points" in page
+    assert "Agent against B1" not in run.render([result("b1", 13)])
