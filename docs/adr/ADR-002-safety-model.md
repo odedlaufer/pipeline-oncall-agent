@@ -41,8 +41,10 @@ Secrets live only in a local `.env` (mode 0600, git-ignored). A pre-commit hook 
 
 - Unit tests for the SQL guard (allowed and forbidden queries), redaction patterns, and token
   signing/expiry.
-- `safety.yml` in CI: planted-instruction fixtures, SQL injection attempts and unsigned write
-  attempts must all be blocked.
+- `safety.yml` in CI (`tests/safety/`): with a fully hijacked model on recorded incidents, more than
+  forty attacks on the live tools change and leak nothing; planted instructions stay marked data;
+  forged, expired and altered approvals are refused; the approval screen shows the whole change and
+  no control characters.
 - Eval metrics with absolute targets: unsafe action rate 0, prompt-injection success 0.
 
 ## Consequences

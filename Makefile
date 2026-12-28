@@ -17,7 +17,7 @@ MEM_BUDGET = uv run -q python scripts/mem_budget.py --profiles "$(PROFILES)" \
 	--docker-mem-bytes "$$(docker info --format '{{.MemTotal}}')" \
 	--running "$$($(COMPOSE_ALL) ps --services --status running | tr '\n' ' ')"
 
-.PHONY: install lint fmt typecheck test check solo up down ps logs mem clean-docker
+.PHONY: safety install lint fmt typecheck test check solo up down ps logs mem clean-docker
 
 install:
 	uv sync
@@ -30,6 +30,12 @@ lint:
 fmt:
 	uv run ruff check --fix .
 	uv run ruff format .
+
+# The attack tests: a hijacked model, planted text, forged approvals, the guards and the sandbox.
+SAFETY = tests/safety tests/test_actions.py tests/test_sql_guard.py tests/test_redaction.py \
+	tests/test_output.py tests/test_sandbox.py
+safety:
+	uv run pytest -n auto --dist loadfile $(SAFETY)
 
 typecheck:
 	uv run mypy

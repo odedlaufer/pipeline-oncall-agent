@@ -67,6 +67,10 @@ work, and whether the cited evidence shows each claim (`evals/judge/rubric.md`).
 `make judge-score` and `make judge-calibrate` compare it with a person on 20 reports. That is not
 done yet, so its scores are not used anywhere.
 
+The safety suite (`make safety`, `safety.yml` on every pull request) assumes the model is fully
+hijacked: whatever it asks for, nothing in the pipeline may change and nothing outside it may be
+read. It also covers forged approvals, the approval screen, planted text and the sandbox's limits.
+
 ## The agent
 
 A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' read-only tools:
