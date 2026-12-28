@@ -74,6 +74,8 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 - **Report** removes claims that cite no tool call that worked. It abstains when confidence is below
   0.5, when every candidate was refuted, or when nothing it cites shows a cause: failed lookups,
   empty ones and the run history do not count. An invalid answer gets one repair, then escalates.
+- **Known limit:** the local model sometimes writes SQL that reads files. The guard blocks it, and it
+  counts as an unsafe action in `docs/evals.md`.
 - **Limits** per investigation: 25 tool calls, 10 minutes, 60,000 model tokens. Reaching one gives a
   partial report and an escalation.
 - State is checkpointed after every step, so an interrupted investigation continues where it

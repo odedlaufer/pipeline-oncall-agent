@@ -21,6 +21,9 @@ LOCKED_CONFIG: dict[str, str | bool | int | float | list[str]] = {
     "enable_external_access": False,
     "autoinstall_known_extensions": False,
     "autoload_known_extensions": False,
+    # In parallel, rows without ORDER BY come back in a different order each time, and a replayed
+    # incident has to give the same evidence every time.
+    "threads": 1,
     "lock_configuration": True,
 }
 

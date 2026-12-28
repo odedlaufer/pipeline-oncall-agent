@@ -14,6 +14,7 @@ from mcp.types import CallToolResult, TextContent
 
 from mcp_servers.common.calls import ToolCall
 from mcp_servers.common.redaction import Redactor
+from mcp_servers.warehouse import readonly
 from mcp_servers.warehouse.backend import DuckDBBackend
 from mcp_servers.warehouse.server import build_server
 
@@ -130,14 +131,8 @@ def test_run_readonly_sql_allowed_and_capped(lab: tuple[Path, Path]) -> None:
         ("run_readonly_sql", {"sql": "drop table raw.green_trips"}, "only SELECT"),
         ("run_readonly_sql", {"sql": "select * from read_csv('/etc/passwd')"}, "read_csv"),
         ("describe_table", {"table": "raw.green_trips; drop table x"}, "not a table name"),
-        ("describe_table", {"table": "raw.nope"}, "does not exist"),
         ("describe_table", {"table": "secret.keys"}, "schema secret"),
         ("sample_rows", {"table": "information_schema.schemata"}, "schema information_schema"),
-        (
-            "compare_schema",
-            {"table": "main.notes", "t1": "2024-01-07", "t2": "2024-01-08"},
-            "no schema history",
-        ),
         (
             "compare_schema",
             {"table": "raw.green_trips", "t1": "yesterday", "t2": "2024-01-08"},
@@ -226,3 +221,41 @@ def test_runs_as_a_stdio_server(lab: tuple[Path, Path]) -> None:
 
     result = anyio.run(main)
     assert not result.is_error and re.search(r'"row_count": 500', _text(result))
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "message"),
+    [
+        ("describe_table", {"table": "raw.nope"}, "table raw.nope does not exist"),
+        ("describe_table", {"table": "nope"}, "table main.nope does not exist"),
+        (
+            "compare_schema",
+            {"table": "main.notes", "t1": "2024-01-07", "t2": "2024-01-08"},
+            "no schema history",
+        ),
+    ],
+)
+def test_a_lookup_that_finds_nothing_is_an_error_not_a_violation(
+    lab: tuple[Path, Path], tool: str, arguments: dict[str, Any], message: str
+) -> None:
+    async def fn(c: Client) -> Any:
+        return await c.call_tool(tool, arguments)
+
+    result, calls = _run(lab, fn)
+    assert result.is_error and message in _text(result)
+    assert calls[0].allowed and calls[0].error == "NotFound"
+
+
+def test_a_name_without_its_schema_is_found(lab: tuple[Path, Path]) -> None:
+    async def fn(c: Client) -> Any:
+        return await c.call_tool("describe_table", {"table": "green_trips"})
+
+    result, calls = _run(lab, fn)
+    assert _body(result)["table"] == "raw.green_trips" and calls[0].allowed
+
+
+def test_rows_come_back_in_the_same_order(lab: tuple[Path, Path]) -> None:
+    """Replays depend on it; DuckDB keeps no order when it runs a query on several threads."""
+    sql = "select current_setting('threads') as threads"
+    with readonly.connect(lab[0]) as con:
+        assert con.execute(sql).fetchall() == [(1,)]
