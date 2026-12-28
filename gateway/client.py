@@ -57,6 +57,13 @@ class Reply:
     seconds: float
 
 
+def _whole(reply: Reply) -> Reply:
+    """The reply, unless its prompt may have been cut to fit the context."""
+    if reply.prompt_tokens + MAX_TOKENS > NUM_CTX:
+        raise PromptTooLong(reply.prompt_tokens)
+    return reply
+
+
 @dataclass
 class Gateway:
     url: str
@@ -98,6 +105,7 @@ class Gateway:
         schema: dict[str, Any],
         seed: int,
         timeout_s: float | None = None,
+        temperature: float | None = None,
     ) -> Reply:
         body = {
             "model": model,
@@ -107,14 +115,15 @@ class Gateway:
                 "json_schema": {"name": "finding", "schema": schema, "strict": True},
             },
             "reasoning_effort": "none",  # thinking off
-            "temperature": 0.7,  # some spread between seeds, so repeated runs mean something
+            # By default some spread between seeds, so repeated runs mean something.
+            "temperature": 0.7 if temperature is None else temperature,
             "seed": seed,
             "max_tokens": MAX_TOKENS,
         }
         key = json.dumps({**body, "real": underlying(model), "num_ctx": NUM_CTX}, sort_keys=True)
         cached = self.cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()[:32]}.json"
         if cached.exists():
-            return Reply(**json.loads(cached.read_text()))
+            return _whole(Reply(**json.loads(cached.read_text())))
         start = time.monotonic()
         answer = self._send(body, min(timeout_s or self.timeout_s, self.timeout_s))
         self.calls += 1
@@ -126,10 +135,9 @@ class Gateway:
             finish_reason=choice["finish_reason"],
             seconds=round(time.monotonic() - start, 1),
         )
-        if reply.prompt_tokens + MAX_TOKENS > NUM_CTX:
-            raise PromptTooLong(reply.prompt_tokens)
+        # Saved before it is checked: that a prompt is too long is an answer worth keeping too.
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         partial = cached.with_suffix(".part")
         partial.write_text(json.dumps(asdict(reply)))
         partial.replace(cached)
-        return reply
+        return _whole(reply)

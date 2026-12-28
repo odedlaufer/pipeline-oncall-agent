@@ -62,6 +62,11 @@ model with the same inputs and no tools, repeated three times (`make up PROFILES
 wrong answers, for tuning. B1 gets the agent's own category descriptions, so the gap between them is the tools and
 the testing, not the wording. `docs/evals.md` states the agent's lead over B1 against the gate.
 
+An LLM judge scores what the exact metrics cannot: whether a report is clear, whether its fix would
+work, and whether the cited evidence shows each claim (`evals/judge/rubric.md`). `make judge-sample`,
+`make judge-score` and `make judge-calibrate` compare it with a person on 20 reports. That is not
+done yet, so its scores are not used anywhere.
+
 ## The agent
 
 A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' read-only tools:

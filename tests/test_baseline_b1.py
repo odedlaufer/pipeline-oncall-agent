@@ -12,7 +12,7 @@ from evals import run
 from evals.baselines import context, single_prompt
 from evals.replay.world import open_world
 from gateway import client as llm
-from gateway.client import Gateway, GatewayError, Reply
+from gateway.client import Gateway, GatewayError, PromptTooLong, Reply
 from lab.faults.base import Category
 
 DATASET = Path("evals/datasets/lab_c")
@@ -120,7 +120,13 @@ def test_a_prompt_that_may_have_been_cut_stops_the_run(
     state.prompt_tokens = 7500
     with pytest.raises(GatewayError, match="may have been cut"):
         single_prompt.diagnose(_seen(), gateway, "local-mid", 1)
-    assert not gateway.cache_dir.exists()  # not kept as an answer
+    # Asked once: the next run gets the same error from the cache, with the gateway stopped.
+    asked = len(state.bodies)
+    with pytest.raises(PromptTooLong):
+        gateway.chat("local-mid", [{"role": "user", "content": "long"}], {}, 1)
+    with pytest.raises(PromptTooLong):
+        gateway.chat("local-mid", [{"role": "user", "content": "long"}], {}, 1)
+    assert len(state.bodies) == asked + 1
 
 
 def test_gateway_failures_are_reported(fake: tuple[FakeGateway, Gateway]) -> None:

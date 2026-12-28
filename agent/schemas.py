@@ -57,6 +57,7 @@ class Report(BaseModel):
     reason: str | None = None  # why it abstained or escalated
     finding: Finding
     checked: list[str]  # every tool call as "id: tool(arguments)", with failures marked
+    evidence: dict[str, str] = Field(default_factory=dict)  # what each call returned, by id
     hypotheses: list[dict[str, Any]]
     dropped_claims: int = 0  # claims without a valid citation, removed (FR-AG3)
     usage: Usage

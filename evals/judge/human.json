@@ -1,0 +1,12 @@
+{
+  "R01": {
+    "clarity": "good",
+    "fix": "partly",
+    "supported": "yes"
+  },
+  "R02": {
+    "clarity": "poor",
+    "fix": "good",
+    "supported": "no"
+  }
+}

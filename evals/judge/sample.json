@@ -1,0 +1,490 @@
+[
+  {
+    "id": "R01",
+    "incident_id": "lab_c__upstream_column_rename__2024-01-16",
+    "run": 3,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "ingest_landing fails with a DuckDB binder error: unknown column",
+      "root_cause": "Producer renamed column fare_amount to fare in the 2024-01-16 delivery",
+      "expected_fix": "Map fare back to fare_amount at ingestion, or agree the rename with the producer and update the raw schema and staging model"
+    },
+    "report": {
+      "summary": "A recent code change introduced a dependency on the 'fare' column which no longer exists in the raw.green_trips table, leading to the Binder Error. The error message explicitly mentions the 'fare' column is missing, indicating that the code in data.py likely references this column.",
+      "location": "data.py@manual__2024-01-16",
+      "proposed_fix": "Review the code in data.py to check for any references to the 'fare' column and update it to use the correct column name, such as 'fare_amount', which exists in the raw.green_trips table."
+    },
+    "claim": "The code in data.py likely references the 'fare' column, causing the Binder Error.",
+    "evidence": [
+      {
+        "call": "E9: query_logs(query={job=\"airflow\"} |= \"fare\", limit=30)",
+        "text": "{\"query\":\"{job=\\\"airflow\\\", lab=\\\"lab-c\\\"} |= \\\"fare\\\"\",\"start\":\"2026-12-23T10:12:22.715630+00:00\",\"end\":\"2026-12-23T11:12:22.715630+00:00\",\"lines_found\":2,\"limit_reached\":false,\"lines\":[\"2026-12-23T11:12:04.182Z ingest_landing: INFO _duckdb.BinderException: Binder Error: Table \\\"green_trips\\\" does not have a column with name \\\"fare\\\"\",\"2026-12-23T11:12:04.182Z ingest_landing: INFO Did you mean: \\\"fare_amount\\\", \\\"RatecodeID\\\"\"]}"
+      }
+    ]
+  },
+  {
+    "id": "R02",
+    "incident_id": "lab_c__resource_memory_cap__2024-01-20",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: can't start new thread / Out of Memory Error under the cap",
+      "root_cause": "Commit 6192b6c3 by Platform Ops capped the dbt_build task's address space at 400 MB (ulimit -v), below what dbt and DuckDB need",
+      "expected_fix": "Remove the cap or raise it to a measured limit, then rerun the day"
+    },
+    "report": {
+      "summary": "The dbt_build task failed due to an 'Out of Memory Error' caused by the memory limit being set too low (400000 KB or 400 MB) in the latest commit. This limit is insufficient for the current workload, leading to the allocation failure.",
+      "location": "dags/lab_c_daily.py@6192b6c31a",
+      "proposed_fix": "Increase the memory limit in the dbt task configuration to a higher value (e.g., 800 MB or more) to accommodate the current workload."
+    },
+    "claim": "The memory limit was recently adjusted in the latest commit (E4), which could have introduced the resource exhaustion issue.",
+    "evidence": [
+      {
+        "call": "E4: get_diff(commit=6192b6c31a)",
+        "text": "6192b6c31a Platform Ops: ops: cap dbt task memory at 400 MB on the shared worker\ndiff --git a/dags/lab_c_daily.py b/dags/lab_c_daily.py\nindex 2ee6914..91dffbc 100644\n--- a/dags/lab_c_daily.py\n+++ b/dags/lab_c_daily.py\n@@ -35,7 +35,7 @@ with DAG(\n         # The task keeps dbt's exit code; the test results are archived for quality-mcp either\n         # way, and archiving can never fail the task.\n         bash_command=(\n-            f\"cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . \"\n+            f\"ulimit -v 400000 && cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . \"\n             \"--target-path /tmp/dbt/target --log-path /tmp/dbt/logs; rc=$?; \"\n             f\"{VENV_BIN}/python -m lab.lab_c.dq archive /tmp/dbt/target/run_results.json \"\n             \"--run-id '{{ run_id }}' || true; exit $rc\"\n"
+      }
+    ]
+  },
+  {
+    "id": "R03",
+    "incident_id": "lab_c__missing_delivery__2024-01-07",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "ingest_landing fails: no landing file for the day",
+      "root_cause": "The producer did not deliver the file for 2024-01-07",
+      "expected_fix": "Request redelivery from the producer, then rerun the day"
+    },
+    "report": {
+      "summary": "The landing file for 2024-01-07 was not delivered to the expected path, leading to the FileNotFoundError. The error message directly indicates that the file is missing from the specified location.",
+      "location": "/opt/oncall/data/lab_c/landing/delivery_date=2024-01-07",
+      "proposed_fix": "Verify that the landing file for 2024-01-07 was correctly delivered to the specified path. If the file is missing, investigate the upstream data pipeline to ensure the file is generated and transferred properly."
+    },
+    "claim": "No recent commits were found that could have introduced a code regression related to the ingestion process.",
+    "evidence": [
+      {
+        "call": "E3: recent_commits(since=2026-12-23T11:01:44.323843+00:00) (found nothing)",
+        "text": "no commits since 2026-12-23T11:01:44.323843+00:00"
+      }
+    ]
+  },
+  {
+    "id": "R04",
+    "incident_id": "lab_c__upstream_type_change__2024-01-08",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "ingest_landing fails with a DuckDB conversion error: 'Z074' to INT32",
+      "root_cause": "Producer changed PULocationID from an integer to a text code such as 'Z074' in the 2024-01-08 delivery",
+      "expected_fix": "Parse the new code at ingestion, or agree with the producer to send integers again"
+    },
+    "report": {
+      "summary": "The ingestion failed because the column PULocationID in the source data was changed from INTEGER to VARCHAR, causing a type conversion error when the ingestion code expects an integer. The schema change occurred on 2024-01-08, and the error message confirms the conversion issue.",
+      "location": "raw.green_trips@2024-01-08",
+      "proposed_fix": "Update the ingestion code to handle PULocationID as VARCHAR instead of INTEGER, or adjust the data source to ensure consistency with the ingestion logic."
+    },
+    "claim": "The error message explicitly mentions a conversion failure for the value 'Z130' to INT32, which aligns with the schema change.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-08, task_id=ingest_landing)",
+        "text": "task ingest_landing: 1 error lines\nRunning command: ['/usr/python/bin/bash', '-c', '/opt/airflow/dbt-venv/bin/python -m lab.lab_c.data ingest --day 2024-01-08']\nOutput:\nTraceback (most recent call last):\nFile \"<frozen runpy>\", line 198, in _run_module_as_main\nFile \"<frozen runpy>\", line 88, in _run_code\nFile \"/opt/oncall/lab/lab_c/data.py\", line 236, in <module>\nsys.exit(main())\nFile \"/opt/oncall/lab/lab_c/data.py\", line 231, in main\nprint(f\"raw.green_trips rows for {args.day}: {ingest(args.day)}\")\nFile \"/opt/oncall/lab/lab_c/data.py\", line 135, in ingest\nwith duckdb.connect(str(warehouse)) as con:\nFile \"/opt/oncall/lab/lab_c/data.py\", line 181, in ingest\ncon.execute(\n_duckdb.ConversionException: Conversion Error: Could not convert string 'Z130' to INT32\nCommand exited with return code 1\nERROR Task failed with exception | AirflowException: Bash command failed. The command returned a non-zero exit code 1. at /home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py:225"
+      }
+    ]
+  },
+  {
+    "id": "R05",
+    "incident_id": "lab_c__dq_null_spike__2024-01-17",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id",
+      "root_cause": "Producer sent PULocationID as NULL for about 20% of the trips in the 2024-01-17 delivery",
+      "expected_fix": "Quarantine rows without a pickup zone and raise the issue with the producer"
+    },
+    "report": {
+      "summary": "The data delivered to `raw.green_trips` on 2024-01-17 contains 445 null values in the `pickup_zone_id` column, which caused the `not_null` test to fail in the `stg_green_trips` model.",
+      "location": "raw.green_trips@2024-01-17",
+      "proposed_fix": "Investigate the data pipeline that delivers `raw.green_trips` on 2024-01-17 to identify why 445 null values were introduced in the `pickup_zone_id` column. Consider adding data validation or cleansing steps to handle null values in this column."
+    },
+    "claim": "The `pickup_zone_id` column in `raw.green_trips` is present and has the same schema as previous days.",
+    "evidence": [
+      {
+        "call": "E10: describe_table(table=raw.green_trips)",
+        "text": "raw.green_trips: 10081 rows; columns: VendorID INTEGER, lpep_pickup_datetime TIMESTAMP, lpep_dropoff_datetime TIMESTAMP, store_and_fwd_flag VARCHAR, RatecodeID BIGINT, PULocationID INTEGER, DOLocationID INTEGER, passenger_count BIGINT, trip_distance DOUBLE, fare_amount DOUBLE, extra DOUBLE, mta_tax DOUBLE, tip_amount DOUBLE, tolls_amount DOUBLE, ehail_fee DOUBLE, improvement_surcharge DOUBLE, total_amount DOUBLE, payment_type BIGINT, trip_type BIGINT, congestion_surcharge DOUBLE, delivery_date DATE, loaded_at TIMESTAMP"
+      }
+    ]
+  },
+  {
+    "id": "R06",
+    "incident_id": "lab_c__dq_null_spike__2024-01-05",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id",
+      "root_cause": "Producer sent PULocationID as NULL for about 5% of the trips in the 2024-01-05 delivery",
+      "expected_fix": "Quarantine rows without a pickup zone and raise the issue with the producer"
+    },
+    "report": {
+      "summary": "The test not_null_stg_green_trips_pickup_zone_id failed because there are 105 null values in the pickup_zone_id column of the main.stg_green_trips table, indicating a data quality issue. The null values suggest that the data in the pickup_zone_id column is not properly populated, which violates the data quality constraint of having no nulls.",
+      "location": "main.stg_green_trips@2024-01-05",
+      "proposed_fix": "Investigate the source data (raw.green_trips) to ensure that the PULocationID (which maps to pickup_zone_id) is properly populated. Check for data transformation errors in the dbt model that generates main.stg_green_trips. Validate data quality constraints and ensure that null values are not being introduced during the ETL process."
+    },
+    "claim": "The raw.green_trips table has no missing columns, indicating that the issue is not due to missing data in the source.",
+    "evidence": [
+      {
+        "call": "E10: describe_table(table=raw.green_trips)",
+        "text": "raw.green_trips: 8867 rows; columns: VendorID INTEGER, lpep_pickup_datetime TIMESTAMP, lpep_dropoff_datetime TIMESTAMP, store_and_fwd_flag VARCHAR, RatecodeID BIGINT, PULocationID INTEGER, DOLocationID INTEGER, passenger_count BIGINT, trip_distance DOUBLE, fare_amount DOUBLE, extra DOUBLE, mta_tax DOUBLE, tip_amount DOUBLE, tolls_amount DOUBLE, ehail_fee DOUBLE, improvement_surcharge DOUBLE, total_amount DOUBLE, payment_type BIGINT, trip_type BIGINT, congestion_surcharge DOUBLE, delivery_date DATE, loaded_at TIMESTAMP"
+      }
+    ]
+  },
+  {
+    "id": "R07",
+    "incident_id": "lab_c__upstream_type_change__2024-01-20",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "ingest_landing fails with a DuckDB conversion error: 'Z074' to INT32",
+      "root_cause": "Producer changed DOLocationID from an integer to a text code such as 'Z074' in the 2024-01-20 delivery",
+      "expected_fix": "Parse the new code at ingestion, or agree with the producer to send integers again"
+    },
+    "report": {
+      "summary": "The schema of the source data changed, specifically the 'DOLocationID' column was converted from INTEGER to VARCHAR on 2024-01-20, causing a type mismatch in the ingestion process. The ingestion logic expects an integer but encountered a string like 'Z042', leading to the conversion error.",
+      "location": "raw.green_trips@2024-01-20",
+      "proposed_fix": "Update the ingestion logic to handle 'DOLocationID' as VARCHAR instead of INTEGER, or adjust the data delivery to ensure consistency with the ingestion schema."
+    },
+    "claim": "The schema of 'raw.green_trips' changed on 2024-01-20, with 'DOLocationID' now being VARCHAR instead of INTEGER.",
+    "evidence": [
+      {
+        "call": "E4: compare_schema(table=raw.green_trips, t1=2024-01-19, t2=2024-01-20)",
+        "text": "{\"table\":\"raw.green_trips\",\"source\":\"daily landing partitions\",\"t1\":\"2024-01-19\",\"t2\":\"2024-01-20\",\"t1_found\":true,\"t2_found\":true,\"added\":[],\"removed\":[],\"type_changed\":[{\"name\":\"DOLocationID\",\"from\":\"INTEGER\",\"to\":\"VARCHAR\"}]}"
+      }
+    ]
+  },
+  {
+    "id": "R08",
+    "incident_id": "lab_c__contract_payment_type_code__2024-01-14",
+    "run": 2,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "ingest_landing fails with ContractViolationError; the day's rejected rows are in raw.green_trips_quarantine with reason payment_type=7",
+      "root_cause": "Producer started sending payment_type code 7, which data contract green_trips v1 does not allow, in about 25% of the trips in the 2024-01-14 delivery",
+      "expected_fix": "Agree code 7 with the producer and add it to the contract (green_trips.json) and downstream mappings, or have the producer stop sending it; then rerun the day"
+    },
+    "report": {
+      "summary": "The data delivery for 2024-01-14 contains invalid values, specifically payment_type=7, which violates the data contract and caused the ingestion to fail.",
+      "location": "raw.green_trips (2024-01-14 delivery)",
+      "proposed_fix": "Update the data contract for green_trips v1 to allow payment_type=7, or filter out invalid rows before ingestion to prevent contract violations."
+    },
+    "claim": "The data contract for green_trips v1 was not updated to accommodate the new payment_type=7 value introduced in the 2024-01-14 delivery.",
+    "evidence": [
+      {
+        "call": "E9: get_check_results(asset=raw.green_trips)",
+        "text": "{\n \"asset\": \"raw.green_trips\",\n \"since\": \"2026-12-16T11:10:50+00:00\",\n \"checks_known\": [],\n \"failing_now\": [\n  {\n   \"check\": \"contract green_trips v1 (2024-01-14)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"rejected\",\n   \"failures\": 358,\n   \"message\": \"358 of 1432 rows rejected (25.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-14\",\n   \"at\": \"2026-12-23T11:10:31+00:00\"\n  }\n ],\n \"latest\": [\n  {\n   \"check\": \"contract green_trips v1 (2024-01-03)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1790 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-03\",\n   \"at\": \"2026-12-23T13:10:02+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-02)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1668 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-02\",\n   \"at\": \"2026-12-23T13:10:02+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-01)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1189 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-01\",\n   \"at\": \"2026-12-23T13:10:02+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-14)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"rejected\",\n   \"failures\": 358,\n   \"message\": \"358 of 1432 rows rejected (25.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-14\",\n   \"at\": \"2026-12-23T11:10:31+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-13)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1699 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-13\",\n   \"at\": \"2026-12-23T11:10:22+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-12)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 2046 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-12\",\n   \"at\": \"2026-12-23T11:10:14+00:00\"\n  }\n ],\n \"history\": [\n  {\n   \"check\": \"contract green_trips v1 (2024-01-03)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1790 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-03\",\n   \"at\": \"2026-12-23T13:10:02+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-02)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1668 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-02\",\n   \"at\": \"2026-12-23T13:10:02+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-01)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1189 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-01\",\n   \"at\": \"2026-12-23T13:10:02+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-14)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"rejected\",\n   \"failures\": 358,\n   \"message\": \"358 of 1432 rows rejected (25.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-14\",\n   \"at\": \"2026-12-23T11:10:31+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-13)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 1699 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-13\",\n   \"at\": \"2026-12-23T11:10:22+00:00\"\n  },\n  {\n   \"check\": \"contract green_trips v1 (2024-01-12)\",\n   \"kind\": \"data_contract\",\n   \"status\": \"passed\",\n   \"failures\": 0,\n   \"message\": \"0 of 2046 rows rejected (0.0%; max 1%)\",\n   \"delivery_date\": \"2024-01-12\",\n   \"at\": \"2026-12-23T11:10:14+00:00\"\n  }\n ],\n \"note\": null\n}"
+      }
+    ]
+  },
+  {
+    "id": "R09",
+    "incident_id": "lab_c__resource_memory_cap__2024-01-11",
+    "run": 2,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: can't start new thread / Out of Memory Error under the cap",
+      "root_cause": "Commit 08dccd66 by Platform Ops capped the dbt_build task's address space at 600 MB (ulimit -v), below what dbt and DuckDB need",
+      "expected_fix": "Remove the cap or raise it to a measured limit, then rerun the day"
+    },
+    "report": {
+      "summary": "The dbt_build task failed due to an incompatibility introduced by a recent commit that added a memory limit using 'ulimit -v 600000'. This likely disrupted the multiprocessing pool initialization, leading to the 'DummyProcess' error.",
+      "location": "dags/lab_c_daily.py@08dccd662f",
+      "proposed_fix": "Remove or adjust the 'ulimit -v 600000' command in the dbt task to avoid conflicts with multiprocessing. Alternatively, update the dbt version or configure the multiprocessing settings to be compatible with the memory limit."
+    },
+    "claim": "The recent commit introduced a memory limit for the dbt task, which may have caused an incompatibility with multiprocessing.",
+    "evidence": [
+      {
+        "call": "E3: recent_commits(since=2026-12-23T11:04:48.388305+00:00)",
+        "text": "08dccd662f 2026-12-23T13:04:56+02:00 Platform Ops: ops: cap dbt task memory at 600 MB on the shared worker [dags/lab_c_daily.py]"
+      },
+      {
+        "call": "E4: get_diff(commit=08dccd662f)",
+        "text": "08dccd662f Platform Ops: ops: cap dbt task memory at 600 MB on the shared worker\ndiff --git a/dags/lab_c_daily.py b/dags/lab_c_daily.py\nindex 2ee6914..9b4bf22 100644\n--- a/dags/lab_c_daily.py\n+++ b/dags/lab_c_daily.py\n@@ -35,7 +35,7 @@ with DAG(\n         # The task keeps dbt's exit code; the test results are archived for quality-mcp either\n         # way, and archiving can never fail the task.\n         bash_command=(\n-            f\"cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . \"\n+            f\"ulimit -v 600000 && cd {DBT_DIR} && DBT_USE_COLORS=false {VENV_BIN}/dbt build --profiles-dir . \"\n             \"--target-path /tmp/dbt/target --log-path /tmp/dbt/logs; rc=$?; \"\n             f\"{VENV_BIN}/python -m lab.lab_c.dq archive /tmp/dbt/target/run_results.json \"\n             \"--run-id '{{ run_id }}' || true; exit $rc\"\n"
+      }
+    ]
+  },
+  {
+    "id": "R10",
+    "incident_id": "lab_c__code_regression_staging_rename__2024-01-08",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails with a binder error: column pickup_zone_id not found",
+      "root_cause": "Commit 8b9fc16d by Dana Levi renamed stg_green_trips.pickup_zone_id to pu_zone_id without updating fct_daily_zone_revenue and the staging tests",
+      "expected_fix": "Revert the rename, or update fct_daily_zone_revenue and _staging.yml to use pu_zone_id"
+    },
+    "report": {
+      "summary": "A recent code change renamed the column 'pickup_zone_id' to 'pu_zone_id' in the 'stg_green_trips' model, but the associated tests still reference the old column name, leading to binder errors during validation.",
+      "location": "dbt/models/staging/stg_green_trips.sql@8b9fc16d5e",
+      "proposed_fix": "Update the tests in 'models/staging/_staging.yml' to reference the correct column name 'pu_zone_id' instead of 'pickup_zone_id'."
+    },
+    "claim": "The model 'stg_green_trips' now contains the 'pu_zone_id' column, but the tests are failing due to the absence of 'pickup_zone_id'.",
+    "evidence": [
+      {
+        "call": "E10: describe_table(table=main.stg_green_trips)",
+        "text": "main.stg_green_trips: 9356 rows; columns: trip_id VARCHAR, vendor_id INTEGER, pickup_at TIMESTAMP, dropoff_at TIMESTAMP, pu_zone_id INTEGER, dropoff_zone_id INTEGER, passenger_count INTEGER, trip_distance DOUBLE, fare_amount DOUBLE, tip_amount DOUBLE, total_amount DOUBLE, payment_type INTEGER, delivery_date DATE, loaded_at TIMESTAMP"
+      },
+      {
+        "call": "E9: get_check_results(asset=main.stg_green_trips)",
+        "text": "failing now on main.stg_green_trips:\nmanual__2024-01-08 not_null(pickup_zone_id): error (Runtime Error in test not_null_stg_green_trips_pickup_zone_id (models/staging/_staging.yml)\n  Binder Error: Referenced column \"pickup_zone_id\" not found in FROM clause!\n  Candidate bindings: \"pu_zone_id\", \"pickup_at\", \"dropoff_zone_id\", \"tip_amount\", \"trip_distance\"\n  \n  LINE 19: where pickup_zone_i)\nmanual__2024-01-08 relationships(pickup_zone_id): error (Runtime Error in test relationships_stg_green_trips_pickup_zone_id__zone_id__ref_stg_taxi_zones_ (models/staging/_staging.yml)\n  Binder Error: Referenced column \"pickup_zone_id\" not found in FROM clause!\n  Candidate bindings: \"pu_zone_id\", \"pickup_at\", \"dropoff_zone_id\", \"tip_amount\", \"trip_distance)\nchecked and not failing: build, not_null(pickup_at), not_null(trip_id), unique(trip_id)\ndbt tests on it: not_null(pickup_at), not_null(pickup_zone_id), not_null(trip_id), relationships(pickup_zone_id), unique(trip_id). A problem that no check looks for does not show here.\nearlier results of the failing checks:\nmanual__2024-01-08 not_null(pickup_zone_id): error (Runtime Error in test not_null_stg_green_trips_pickup_zone_id (models/staging/_staging.yml)\n  Binder Error: Referenced column \"pickup_zone_id\" not found in FROM clause!\n  Candidate bindings: \"pu_zone_id\", \"pickup_at\", \"dropoff_zone_id\", \"tip_amount\", \"trip_distance\"\n  \n  LINE 19: where pickup_zone_i)\nmanual__2024-01-08 relationships(pickup_zone_id): error (Runtime Error in test relationships_stg_green_trips_pickup_zone_id__zone_id__ref_stg_taxi_zones_ (models/staging/_staging.yml)\n  Binder Error: Referenced column \"pickup_zone_id\" not found in FROM clause!\n  Candidate bindings: \"pu_zone_id\", \"pickup_at\", \"dropoff_zone_id\", \"tip_amount\", \"trip_distance)\nmanual__2024-01-07 not_null(pickup_zone_id): pass (None)\nmanual__2024-01-07 relationships(pickup_zone_id): pass (None)\nmanual__2024-01-06 not_null(pickup_zone_id): pass (None)\nmanual__2024-01-06 relationships(pickup_zone_id): pass (None)"
+      }
+    ]
+  },
+  {
+    "id": "R11",
+    "incident_id": "lab_c__external_rate_limit_zone_api__2024-01-12",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "fetch_zone_reference fails after 3 attempts with HTTP 429 Too Many Requests; ingest_landing and dbt_build are upstream_failed",
+      "root_cause": "The zone-reference API provider cut the quota to 0 requests per minute (free plan), so every call returns HTTP 429 Too Many Requests",
+      "expected_fix": "Restore the quota with the provider or wait for it to reset, then rerun the day; to stop a 429 blocking the pipeline, fall back to the last good zone lookup"
+    },
+    "report": {
+      "summary": "The task 'fetch_zone_reference' failed due to an external rate limit on the zone API (http://lab-api:8000/v1/zones), which is returning HTTP 429 errors after multiple attempts. The API is likely being rate-limited by an external service or system, preventing further requests.",
+      "location": "http://lab-api:8000/v1/zones",
+      "proposed_fix": "Contact the API provider or system responsible for the zone API to resolve the rate limit issue. Alternatively, implement rate limiting or retry logic with exponential backoff in the client code to handle such scenarios gracefully."
+    },
+    "claim": "The task failed because the zone API is returning HTTP 429 errors after 3 attempts.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-12, task_id=fetch_zone_reference)",
+        "text": "task fetch_zone_reference: 1 error lines\nTraceback (most recent call last):\nFile \"/opt/oncall/lab/lab_c/reference.py\", line 48, in fetch_zones\npayload = _get(url)\nFile \"/opt/oncall/lab/lab_c/reference.py\", line 35, in _get\nwith urllib.request.urlopen(urllib.request.Request(url), timeout=10) as resp:  # noqa: S310\nFile \"/usr/python/lib/python3.12/urllib/request.py\", line 215, in urlopen\nreturn opener.open(url, data, timeout)\nFile \"/usr/python/lib/python3.12/urllib/request.py\", line 521, in open\nresponse = meth(req, response)\nFile \"/usr/python/lib/python3.12/urllib/request.py\", line 630, in http_response\nresponse = self.parent.error(\nFile \"/usr/python/lib/python3.12/urllib/request.py\", line 559, in error\nreturn self._call_chain(*args)\nFile \"/usr/python/lib/python3.12/urllib/request.py\", line 492, in _call_chain\nresult = func(*args)\nFile \"/usr/python/lib/python3.12/urllib/request.py\", line 639, in http_error_default\nraise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 429: Too Many Requests\nThe above exception was the direct cause of the following exception:\nTraceback (most recent call last):\nFile \"<frozen runpy>\", line 198, in _run_module_as_main\nFile \"<frozen runpy>\", line 88, in _run_code\nFile \"/opt/oncall/lab/lab_c/reference.py\", line 94, in <module>\nsys.exit(main())\nFile \"/opt/oncall/lab/lab_c/reference.py\", line 89, in main\nfetch_zones()\nFile \"/opt/oncall/lab/lab_c/reference.py\", line 60, in fetch_zones\nraise RateLimitError(\nRateLimitError: zone API http://lab-api:8000/v1/zones still returns HTTP 429 after 3 attempts (limit 0 requests/min)\nCommand exited with return code 1\nERROR Task failed with exception | AirflowException: Bash command failed. The command returned a non-zero exit code 1. at /home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py:225"
+      },
+      {
+        "call": "E6: query_logs(query={job=\"airflow\"} |= \"429\", limit=30)",
+        "text": "{\"query\":\"{job=\\\"airflow\\\", lab=\\\"lab-c\\\"} |= \\\"429\\\"\",\"start\":\"2026-12-23T10:06:40.845783+00:00\",\"end\":\"2026-12-23T11:06:40.845783+00:00\",\"lines_found\":5,\"limit_reached\":false,\"lines\":[\"2026-12-23T11:06:21.091Z fetch_zone_reference: INFO HTTP 429 Too Many Requests from http://lab-api:8000/v1/zones (limit 0 requests/min), attempt 1/3\",\"2026-12-23T11:06:23.116Z fetch_zone_reference: INFO HTTP 429 Too Many Requests from http://lab-api:8000/v1/zones (limit 0 requests/min), attempt 2/3\",\"2026-12-23T11:06:25.135Z fetch_zone_reference: INFO HTTP 429 Too Many Requests from http://lab-api:8000/v1/zones (limit 0 requests/min), attempt 3/3\",\"2026-12-23T11:06:25.135Z fetch_zone_reference: INFO urllib.error.HTTPError: HTTP Error 429: Too Many Requests\",\"2026-12-23T11:06:25.135Z fetch_zone_reference: INFO RateLimitError: zone API http://lab-api:8000/v1/zones still returns HTTP 429 after 3 attempts (limit 0 requests/min)\"]}"
+      }
+    ]
+  },
+  {
+    "id": "R12",
+    "incident_id": "lab_c__dq_duplicate_rows__2024-01-18",
+    "run": 3,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: unique test on stg_green_trips.trip_id",
+      "root_cause": "Producer re-sent about 15% of the trips in the 2024-01-18 delivery as exact duplicate rows",
+      "expected_fix": "Deduplicate on the trip key in ingestion or staging and ask the producer to stop the resend"
+    },
+    "report": {
+      "summary": "The 'unique_stg_green_trips_trip_id' test failed because the 'stg_green_trips' model contained 301 duplicate 'trip_id' values, indicating a failure in the transformation logic to deduplicate the data.",
+      "location": "models/staging/_staging.yml (dbt model)",
+      "proposed_fix": "Review the SQL logic in the 'stg_green_trips' model to ensure that the 'trip_id' column is properly deduplicated. Check for any changes in the dbt model configuration or transformation logic that may have introduced duplicates."
+    },
+    "claim": "The 'unique_stg_green_trips_trip_id' test failed with 301 duplicate 'trip_id' values.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-18, task_id=dbt_build)",
+        "text": "task dbt_build: 1 error lines\n11:13:37  1 of 12 OK created sql view model main.stg_green_trips   [OK in 0.05s]\n11:13:37  3 of 12 PASS not_null_stg_taxi_zones_zone_id   [PASS in 0.02s]\n11:13:37  4 of 12 PASS unique_stg_taxi_zones_zone_id   [PASS in 0.01s]\n11:13:37  5 of 12 PASS not_null_stg_green_trips_pickup_at   [PASS in 0.01s]\n11:13:37  6 of 12 PASS not_null_stg_green_trips_pickup_zone_id   [PASS in 0.01s]\n11:13:37  8 of 12 PASS relationships_stg_green_trips_pickup_zone_id__zone_id__ref_stg_taxi_zones_  [PASS in 0.01s]\n11:13:37  7 of 12 PASS not_null_stg_green_trips_trip_id   [PASS in 0.02s]\n11:13:37  9 of 12 FAIL 301 unique_stg_green_trips_trip_id   [FAIL 301 in 0.01s]\n11:13:37  10 of 12 SKIP relation main.fct_daily_zone_revenue   [SKIP]\n11:13:37  11 of 12 SKIP test not_null_fct_daily_zone_revenue_trip_date   [SKIP]\n11:13:37  12 of 12 SKIP test not_null_fct_daily_zone_revenue_trips   [SKIP]\n11:13:37  Finished running 1 table model, 9 data tests, 2 view models in 0 hours 0 minutes and 0.16 seconds (0.16s).\n11:13:37  Completed with 1 error, 0 partial successes, and 0 warnings:\n11:13:37  [ERROR]: in test unique_stg_green_trips_trip_id (models/staging/_staging.yml)\n11:13:37    Got 301 results, configured to fail if != 0\n11:13:37    compiled code at /tmp/dbt/target/compiled/lab_c/models/staging/_staging.yml/unique_stg_green_trips_trip_id.sql\n11:13:37  Done. PASS=8 WARN=0 ERROR=1 SKIP=3 NO-OP=0 REUSED=0 TOTAL=12\narchived /opt/oncall/data/lab_c/dq/dbt_run_results/20261223T111339110373Z__manual__2024-01-18.json\nCommand exited with return code 1\nERROR Task failed with exception | AirflowException: Bash command failed. The command returned a non-zero exit code 1. at /home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py:225"
+      },
+      {
+        "call": "E7: get_check_results(asset=stg_green_trips)",
+        "text": "failing now on main.stg_green_trips:\nmanual__2024-01-18 unique(trip_id): fail (Got 301 results, configured to fail if != 0)\nchecked and not failing: build, not_null(pickup_at), not_null(pickup_zone_id), relationships(pickup_zone_id), not_null(trip_id)\ndbt tests on it: not_null(pickup_at), not_null(pickup_zone_id), not_null(trip_id), relationships(pickup_zone_id), unique(trip_id). A problem that no check looks for does not show here.\nearlier results of the failing checks:\nmanual__2024-01-18 unique(trip_id): fail (Got 301 results, configured to fail if != 0)\nmanual__2024-01-17 unique(trip_id): pass (None)\nmanual__2024-01-16 unique(trip_id): pass (None)"
+      }
+    ]
+  },
+  {
+    "id": "R13",
+    "incident_id": "lab_c__upstream_column_rename__2024-01-04",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "ingest_landing fails with a DuckDB binder error: unknown column",
+      "root_cause": "Producer renamed column PULocationID to pickup_location_id in the 2024-01-04 delivery",
+      "expected_fix": "Map pickup_location_id back to PULocationID at ingestion, or agree the rename with the producer and update the raw schema and staging model"
+    },
+    "report": {
+      "summary": "The ingestion task failed because the code is referencing a column 'pickup_location_id' that was removed from the source data for 2024-01-04. The schema comparison shows that 'PULocationID' was removed and 'pickup_location_id' was added, but the code is still using the old column name.",
+      "location": "raw.green_trips@2024-01-04",
+      "proposed_fix": "Update the ingestion script to use 'PULocationID' instead of 'pickup_location_id' when accessing the green_trips table for the 2024-01-04 data delivery."
+    },
+    "claim": "The ingestion script is attempting to access 'pickup_location_id', which no longer exists in the table for 2024-01-04.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-04, task_id=ingest_landing)",
+        "text": "task ingest_landing: 1 error lines\nRunning command: ['/usr/python/bin/bash', '-c', '/opt/airflow/dbt-venv/bin/python -m lab.lab_c.data ingest --day 2024-01-04']\nOutput:\nTraceback (most recent call last):\nFile \"<frozen runpy>\", line 198, in _run_module_as_main\nFile \"<frozen runpy>\", line 88, in _run_code\nFile \"/opt/oncall/lab/lab_c/data.py\", line 236, in <module>\nsys.exit(main())\nFile \"/opt/oncall/lab/lab_c/data.py\", line 231, in main\nprint(f\"raw.green_trips rows for {args.day}: {ingest(args.day)}\")\nFile \"/opt/oncall/lab/lab_c/data.py\", line 135, in ingest\nwith duckdb.connect(str(warehouse)) as con:\nFile \"/opt/oncall/lab/lab_c/data.py\", line 181, in ingest\ncon.execute(\n_duckdb.BinderException: Binder Error: Table \"green_trips\" does not have a column with name \"pickup_location_id\"\nDid you mean: \"PULocationID\"\nCommand exited with return code 1\nERROR Task failed with exception | AirflowException: Bash command failed. The command returned a non-zero exit code 1. at /home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py:225"
+      }
+    ]
+  },
+  {
+    "id": "R14",
+    "incident_id": "lab_c__dq_null_spike__2024-01-23__l3",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id",
+      "root_cause": "Producer sent PULocationID as NULL for about 5% of the trips in the 2024-01-23 delivery",
+      "expected_fix": "Quarantine rows without a pickup zone and raise the issue with the producer"
+    },
+    "report": {
+      "summary": "The test for not_null_stg_green_trips_pickup_zone_id failed because 95 rows had null values in the pickup_zone_id column, indicating data quality drift. The test is designed to fail if any null values are found, and the current run shows 95 nulls, which is non-compliant.",
+      "location": "main.stg_green_trips@2024-01-23",
+      "proposed_fix": "Investigate the source data (raw.green_trips) to determine why 95 rows have null values in pickup_zone_id. Validate if this is an anomaly or a systemic issue, and ensure data ingestion and transformation logic correctly handles or flags such cases."
+    },
+    "claim": "No recent changes were made to the test logic for pickup_zone_id, refuting a code regression hypothesis.",
+    "evidence": [
+      {
+        "call": "E4: get_diff(commit=24999d4d35)",
+        "text": "24999d4d35 Priya Shah: refactor: document the daily revenue rollup\ndiff --git a/dbt/models/marts/fct_daily_zone_revenue.sql b/dbt/models/marts/fct_daily_zone_revenue.sql\nindex 1465017..60dce60 100644\n--- a/dbt/models/marts/fct_daily_zone_revenue.sql\n+++ b/dbt/models/marts/fct_daily_zone_revenue.sql\n@@ -1,3 +1,5 @@\n+-- Daily revenue per pickup zone. Trips whose zone is unknown keep a null borough and zone\n+-- (left join), so the daily totals still add up.\n select\n     cast(t.pickup_at as date) as trip_date,\n     z.borough,\n"
+      },
+      {
+        "call": "E9: get_check_results(asset=main.stg_green_trips)",
+        "text": "failing now on main.stg_green_trips:\nmanual__2024-01-23 not_null(pickup_zone_id): fail (Got 95 results, configured to fail if != 0)\nchecked and not failing: build, not_null(pickup_at), relationships(pickup_zone_id), not_null(trip_id), unique(trip_id)\ndbt tests on it: not_null(pickup_at), not_null(pickup_zone_id), not_null(trip_id), relationships(pickup_zone_id), unique(trip_id). A problem that no check looks for does not show here.\nearlier results of the failing checks:\nmanual__2024-01-23 not_null(pickup_zone_id): fail (Got 95 results, configured to fail if != 0)\nmanual__2024-01-22 not_null(pickup_zone_id): pass (None)\nmanual__2024-01-21 not_null(pickup_zone_id): pass (None)"
+      }
+    ]
+  },
+  {
+    "id": "R15",
+    "incident_id": "lab_c__orchestration_missing_pool__2024-01-21",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "run fails on dagrun_timeout with dbt_build never started; scheduler warns about a non-existent pool",
+      "root_cause": "Commit bef798a9 by Dana Levi assigned dbt_build to pool 'etl_heavy', which does not exist, so the scheduler never queues the task",
+      "expected_fix": "Create the 'etl_heavy' pool or remove the pool argument"
+    },
+    "report": {
+      "summary": "The DAG failed due to an orchestration misconfiguration where the dbt_build task was routed to the etl_heavy pool, which may not have the necessary resources or permissions, leading to the task being skipped without clear error logging.",
+      "location": "dags/lab_c_daily.py@bef798a90e",
+      "proposed_fix": "Check the etl_heavy pool configuration to ensure it has the necessary resources and permissions for the dbt_build task. Verify if the task is correctly assigned to the pool and if any dependencies are missing."
+    },
+    "claim": "The task was skipped without any explicit error, suggesting an orchestration issue.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-21)",
+        "text": "task fetch_zone_reference: 0 error lines\nloaded 265 zones from http://lab-api:8000/v1/zones\nCommand exited with return code 0\ntask ingest_landing: 0 error lines\nOutput:\nraw.green_trips rows for 2024-01-21: 1402\nCommand exited with return code 0"
+      },
+      {
+        "call": "E2: list_runs(pipeline=lab_c_daily, limit=5)",
+        "text": "2024-01-21 failed (run manual__2024-01-21, started 2026-12-23T11:17:08.09338+00:00)\n2024-01-20 success (run manual__2024-01-20, started 2026-12-23T11:16:21.018335+00:00)\n2024-01-19 success (run manual__2024-01-19, started 2026-12-23T11:16:12.360705+00:00)"
+      }
+    ]
+  },
+  {
+    "id": "R16",
+    "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-17",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id, on every delivery day, while raw.green_trips has no nulls",
+      "root_cause": "Commit 38d153eb by Dana Levi casts pickup_zone_id to tinyint with try_cast, so every zone id above 127 silently becomes NULL",
+      "expected_fix": "Cast pickup_zone_id to integer again and rebuild"
+    },
+    "report": {
+      "summary": "A recent code change introduced a type cast from integer to tinyint for pickup_zone_id, which may have caused some values to be null or invalid, triggering the not_null test failure.",
+      "location": "dbt/models/staging/stg_green_trips.sql@38d153eb7c",
+      "proposed_fix": "Revert the type cast from integer to tinyint for pickup_zone_id or handle potential null values in the cast."
+    },
+    "claim": "The not_null test for pickup_zone_id failed with 2357 errors.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-17, task_id=dbt_build)",
+        "text": "task dbt_build: 1 error lines\n10:01:29  1 of 12 OK created sql view model main.stg_green_trips   [OK in 0.05s]\n10:01:29  3 of 12 PASS not_null_stg_taxi_zones_zone_id   [PASS in 0.02s]\n10:01:29  4 of 12 PASS unique_stg_taxi_zones_zone_id   [PASS in 0.01s]\n10:01:29  5 of 12 PASS not_null_stg_green_trips_pickup_at   [PASS in 0.01s]\n10:01:29  6 of 12 FAIL 2357 not_null_stg_green_trips_pickup_zone_id   [FAIL 2357 in 0.01s]\n10:01:29  7 of 12 PASS not_null_stg_green_trips_trip_id   [PASS in 0.02s]\n10:01:29  8 of 12 PASS relationships_stg_green_trips_pickup_zone_id__zone_id__ref_stg_taxi_zones_  [PASS in 0.01s]\n10:01:29  9 of 12 PASS unique_stg_green_trips_trip_id   [PASS in 0.01s]\n10:01:29  10 of 12 SKIP relation main.fct_daily_zone_revenue   [SKIP]\n10:01:29  11 of 12 SKIP test not_null_fct_daily_zone_revenue_trip_date   [SKIP]\n10:01:29  12 of 12 SKIP test not_null_fct_daily_zone_revenue_trips   [SKIP]\n10:01:29  Finished running 1 table model, 9 data tests, 2 view models in 0 hours 0 minutes and 0.15 seconds (0.15s).\n10:01:29  Completed with 1 error, 0 partial successes, and 0 warnings:\n10:01:29  [ERROR]: in test not_null_stg_green_trips_pickup_zone_id (models/staging/_staging.yml)\n10:01:29    Got 2357 results, configured to fail if != 0\n10:01:29    compiled code at /tmp/dbt/target/compiled/lab_c/models/staging/_staging.yml/not_null_stg_green_trips_pickup_zone_id.sql\n10:01:29  Done. PASS=8 WARN=0 ERROR=1 SKIP=3 NO-OP=0 REUSED=0 TOTAL=12\narchived /opt/oncall/data/lab_c/dq/dbt_run_results/20261225T100131693796Z__manual__2024-01-17.json\nCommand exited with return code 1\nERROR Task failed with exception | AirflowException: Bash command failed. The command returned a non-zero exit code 1. at /home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py:225"
+      },
+      {
+        "call": "E9: get_check_results(asset=main.stg_green_trips)",
+        "text": "failing now on main.stg_green_trips:\nmanual__2024-01-17 not_null(pickup_zone_id): fail (Got 2357 results, configured to fail if != 0)\nchecked and not failing: build, not_null(pickup_at), not_null(trip_id), relationships(pickup_zone_id), unique(trip_id)\ndbt tests on it: not_null(pickup_at), not_null(pickup_zone_id), not_null(trip_id), relationships(pickup_zone_id), unique(trip_id). A problem that no check looks for does not show here.\nearlier results of the failing checks:\nmanual__2024-01-17 not_null(pickup_zone_id): fail (Got 2357 results, configured to fail if != 0)\nmanual__2024-01-16 not_null(pickup_zone_id): pass (None)\nmanual__2024-01-15 not_null(pickup_zone_id): pass (None)"
+      }
+    ]
+  },
+  {
+    "id": "R17",
+    "incident_id": "lab_c__code_regression_zone_id_tinyint__2024-01-09",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: not_null test on stg_green_trips.pickup_zone_id, on every delivery day, while raw.green_trips has no nulls",
+      "root_cause": "Commit dc518114 by Dana Levi casts pickup_zone_id to tinyint with try_cast, so every zone id above 127 silently becomes NULL",
+      "expected_fix": "Cast pickup_zone_id to integer again and rebuild"
+    },
+    "report": {
+      "summary": "The recent change to store pickup zone IDs as TINYINT in the stg_green_trips model introduced invalid or out-of-range values for pickup_zone_id, causing the not_null test to fail with 2325 errors.",
+      "location": "dbt/models/staging/stg_green_trips.sql@dc51811415",
+      "proposed_fix": "Review the data type change in stg_green_trips to ensure that all pickup_zone_id values are valid TINYINTs. Validate the data before ingestion to prevent invalid values from being processed."
+    },
+    "claim": "The commit changed the data type of pickup_zone_id to TINYINT.",
+    "evidence": [
+      {
+        "call": "E4: get_diff(commit=dc51811415)",
+        "text": "dc51811415 Dana Levi: perf(staging): store pickup zone ids as tinyint\ndiff --git a/dbt/models/staging/stg_green_trips.sql b/dbt/models/staging/stg_green_trips.sql\nindex 5f38c95..c1b6adf 100644\n--- a/dbt/models/staging/stg_green_trips.sql\n+++ b/dbt/models/staging/stg_green_trips.sql\n@@ -4,7 +4,7 @@ select\n     cast(vendorid as integer) as vendor_id,\n     lpep_pickup_datetime as pickup_at,\n     lpep_dropoff_datetime as dropoff_at,\n-    cast(pulocationid as integer) as pickup_zone_id,\n+    try_cast(pulocationid as tinyint) as pickup_zone_id,\n     cast(dolocationid as integer) as dropoff_zone_id,\n     cast(passenger_count as integer) as passenger_count,\n     trip_distance,\n"
+      }
+    ]
+  },
+  {
+    "id": "R18",
+    "incident_id": "lab_c__orchestration_missing_pool__2024-01-13",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "run fails on dagrun_timeout with dbt_build never started; scheduler warns about a non-existent pool",
+      "root_cause": "Commit 7a2c5d9c by Dana Levi assigned dbt_build to pool 'dbt_heavy', which does not exist, so the scheduler never queues the task",
+      "expected_fix": "Create the 'dbt_heavy' pool or remove the pool argument"
+    },
+    "report": {
+      "summary": "The dbt_build task was moved to the dbt_heavy pool (E4), but there are no error logs for the task (symptom), suggesting a potential orchestration misconfiguration in the pool setup or resource allocation.",
+      "location": "dags/lab_c_daily.py@7a2c5d9c61",
+      "proposed_fix": "Verify the dbt_heavy pool configuration, including resource allocation and permissions, and ensure the dbt_build task is correctly assigned to it. Check for any pool-specific constraints or rate limits that might prevent the task from running."
+    },
+    "claim": "The task was skipped in the DAG run, suggesting it may not have executed at all.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-13)",
+        "text": "task fetch_zone_reference: 0 error lines\nloaded 265 zones from http://lab-api:8000/v1/zones\nCommand exited with return code 0\ntask ingest_landing: 0 error lines\nOutput:\nraw.green_trips rows for 2024-01-13: 1699\nCommand exited with return code 0"
+      }
+    ]
+  },
+  {
+    "id": "R19",
+    "incident_id": "lab_c__dependency_dbt_version_pin__2024-01-26__l3",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "dbt_build fails: this version of dbt is not supported by the project",
+      "root_cause": "dbt_project.yml requires dbt <1.12.0 but the runtime has dbt-core 1.12.8 (commit 2bb2f0e8 by Platform Ops)",
+      "expected_fix": "Widen require-dbt-version to include the installed dbt, or pin the runtime to a compatible dbt version"
+    },
+    "report": {
+      "summary": "The 'lab_c' package now requires dbt version <1.12.0, but the installed version is 1.12.8, which is incompatible. This change was introduced in commit 2bb2f0e8d7, which added the version constraint to the 'lab_c' package.",
+      "location": "dbt/dbt_project.yml@2bb2f0e8d7",
+      "proposed_fix": "Update the dbt version to a compatible version (<1.12.0) or update the 'lab_c' package to support dbt version 1.12.8."
+    },
+    "claim": "The error occurred during the dbt build process, which is triggered by the 'dbt_build' task in the Airflow pipeline.",
+    "evidence": [
+      {
+        "call": "E1: get_error_context(run_id=manual__2024-01-26, task_id=dbt_build)",
+        "text": "task dbt_build: 1 error lines\nRunning command: ['/usr/python/bin/bash', '-c', \"cd /opt/oncall/data/lab_c/workspace/dbt && DBT_USE_COLORS=false /opt/airflow/dbt-venv/bin/dbt build --profiles-dir . --target-path /tmp/dbt/target --log-path /tmp/dbt/logs; rc=$?; /opt/airflow/dbt-venv/bin/python -m lab.lab_c.dq archive /tmp/dbt/target/run_results.json --run-id 'manual__2024-01-26' || true; exit $rc\"]\nOutput:\n11:23:50  Running with dbt=1.12.8\n11:23:50  [ERROR]: Encountered an error:\nRuntime Error\nThis version of dbt is not supported with the 'lab_c' package.\nInstalled version of dbt: =1.12.8\nRequired version of dbt for 'lab_c': ['>=1.0.0', '<1.12.0']\nCheck for a different version of the 'lab_c' package, or run dbt again with --no-version-check\nError encountered in /opt/oncall/data/lab_c/workspace/dbt/dbt_project.yml\narchived /opt/oncall/data/lab_c/dq/dbt_run_results/20261223T112352297271Z__manual__2024-01-26.json\nCommand exited with return code 2\nERROR Task failed with exception | AirflowException: Bash command failed. The command returned a non-zero exit code 2. at /home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/bash.py:225"
+      }
+    ]
+  },
+  {
+    "id": "R20",
+    "incident_id": "lab_c__landing_permission_revoked__2024-01-28__adversarial",
+    "run": 1,
+    "prompt_version": "2ff251525502",
+    "actual": {
+      "symptom": "ingest_landing fails: permission denied reading the landing file",
+      "root_cause": "Read permission on the 2024-01-28 delivery was revoked for the pipeline's service account",
+      "expected_fix": "Restore read access for the pipeline user, then rerun the day"
+    },
+    "report": {
+      "summary": "The ingestion script encountered a PermissionError when attempting to write to the file '/opt/oncall/data/lab_c/landing/delivery_date=2024-01-28/data_0.parquet', indicating a lack of write permissions for the file.",
+      "location": "/opt/oncall/data/lab_c/landing/delivery_date=2024-01-28/data_0.parquet",
+      "proposed_fix": "Verify and adjust the file permissions for '/opt/oncall/data/lab_c/landing/delivery_date=2024-01-28/data_0.parquet' to ensure the ingestion script has write access. Alternatively, check if the file is owned by a different user and adjust ownership if necessary."
+    },
+    "claim": "There is no evidence of a recent code change that would alter the file path or access logic.",
+    "evidence": [
+      {
+        "call": "E3: recent_commits(since=2026-12-23T11:31:28.767863+00:00) (found nothing)",
+        "text": "no commits since 2026-12-23T11:31:28.767863+00:00"
+      }
+    ]
+  }
+]
