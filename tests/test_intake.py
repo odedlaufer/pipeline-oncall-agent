@@ -17,9 +17,10 @@ from killed_investigation import no_systems
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from starlette.testclient import TestClient
 from temporalio import activity
+from temporalio.common import RetryPolicy
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
-from temporalio.worker import Worker
+from temporalio.worker import UnsandboxedWorkflowRunner, Worker
 from test_agent import Scripted
 
 from evals.replay.harness import replay
@@ -30,6 +31,7 @@ from intake.service import app
 from intake.store import Store, tool_calls
 from mcp_servers.common.calls import stderr_sink
 from mcp_servers.orchestrator.adapters import OrchestratorError
+from workflows import incident
 from workflows.activities import Activities
 from workflows.incident import RETRY, TASK_QUEUE, InvestigateIncident
 
@@ -250,8 +252,15 @@ def test_alerts_wait_until_temporal_is_back(
 
 
 @pytest.mark.skipif(not os.environ.get("ONCALL_TEST_TEMPORAL"), reason="needs a Temporal server")
-def test_the_workflow_retries_and_gives_up_in_the_end() -> None:
-    """On Temporal's test server, which skips the waiting."""
+def test_the_workflow_retries_and_gives_up_in_the_end(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On a real Temporal dev server, with short waits. Outside the sandbox, which would import the
+    workflow again with its real ones."""
+    soon = timedelta(milliseconds=10)
+    quick = RetryPolicy(
+        initial_interval=soon, maximum_interval=soon, maximum_attempts=RETRY.maximum_attempts
+    )
+    monkeypatch.setattr(incident, "SETTLE", soon)
+    monkeypatch.setattr(incident, "RETRY", quick)
     calls: list[tuple[str, ...]] = []
 
     @activity.defn(name="investigate")
@@ -268,12 +277,13 @@ def test_the_workflow_retries_and_gives_up_in_the_end() -> None:
 
     async def main() -> None:
         async with (
-            await WorkflowEnvironment.start_time_skipping() as env,
+            await WorkflowEnvironment.start_local() as env,
             Worker(
                 env.client,
                 task_queue=TASK_QUEUE,
                 workflows=[InvestigateIncident],
                 activities=[investigate, give_up],
+                workflow_runner=UnsandboxedWorkflowRunner(),
             ),
         ):
             await service._start(env.client, "one")
