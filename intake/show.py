@@ -3,11 +3,20 @@
 from __future__ import annotations
 
 import textwrap
+from datetime import datetime
 from typing import Any
 
 from agent.schemas import Report
 
 WIDTH = 92
+
+
+def say(text: str) -> None:
+    print(f"{datetime.now():%H:%M:%S} {text}", flush=True)
+
+
+def outcome(r: Report) -> str:
+    return f"{r.status}: {r.finding.category.value if r.finding.category else r.reason}"
 
 
 def _fill(text: str, indent: str = "  ") -> str:

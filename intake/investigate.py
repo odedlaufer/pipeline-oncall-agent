@@ -5,17 +5,19 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
-import tempfile
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Any, TextIO, cast
+from pathlib import Path
+from typing import Any, TextIO
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-from agent.graph import ChatModel, Investigator, investigate
+from agent.graph import ChatModel, Investigator, investigate, next_step
 from agent.schemas import Report
 from agent.tools import Toolbox
 from intake.alerts import Alert
+from intake.show import say
 from intake.store import Incident, Store, tool_calls
 from mcp_servers.orchestrator.adapters import OrchestratorError
 
@@ -58,25 +60,32 @@ def with_tasks(alert: Alert, lookup: RunLookup) -> Alert:
     )
 
 
-async def _run(alert: Alert, thread: str, model: ChatModel, servers: Mapping[str, Any]) -> Report:
-    async with Toolbox(servers) as tools:
-        return await investigate(Investigator(tools, model), alert.for_agent(), thread)
-
-
-def investigate_incident(
+async def investigate_incident(
     store: Store,
     incident: Incident,
     model: ChatModel,
     lookup: RunLookup,
+    checkpointer: BaseCheckpointSaver[Any],
+    log: Path,
     servers: ServerFactory = live_servers,
 ) -> Report:
-    """Investigates and saves the report with every tool call that was made (FR-MCP5)."""
-    incident = Incident(incident.incident_id, with_tasks(incident.alert, lookup))
-    with tempfile.TemporaryFile("w+", encoding="utf-8") as log:
-        report = asyncio.run(
-            _run(incident.alert, incident.incident_id, model, servers(cast(TextIO, log)))
-        )
-        log.seek(0)
-        calls = tool_calls(log)
-    store.save(incident, report, calls, datetime.now(UTC))
+    """Investigates and saves the report with every tool call that was made (FR-MCP5).
+
+    After a crash, call it again with the same checkpointer and log: it continues after the last
+    finished step, and the log still has the tool calls from before.
+    """
+    alert = await asyncio.to_thread(with_tasks, incident.alert, lookup)
+    incident = Incident(incident.incident_id, alert)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as errlog:
+        async with Toolbox(servers(errlog)) as tools:
+            agent = Investigator(tools, model)
+            step = await next_step(agent, incident.incident_id, checkpointer)
+            say(f"{incident.incident_id}: " + (f"continues at {step}" if step else "investigating"))
+            report = await investigate(
+                agent, alert.for_agent(), incident.incident_id, checkpointer=checkpointer
+            )
+    calls = tool_calls(log.read_text(encoding="utf-8").splitlines())
+    await asyncio.to_thread(store.save, incident, report, calls, datetime.now(UTC))
+    log.unlink()
     return report

@@ -409,6 +409,14 @@ def build(agent: Investigator, checkpointer: BaseCheckpointSaver[Any] | None = N
     return graph.compile(checkpointer=checkpointer or InMemorySaver())
 
 
+async def next_step(
+    agent: Investigator, thread_id: str, checkpointer: BaseCheckpointSaver[Any]
+) -> str | None:
+    """Where an interrupted investigation continues; None when it has not begun or is done."""
+    state = await build(agent, checkpointer).aget_state({"configurable": {"thread_id": thread_id}})
+    return state.next[0] if state.next else None
+
+
 async def investigate(
     agent: Investigator,
     alert: dict[str, Any],

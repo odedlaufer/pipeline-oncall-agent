@@ -8,22 +8,22 @@ uv run python -m intake show ID        one report (without an id, the latest)
 from __future__ import annotations
 
 import argparse
+import asyncio
+import contextlib
 import os
-import threading
 from pathlib import Path
 
 import psycopg
-import uvicorn
 
 from gateway.client import Gateway
 from intake import show
-from intake.investigate import investigate_incident
-from intake.service import Worker, app
+from intake.service import serve
 from intake.store import Store
 from mcp_servers.orchestrator.adapters import AirflowAdapter
+from workflows.activities import Activities
 
 HOST, PORT = "127.0.0.1", 58100
-CACHE = Path("data/oncall/llm_cache")
+DATA = Path("data/oncall")
 
 
 def _store() -> Store:
@@ -40,14 +40,11 @@ def _serve(store: Store) -> int:
         password=os.environ["AIRFLOW_VIEWER_PASSWORD"],
     )
     gateway = Gateway.from_env()
-    gateway.cache_dir = CACHE  # apart from the saved answers of the evals
-    worker = Worker(store, lambda i: investigate_incident(store, i, gateway, airflow.get_run))
-    web = app(store, os.environ.get("ONCALL_ALERT_TOKEN", ""), worker.wake)
+    gateway.cache_dir = DATA / "llm_cache"  # apart from the saved answers of the evals
     store.migrate()
-    threading.Thread(target=worker.run, daemon=True).start()
-    print(f"waiting for alerts on http://{HOST}:{PORT} (Ctrl+C stops)", flush=True)
-    uvicorn.run(web, host=HOST, port=PORT, log_level="warning")
-    worker.stop()
+    activities = Activities(store, gateway, airflow.get_run, DATA / "running")
+    with contextlib.suppress(KeyboardInterrupt):
+        asyncio.run(serve(store, activities, os.environ.get("ONCALL_ALERT_TOKEN", ""), HOST, PORT))
     return 0
 
 
@@ -73,6 +70,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAILED: {e.args[0]} is not set; run through make, which reads .env")
     except ValueError as e:
         print(f"FAILED: {e}")
+    except RuntimeError as e:  # how the Temporal client says that it cannot connect
+        print(f"FAILED: Temporal is not available (is its profile up?): {e}"[:300])
     except psycopg.OperationalError as e:
         print(f"FAILED: the database is not available (make up PROFILES=lab-c): {e}"[:300])
     return 1

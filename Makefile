@@ -185,7 +185,7 @@ eval:
 		--model $(MODEL) --runs $(RUNS) $(if $(LIMIT),--limit $(LIMIT)) $(if $(SPLIT),--split $(SPLIT))
 
 .PHONY: oncall incidents incident
-# The on-call service: receives Airflow's alerts and investigates them (PROFILES="lab-c llm" up).
+# The on-call service: receives Airflow's alerts and investigates them (PROFILES="lab-c llm temporal" up).
 oncall:
 	@set -a; . ./.env; set +a; \
 	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m intake serve

@@ -1,27 +1,37 @@
 """Alerts, incidents and investigations. Needs a Postgres (ONCALL_TEST_DSN; CI starts one)."""
 
+import asyncio
 import json
 import os
+import subprocess
+import sys
 import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any
 
 import psycopg
 import pytest
+from killed_investigation import no_systems
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from starlette.testclient import TestClient
+from temporalio import activity
+from temporalio.service import RPCError, RPCStatusCode
+from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
+from temporalio.worker import Worker
 from test_agent import Scripted
 
-from agent.schemas import Report
 from evals.replay.harness import replay
-from intake import show
+from intake import service, show
 from intake.alerts import parse
-from intake.investigate import investigate_incident, live_servers, with_tasks
-from intake.service import Worker, app
-from intake.store import Incident, Store, tool_calls
+from intake.investigate import live_servers, with_tasks
+from intake.service import app
+from intake.store import Store, tool_calls
 from mcp_servers.common.calls import stderr_sink
 from mcp_servers.orchestrator.adapters import OrchestratorError
+from workflows.activities import Activities
+from workflows.incident import RETRY, TASK_QUEUE, InvestigateIncident
 
 DSN = os.environ.get("ONCALL_TEST_DSN", "")
 needs_postgres = pytest.mark.skipif(not DSN, reason="ONCALL_TEST_DSN is not set")
@@ -48,6 +58,15 @@ def store() -> Iterator[Store]:
     yield store
     with psycopg.connect(DSN, autocommit=True) as con:
         con.execute(f"DROP SCHEMA {schema} CASCADE".encode())
+
+
+def run_activity(activities: Activities, incident_id: str) -> str:
+    async def main() -> str:
+        async with AsyncPostgresSaver.from_conn_string(activities.store.dsn) as saver:
+            await saver.setup()
+        return str(await ActivityEnvironment().run(activities.investigate, incident_id))
+
+    return asyncio.run(main())
 
 
 def tasks(*_: str) -> dict[str, Any]:
@@ -137,77 +156,137 @@ def test_the_service_needs_a_real_token() -> None:
 
 
 @needs_postgres
-def test_an_incident_is_investigated_and_saved(
-    store: Store, capsys: pytest.CaptureFixture[str]
+def test_an_incident_is_investigated_and_saved_once(
+    store: Store, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     model = Scripted()
     with replay(INCIDENT) as session:
-
-        def servers(log: TextIO) -> Any:
-            return session.servers
-
-        def investigate(incident: Incident) -> Report:
-            return investigate_incident(store, incident, model, tasks, servers)
-
-        worker = Worker(store, investigate, settle=timedelta(0))
+        activities = Activities(store, model, tasks, tmp_path, lambda log: session.servers)
         name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
-        assert worker.step() and not worker.step()
+        assert store.unfinished() == [name]
+        assert run_activity(activities, name) == "reported"
+        asked = len(model.asked)
+        assert run_activity(activities, name) == "reported"  # Temporal may ask again
+    assert len(model.asked) == asked and store.unfinished() == []
+    assert '"failed_tasks":["dbt_build"]' in model.prompts[0][1]["content"]
     row = store.latest()[0]
     assert (row["status"], row["category"]) == ("reported", "code_regression")
-    assert '"failed_tasks":["dbt_build"]' in model.prompts[0][1]["content"]
     saved = store.report(name)
     assert saved and saved.finding.summary == "A commit broke the zone id."
     text = show.report(name, saved)
     assert "code_regression, confidence 90%" in text and "E4 get_diff(commit=" in text
-    assert (
-        name in show.table(store.latest()) and "finding: code_regression" in capsys.readouterr().out
-    )
+    assert name in show.table(store.latest())
+    assert "finding: code_regression" in capsys.readouterr().out
 
 
 @needs_postgres
-def test_logs_get_time_to_arrive(store: Store) -> None:
-    store.open_incident(parse("airflow", AIRFLOW), datetime.now(UTC))
-    assert not Worker(store, lambda _: pytest.fail("too early")).step()
+def test_a_killed_investigation_continues_and_gives_one_report(
+    store: Store, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The process is killed (kill -9) while the model works on the third step (PRD 8.4)."""
+    name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(Path.cwd()), "tests"])}
+    command = [sys.executable, "tests/killed_investigation.py", store.dsn, name, str(tmp_path)]
+    with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True) as process:  # noqa: S603
+        assert process.stdout
+        assert any("at the third step" in line for line in process.stdout)
+        process.kill()
+    assert store.status(name) == "investigating"
+
+    model = Scripted()
+    activities = Activities(store, model, tasks, tmp_path, live_servers)
+    with no_systems(tmp_path):
+        assert run_activity(activities, name) in ("abstained", "escalated")
+    assert "continues at test" in capsys.readouterr().out
+    assert "triage" not in model.asked and "test" in model.asked
+    report = store.report(name)
+    with store._connect() as con:
+        findings = con.execute("SELECT count(*) AS n FROM findings").fetchone()
+        calls = con.execute("SELECT server, error FROM tool_calls ORDER BY id").fetchall()
+    assert findings and findings["n"] == 1
+    # The calls from before the kill are saved too. All fail here: there is nothing behind them.
+    assert report and len(calls) >= report.usage.tool_calls >= 5 and all(c["error"] for c in calls)
+    assert {c["server"] for c in calls} >= {"logs-mcp", "orchestrator-mcp", "git-mcp"}
+    assert list(tmp_path.glob("*.log")) == []
 
 
 @needs_postgres
-def test_a_failure_does_not_stop_the_worker(store: Store) -> None:
-    def broken(_: Incident) -> Report:
-        raise RuntimeError("the gateway is down")
-
-    store.open_incident(parse("airflow", AIRFLOW), NOW)
-    assert Worker(store, broken, settle=timedelta(0)).step()
+def test_giving_up_is_recorded_but_never_over_a_report(store: Store, tmp_path: Path) -> None:
+    activities = Activities(store, Scripted(), tasks, tmp_path)
+    name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
+    assert asyncio.run(activities.give_up(name, "the gateway is down")) == "failed"
     row = store.latest()[0]
     assert row["status"] == "failed" and "the gateway is down" in row["problem"]
+    with replay(INCIDENT) as session:
+        activities.servers = lambda log: session.servers
+        other, _ = store.open_incident(parse("airflow", AIRFLOW | {"run_id": "r2"}), NOW)
+        run_activity(activities, other)
+    store.fail(other, "too late", NOW)
+    assert store.status(other) == "reported"
 
 
 @needs_postgres
-def test_an_interrupted_investigation_starts_again(store: Store) -> None:
-    store.open_incident(parse("airflow", AIRFLOW), NOW)
-    assert store.claim(NOW, NOW) and store.claim(NOW, NOW) is None
-    assert store.release() == 1 and store.claim(NOW, NOW)
-
-
-@needs_postgres
-def test_live_servers_run_as_processes_and_their_calls_are_saved(
-    store: Store, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+def test_alerts_wait_until_temporal_is_back(
+    store: Store, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """With nothing behind them every lookup fails, which must still give a saved report."""
-    monkeypatch.setenv("AIRFLOW_VIEWER_PASSWORD", "x")
-    for name in ("AIRFLOW_URL", "LOKI_URL"):
-        monkeypatch.setenv(name, "http://127.0.0.1:9")
-    for name in ("WAREHOUSE_PATH", "LANDING_DIR", "DBT_PROJECT_DIR", "GIT_REPO"):
-        monkeypatch.setenv(name, str(tmp_path / "missing"))
-    monkeypatch.setenv("DQ_RUN_RESULTS_DIR", str(tmp_path / "missing"))
-    store.open_incident(parse("airflow", AIRFLOW), NOW)
-    incident = store.claim(NOW, NOW)
-    assert incident
-    report = investigate_incident(store, incident, Scripted(), tasks, live_servers)
-    assert report.status == "abstained" or report.status == "escalated"
-    with store._connect() as con:
-        rows = con.execute("SELECT server, allowed, error FROM tool_calls ORDER BY id").fetchall()
-    assert len(rows) == report.usage.tool_calls and all(r["error"] for r in rows)
-    assert {r["server"] for r in rows} >= {"logs-mcp", "orchestrator-mcp", "git-mcp"}
+    monkeypatch.setattr(service, "POLL_S", 0.05)
+    name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
+    started: list[str] = []
+
+    async def start(incident_id: str) -> None:
+        if not started:
+            started.append("down")
+            raise RPCError("connection refused", RPCStatusCode.UNAVAILABLE, b"")
+        started.append(incident_id)
+
+    async def main() -> None:
+        task = asyncio.create_task(service.start_workflows(store, start, asyncio.Event()))
+        while len(started) < 2:
+            await asyncio.sleep(0.01)
+        task.cancel()
+
+    asyncio.run(asyncio.wait_for(main(), 10))
+    assert started[:2] == ["down", name] and "will try again" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(not os.environ.get("ONCALL_TEST_TEMPORAL"), reason="needs a Temporal server")
+def test_the_workflow_retries_and_gives_up_in_the_end() -> None:
+    """On Temporal's test server, which skips the waiting."""
+    calls: list[tuple[str, ...]] = []
+
+    @activity.defn(name="investigate")
+    async def investigate(incident_id: str) -> str:
+        calls.append(("investigate", incident_id))
+        if incident_id == "hopeless" or len(calls) < 3:
+            raise RuntimeError("the gateway is down")
+        return "reported"
+
+    @activity.defn(name="give_up")
+    async def give_up(incident_id: str, problem: str) -> str:
+        calls.append(("give_up", incident_id, problem))
+        return "failed"
+
+    async def main() -> None:
+        async with (
+            await WorkflowEnvironment.start_time_skipping() as env,
+            Worker(
+                env.client,
+                task_queue=TASK_QUEUE,
+                workflows=[InvestigateIncident],
+                activities=[investigate, give_up],
+            ),
+        ):
+            await service._start(env.client, "one")
+            await service._start(env.client, "one")  # while it runs
+            assert await env.client.get_workflow_handle("one").result() == "reported"
+            await service._start(env.client, "one")  # after it finished
+            assert calls == [("investigate", "one")] * 3
+            await service._start(env.client, "hopeless")
+            assert await env.client.get_workflow_handle("hopeless").result() == "failed"
+            assert calls[-1] == ("give_up", "hopeless", "RuntimeError: the gateway is down")
+            assert calls.count(("investigate", "hopeless")) == RETRY.maximum_attempts
+
+    asyncio.run(main())
 
 
 def test_tool_calls_are_found_between_other_lines(capsys: pytest.CaptureFixture[str]) -> None:
