@@ -23,6 +23,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from agent import prompts
 from agent.graph import Investigator, investigate, routes
 from agent.schemas import Finding, Report
 from agent.tools import Toolbox
@@ -202,7 +203,10 @@ def evaluate(
         "dataset": manifest["dataset"],
         "dataset_version": manifest["version"],
         **(
-            {"escalated": sum(row["outcome"] == "escalated" for row in everything)}
+            {
+                "prompt_version": prompts.version(),
+                "escalated": sum(row["outcome"] == "escalated" for row in everything),
+            }
             if config == "agent"
             else {}
         ),

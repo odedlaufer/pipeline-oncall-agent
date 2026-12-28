@@ -10,6 +10,7 @@
   "runs": 3,
   "dataset": "lab_c",
   "dataset_version": "1da6abd01a39",
+  "prompt_version": "2ff251525502",
   "escalated": 0,
   "invalid_answers": 0,
   "max_prompt_tokens": 5758,

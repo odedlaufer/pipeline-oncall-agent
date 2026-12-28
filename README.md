@@ -79,7 +79,9 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 - State is checkpointed after every step, so an interrupted investigation continues where it
   stopped.
 
-Prompts are the Markdown files in `agent/prompts/`; every report records their version. Each step's
+Prompts are the Markdown files in `agent/prompts/`; every report records their version.
+`make prompts-sync` mirrors them into Langfuse as `oncall-agent/<name>`, where the label
+`agent-<version>` gives the exact text behind a finding. Each step's
 model is set in `gateway/routing.yaml`.
 
 ## MCP servers

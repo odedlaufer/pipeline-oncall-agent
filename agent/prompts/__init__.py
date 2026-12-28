@@ -1,7 +1,7 @@
 """The agent's prompts, one Markdown file per step, and their version.
 
 The version is a hash of every prompt, so a finding can always be traced to the text behind it
-(FR-AG5).
+(FR-AG5). evals/prompt_sync.py mirrors them into Langfuse under that version.
 """
 
 from __future__ import annotations
@@ -48,6 +48,11 @@ def prompt(name: str, **values: str) -> str:
 
 def system() -> str:
     return prompt("system", untrusted_data_rule=UNTRUSTED_DATA_RULE)
+
+
+def sources() -> dict[str, str]:
+    """Every text that shapes a prompt, by name: all that version() covers."""
+    return {**_FILES, "categories": categories(), "untrusted-data-rule": UNTRUSTED_DATA_RULE}
 
 
 def version() -> str:
