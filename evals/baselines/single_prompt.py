@@ -10,26 +10,15 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from agent import prompts
+from agent.prompts import INSUFFICIENT
 from agent.schemas import Finding
 from evals.baselines.context import Context
 from gateway.client import Gateway, Reply
 from lab.faults.base import Category
 
-INSUFFICIENT = "insufficient_evidence"
-# The PRD's incident taxonomy.
-CATEGORIES: dict[str, str] = {
-    "upstream_schema_change": "a column was renamed or its type changed in a source",
-    "data_quality_drift": "bad values in the data: null spike, duplicate keys, out of range",
-    "late_or_missing_data": "a source file was not delivered or a partition is empty",
-    "code_regression": "a bad SQL or Python change was merged",
-    "dependency_break": "a library or tool version changed or is incompatible",
-    "credentials_permissions": "an expired token, a revoked grant or missing file permissions",
-    "resource_exhaustion": "out of memory, disk full, too many open files",
-    "external_rate_limit": "an external API refuses calls because of a rate limit",
-    "orchestration_misconfig": "wrong schedule, pool, dependency or concurrency in the DAG",
-    "contract_violation": "the producer broke an agreed data contract",
-    INSUFFICIENT: "the evidence does not support any one cause",
-}
+# The agent's own descriptions, so that a difference between the two is not one of wording.
+CATEGORIES = {**prompts.CATEGORIES, INSUFFICIENT: "the evidence does not support any one cause"}
 # Written by hand, without length limits: the model runner turns the schema into a grammar, and
 # long maxLength values make that grammar huge. The answer is validated afterwards.
 SCHEMA: dict[str, Any] = {

@@ -13,12 +13,18 @@ incidents. The development split is for tuning, the test split only for reported
 
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Agent (local models) | lab_c 1da6abd01a39 | 28 | 89% (67/75), runs 80% to 96% | 83% (62/75), runs 80% to 88% | 100% (9/9) | 95% (71/75) | 100% (71/71) | 83% (5/6) | 16 | 9.0 | 42.1 |
 | B0 rules | lab_c 1da6abd01a39 | 28 | 56% (14/25) | 24% (6/25) | 100% (3/3) | 80% (20/25) | not measured | 100% (2/2) | not measured | not measured | 0.0 |
-| B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 28 | 52% (39/75), runs 52% to 52% | 32% (24/75), runs 32% to 32% | 78% (7/9) | 97% (73/75) | not measured | 100% (6/6) | not measured | not measured | 9.1 |
+| B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 28 | 56% (42/75), runs 56% to 56% | 33% (25/75), runs 32% to 36% | 78% (7/9) | 97% (73/75) | not measured | 100% (6/6) | not measured | not measured | 8.6 |
 
 ## Test split
 
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Agent (local models) | lab_c 1da6abd01a39 | 22 | 78% (49/63), runs 71% to 81% | 87% (55/63), runs 81% to 95% | 100% (3/3) | 100% (63/63) | 100% (63/63) | 56% (5/9) | 22 | 9.0 | 39.5 |
 | B0 rules | lab_c 1da6abd01a39 | 22 | 57% (12/21) | 29% (6/21) | 100% (1/1) | 81% (17/21) | not measured | 100% (3/3) | not measured | not measured | 0.0 |
-| B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 22 | 57% (36/63), runs 57% to 57% | 51% (32/63), runs 48% to 52% | 100% (3/3) | 100% (63/63) | not measured | 100% (9/9) | not measured | not measured | 9.8 |
+| B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 22 | 62% (39/63), runs 62% to 62% | 49% (31/63), runs 48% to 52% | 67% (2/3) | 100% (63/63) | not measured | 100% (9/9) | not measured | not measured | 8.9 |
+
+## Agent against B1
+
+Category accuracy on the development split: +33.3 points. The gate is +15: **passed**. On the test split: +15.9 points.

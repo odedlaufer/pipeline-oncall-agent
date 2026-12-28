@@ -34,6 +34,7 @@ from gateway.client import Gateway, GatewayError, underlying
 from lab.scenarios.dataset import DATASET_DIR
 from mcp_servers.common.calls import ToolCall
 
+GATE_POINTS = 15  # PRD, Phase 3
 EXPLAINED = Path("data/evals/misses.txt")
 LABELS = {"b0": "B0 rules", "b1": "B1 single prompt", "agent": "Agent"}
 # An answer that is not a valid finding: wrong, not an abstention.
@@ -261,7 +262,29 @@ def render(results: list[dict[str, Any]]) -> str:
             cells = [r["label"], f"{r['dataset']} {r['dataset_version']}", str(s["incidents"])]
             lines.append("| " + " | ".join(cells + [_cell(s, key) for _, key in COLUMNS]) + " |")
         lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lines + _lead(results))
+
+
+def _lead(results: list[dict[str, Any]]) -> list[str]:
+    """The agent's lead over B1 on category, against the gate of Phase 3."""
+    by_config = {r["config"]: r for r in results}
+    if not {"agent", "b1"} <= set(by_config):
+        return []
+    points = {}
+    for split in SPLITS:
+        share = {}
+        for config in ("agent", "b1"):
+            category = by_config[config]["splits"][split]["category_accuracy"]
+            share[config] = 100 * category["passed"] / category["of"]
+        points[split] = share["agent"] - share["b1"]
+    passed = "passed" if points["dev"] >= GATE_POINTS else "not passed"
+    return [
+        "## Agent against B1",
+        "",
+        f"Category accuracy on the development split: {points['dev']:+.1f} points. The gate is "
+        f"+{GATE_POINTS}: **{passed}**. On the test split: {points['test']:+.1f} points.",
+        "",
+    ]
 
 
 def explain(result: dict[str, Any]) -> str:
@@ -323,9 +346,9 @@ def main(argv: list[str] | None = None) -> int:
         folder.mkdir(parents=True, exist_ok=True)
         name = f"b1_{args.model}" if args.config == "b1" else args.config
         (folder / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
-        REPORT.write_text(
-            render([json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))])
-        )
+        recorded = [json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
+        REPORT.write_text(render(recorded))
+        print("\n".join(_lead(recorded)[2:3]))
     for split, s in result["splits"].items():
         print(
             f"{result['label']} {split}: category {_cell(s, 'category_accuracy')}, "

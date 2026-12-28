@@ -59,7 +59,8 @@ uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_c
 split only; the held-out test split is recorded as totals. B1 (`CONFIG=b1`) is one call to a local
 model with the same inputs and no tools, repeated three times (`make up PROFILES=llm` first).
 `CONFIG=agent` runs the agent; with `SPLIT=dev` it is a trial that records nothing and prints the
-wrong answers, for tuning.
+wrong answers, for tuning. B1 gets the agent's own category descriptions, so the gap between them is the tools and
+the testing, not the wording. `docs/evals.md` states the agent's lead over B1 against the gate.
 
 ## The agent
 
