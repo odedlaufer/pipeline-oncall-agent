@@ -81,6 +81,16 @@ def app(store: Store, token: str, wake: Callable[[], None] = lambda: None) -> St
     )
 
 
+async def connect() -> Client:
+    address = os.environ.get("TEMPORAL_ADDRESS", "localhost:57233")
+    return await Client.connect(address, namespace="oncall")
+
+
+async def decide(client: Client, incident_id: str, token: str) -> None:
+    """Hands a person's decision to the incident's workflow, which waits for it."""
+    await client.get_workflow_handle(incident_id).signal(InvestigateIncident.decide, token)
+
+
 async def _start(client: Client, incident_id: str) -> None:
     """Starts the incident's workflow, unless it already has one (FR-IN3)."""
     with contextlib.suppress(WorkflowAlreadyStartedError):
@@ -119,15 +129,19 @@ async def serve(store: Store, activities: Activities, token: str, host: str, por
     web = uvicorn.Server(
         uvicorn.Config(app(store, token, wake.set), host=host, port=port, log_level="warning")
     )
-    address = os.environ.get("TEMPORAL_ADDRESS", "localhost:57233")
-    client = await Client.connect(address, namespace="oncall")
+    client = await connect()
     async with AsyncPostgresSaver.from_conn_string(store.dsn) as saver:
         await saver.setup()
     worker = Worker(
         client,
         task_queue=TASK_QUEUE,
         workflows=[InvestigateIncident],
-        activities=[activities.investigate, activities.try_fix, activities.give_up],
+        activities=[
+            activities.investigate,
+            activities.try_fix,
+            activities.give_up,
+            activities.apply_fix,
+        ],
         max_concurrent_activities=1,  # a laptop runs one local model
     )
     async with worker:

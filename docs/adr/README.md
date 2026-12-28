@@ -9,3 +9,4 @@
 | ADR-005 | Default models per node | Pending (Phase 0-3 measurements) |
 | [ADR-006](ADR-006-terminal-instead-of-slack.md) | Reports and approvals in the terminal instead of Slack | Accepted |
 | [ADR-007](ADR-007-fix-by-undoing-the-commit.md) | A fix undoes the commit that broke the pipeline, proven in a sandbox | Accepted |
+| [ADR-008](ADR-008-approved-fixes-in-the-local-repository.md) | An approved fix is committed to the pipeline's own repository | Accepted |

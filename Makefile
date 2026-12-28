@@ -184,7 +184,7 @@ eval:
 	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m evals.run $(CONFIG) \
 		--model $(MODEL) --runs $(RUNS) $(if $(LIMIT),--limit $(LIMIT)) $(if $(SPLIT),--split $(SPLIT))
 
-.PHONY: oncall incidents incident
+.PHONY: oncall incidents incident approve
 # The on-call service: receives Airflow's alerts and investigates them (PROFILES="lab-c llm temporal" up).
 oncall:
 	@set -a; . ./.env; set +a; \
@@ -194,6 +194,9 @@ incidents:
 	@set -a; . ./.env; set +a; uv run python -m intake list
 incident:
 	@set -a; . ./.env; set +a; uv run python -m intake show $(ID)
+# Shows a verified fix and asks whether to apply it (ID=..., the latest without it).
+approve:
+	@set -a; . ./.env; set +a; uv run python -m intake approve $(ID)
 
 .PHONY: judge-sample judge-score judge-calibrate
 # Calibrates the LLM judge: picks 20 development reports (from saved answers of the agent), lets a

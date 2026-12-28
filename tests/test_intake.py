@@ -26,12 +26,13 @@ from test_agent import Scripted, decision
 from evals.replay.harness import replay
 from intake import service, show
 from intake.alerts import parse
+from intake.approve import approve
 from intake.investigate import live_servers, with_tasks
 from intake.service import app
 from intake.store import Store, tool_calls
 from mcp_servers.common.calls import stderr_sink
 from mcp_servers.orchestrator.adapters import OrchestratorError
-from sandbox.runner import HOME, Pipeline, SandboxError
+from sandbox.runner import HOME, Pipeline, SandboxError, git
 from workflows import incident
 from workflows.activities import Activities
 from workflows.incident import RETRY, TASK_QUEUE, InvestigateIncident
@@ -62,6 +63,10 @@ def store() -> Iterator[Store]:
     yield store
     with psycopg.connect(DSN, autocommit=True) as con:
         con.execute(f"DROP SCHEMA {schema} CASCADE".encode())
+
+
+def no_rerun(*_: Any) -> str:
+    raise AssertionError("nothing was approved")
 
 
 def run_activity(activities: Activities, incident_id: str) -> str:
@@ -166,7 +171,7 @@ def test_an_incident_is_investigated_and_saved_once(
     model = Scripted()
     with replay(INCIDENT) as session:
         activities = Activities(
-            store, model, tasks, tmp_path, NOWHERE, list, lambda log: session.servers
+            store, model, tasks, tmp_path, NOWHERE, list, no_rerun, lambda log: session.servers
         )
         name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
         assert store.unfinished() == [name]
@@ -200,7 +205,7 @@ def test_a_killed_investigation_continues_and_gives_one_report(
     assert store.status(name) == "investigating"
 
     model = Scripted()
-    activities = Activities(store, model, tasks, tmp_path, NOWHERE, list, live_servers)
+    activities = Activities(store, model, tasks, tmp_path, NOWHERE, list, no_rerun, live_servers)
     with no_systems(tmp_path):
         assert run_activity(activities, name) in ("abstained", "escalated")
     assert "continues at test" in capsys.readouterr().out
@@ -218,7 +223,7 @@ def test_a_killed_investigation_continues_and_gives_one_report(
 
 @needs_postgres
 def test_giving_up_is_recorded_but_never_over_a_report(store: Store, tmp_path: Path) -> None:
-    activities = Activities(store, Scripted(), tasks, tmp_path, NOWHERE, list)
+    activities = Activities(store, Scripted(), tasks, tmp_path, NOWHERE, list, no_rerun)
     name, _ = store.open_incident(parse("airflow", AIRFLOW), NOW)
     assert asyncio.run(activities.give_up(name, "the gateway is down")) == "failed"
     row = store.latest()[0]
@@ -232,9 +237,24 @@ def test_giving_up_is_recorded_but_never_over_a_report(store: Store, tmp_path: P
 
 
 @needs_postgres
-def test_a_fix_is_tried_and_shown(store: Store, tmp_path: Path) -> None:
+def test_a_fix_is_tried_shown_approved_and_applied(
+    store: Store,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     """The blamed commit is undone in a copy; the container is replaced by a look at that copy."""
     docker = {"up": True}
+    monkeypatch.setenv("ONCALL_APPROVAL_KEY", "k" * 32)
+    monkeypatch.setenv("ONCALL_ACTIONS", "on")
+    reruns: list[Any] = []
+
+    def rerun(*what: Any) -> str:
+        reruns.append(what)
+        return "success"
+
+    def apply(token: str) -> str:
+        return asyncio.run(ActivityEnvironment().run(activities.apply_fix, name, token))
 
     def execute(command: list[str], _: float) -> str:
         if not docker["up"]:
@@ -259,6 +279,7 @@ def test_a_fix_is_tried_and_shown(store: Store, tmp_path: Path) -> None:
             tmp_path / "running",
             Pipeline(world.workspace, world.warehouse, tmp_path / "landing"),
             lambda: ["default_pool"],
+            rerun,
             lambda log: session.servers,
             execute,
         )
@@ -270,6 +291,26 @@ def test_a_fix_is_tried_and_shown(store: Store, tmp_path: Path) -> None:
         text = show.report(name, saved, fix)
         assert f"PROVEN FIX: undo {sha[:10]}" in text and "cast(pulocationid as integer)" in text
         assert "SUGGESTED" not in text and "SUGGESTED FIX" in show.report(name, saved)
+
+        tokens: list[str] = []
+        repo = world.workspace
+        head = git(repo, "rev-parse", "HEAD").stdout
+        assert store.waiting() == name
+        assert approve(store, None, lambda _: "maybe", lambda *a: tokens.append(a[1])) == 1
+        assert tokens == [] and apply("forged.token") == "refused" and apply("") == "refused"
+        assert approve(store, None, lambda _: "yes", lambda *a: tokens.append(a[1])) == 0
+        monkeypatch.setenv("ONCALL_ACTIONS", "off")
+        assert apply(tokens[0]) == "refused" and git(repo, "rev-parse", "HEAD").stdout == head
+        monkeypatch.setenv("ONCALL_ACTIONS", "on")
+        assert reruns == [] and store.waiting() == name  # a refusal can be tried again
+        assert apply(tokens[0]) == "healed"
+        assert reruns == [("lab_c_daily", "manual__2024-01-09", False)]
+        assert "integer" in (repo / "dbt/models/staging/stg_green_trips.sql").read_text()
+        assert f"Incident: {name}" in git(repo, "log", "-1", "--format=%B").stdout
+        text = show.report(name, saved, fix, store.outcome(name))
+        assert "OUTCOME: healed" in text and store.waiting() is None
+        assert approve(store, name, lambda _: "yes", lambda *_: None) == 1
+        assert "decided already: healed" in capsys.readouterr().out
 
         docker["up"] = False
         assert asyncio.run(ActivityEnvironment().run(activities.try_fix, name)) == "not_tried"
@@ -325,6 +366,11 @@ def test_the_workflow_retries_and_gives_up_in_the_end(monkeypatch: pytest.Monkey
         calls.append(("try_fix", incident_id))
         return "verified"
 
+    @activity.defn(name="apply_fix")
+    async def apply_fix(incident_id: str, token: str) -> str:
+        calls.append(("apply_fix", incident_id, token))
+        return "refused" if token == "expired" else "healed"  # noqa: S105
+
     @activity.defn(name="give_up")
     async def give_up(incident_id: str, problem: str) -> str:
         calls.append(("give_up", incident_id, problem))
@@ -337,15 +383,23 @@ def test_the_workflow_retries_and_gives_up_in_the_end(monkeypatch: pytest.Monkey
                 env.client,
                 task_queue=TASK_QUEUE,
                 workflows=[InvestigateIncident],
-                activities=[investigate, try_fix, give_up],
+                activities=[investigate, try_fix, apply_fix, give_up],
                 workflow_runner=UnsandboxedWorkflowRunner(),
             ),
         ):
             await service._start(env.client, "one")
             await service._start(env.client, "one")  # while it runs
-            assert await env.client.get_workflow_handle("one").result() == "reported"
+            await service.decide(env.client, "one", "expired")
+            while ("apply_fix", "one", "expired") not in calls:
+                await asyncio.sleep(0.05)
+            await service.decide(env.client, "one", "signed")
+            assert await env.client.get_workflow_handle("one").result() == "healed"
             await service._start(env.client, "one")  # after it finished
-            assert calls == [*[("investigate", "one")] * 3, ("try_fix", "one")]
+            applied = [("apply_fix", "one", "expired"), ("apply_fix", "one", "signed")]
+            assert calls == [*[("investigate", "one")] * 3, ("try_fix", "one"), *applied]
+            await service._start(env.client, "two")
+            await service.decide(env.client, "two", "")
+            assert await env.client.get_workflow_handle("two").result() == "rejected"
             await service._start(env.client, "hopeless")
             assert await env.client.get_workflow_handle("hopeless").result() == "failed"
             assert calls[-1] == ("give_up", "hopeless", "RuntimeError: the gateway is down")

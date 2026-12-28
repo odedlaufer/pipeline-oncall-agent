@@ -100,6 +100,11 @@ shows the fix as proven only when the tasks fail with the commit and work withou
 `make lab-c-break FAULT=code_regression_zone_id_tinyint LAB_C_DAY=2024-01-10` breaks the pipeline for
 a demonstration, and `make lab-c-reset` repairs it.
 
+`make approve` shows a proven fix and asks whether to apply it. A yes is signed for that one change
+and valid for an hour; the service then undoes the commit in the pipeline's repository, reruns the
+failed run and records whether it succeeded (`actions/`, ADR-008). It needs `ONCALL_APPROVAL_KEY` in
+`.env`, and `ONCALL_ACTIONS=off` there stops every change.
+
 Every incident has one Temporal workflow (`workflows/incident.py`), and the agent's state is saved in
 Postgres after every step. When the service is stopped or killed during an investigation, it
 continues after the last finished step once `make oncall` runs again, and still gives one report.

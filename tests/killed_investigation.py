@@ -44,8 +44,9 @@ async def main(dsn: str, incident_id: str, folder: Path) -> None:
     async with AsyncPostgresSaver.from_conn_string(dsn) as saver:
         await saver.setup()
     run = {"tasks": [{"task_id": "dbt_build", "state": "failed"}]}
+    nowhere = Pipeline(folder, folder, folder)
     activities = Activities(
-        Store(dsn), Stuck(), lambda *_: run, folder, Pipeline(folder, folder, folder), list
+        Store(dsn), Stuck(), lambda *_: run, folder, nowhere, list, lambda *_: ""
     )
     await ActivityEnvironment().run(activities.investigate, incident_id)
 
