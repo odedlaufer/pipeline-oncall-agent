@@ -57,3 +57,24 @@ CREATE TABLE IF NOT EXISTS fixes (
     after_output text,
     created_at timestamptz NOT NULL
 );
+
+-- What a person decided about a verified fix, and what came of it. Never changed, only added to.
+CREATE TABLE IF NOT EXISTS approvals (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    incident_id text NOT NULL REFERENCES incidents,
+    action text NOT NULL,
+    decision text NOT NULL CHECK (decision IN ('approved', 'rejected')),
+    approver text NOT NULL,
+    decided_at timestamptz NOT NULL,
+    signature text
+);
+
+CREATE TABLE IF NOT EXISTS outcomes (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    incident_id text NOT NULL REFERENCES incidents,
+    action text NOT NULL,
+    status text NOT NULL,  -- healed, still_failing, refused or failed
+    detail text NOT NULL,
+    commit_id text,
+    at timestamptz NOT NULL
+);

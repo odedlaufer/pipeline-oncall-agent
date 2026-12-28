@@ -37,7 +37,12 @@ def _fix(fix: Fix) -> list[str]:
     return lines
 
 
-def report(incident_id: str, r: Report, fix: Fix | None = None) -> str:
+def report(
+    incident_id: str,
+    r: Report,
+    fix: Fix | None = None,
+    outcome: dict[str, Any] | None = None,
+) -> str:
     f = r.finding
     calls = {c.split(":")[0]: c.split(": ", 1)[1] for c in r.checked}
     if r.status == "finding" and f.category:
@@ -56,6 +61,8 @@ def report(incident_id: str, r: Report, fix: Fix | None = None) -> str:
         lines += _fix(fix)
     elif f.proposed_fix:
         lines += ["", "SUGGESTED FIX (not tested)", _fill(f.proposed_fix)]
+    if outcome:
+        lines += ["", f"OUTCOME: {outcome['status']}", _fill(outcome["detail"])]
     u = r.usage
     lines += ["", f"{u.tool_calls} tool calls, {u.model_calls} model calls, {u.seconds:.0f} s"]
     return "\n".join(lines)

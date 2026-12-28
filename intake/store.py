@@ -185,6 +185,48 @@ class Store:
             ).fetchone()
         return Fix(**row) if row else None
 
+    def save_decision(
+        self, incident_id: str, decision: str, approver: str, now: datetime, token: str = ""
+    ) -> None:
+        with self._connect() as con:
+            con.execute(
+                "INSERT INTO approvals (incident_id, action, decision, approver, decided_at, "
+                "signature) VALUES (%s, 'undo_commit', %s, %s, %s, %s)",
+                [incident_id, decision, approver, now, token.rpartition(".")[2] or None],
+            )
+
+    def save_outcome(
+        self, incident_id: str, status: str, detail: str, commit: str | None, now: datetime
+    ) -> None:
+        with self._connect() as con:
+            con.execute(
+                "INSERT INTO outcomes (incident_id, action, status, detail, commit_id, at) "
+                "VALUES (%s, 'undo_commit', %s, %s, %s, %s)",
+                [incident_id, status, detail[:1000], commit, now],
+            )
+
+    def outcome(self, incident_id: str) -> dict[str, Any] | None:
+        """What came of the last decision: an outcome, a rejection, or None while it waits."""
+        with self._connect() as con:
+            return con.execute(
+                "SELECT status, detail, at FROM outcomes WHERE incident_id = %(id)s UNION ALL "
+                "SELECT 'rejected', 'by ' || approver, decided_at FROM approvals "
+                "WHERE incident_id = %(id)s AND decision = 'rejected' ORDER BY at DESC LIMIT 1",
+                {"id": incident_id},
+            ).fetchone()
+
+    def waiting(self) -> str | None:
+        """The newest incident whose verified fix still waits for a decision."""
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT f.incident_id FROM fixes f WHERE f.status = 'verified' AND NOT EXISTS "
+                "(SELECT 1 FROM approvals a WHERE a.incident_id = f.incident_id AND "
+                "a.decision = 'rejected') AND NOT EXISTS (SELECT 1 FROM outcomes o WHERE "
+                "o.incident_id = f.incident_id AND o.status IN ('healed', 'still_failing')) "
+                "ORDER BY f.created_at DESC LIMIT 1"
+            ).fetchone()
+        return str(row["incident_id"]) if row else None
+
     def alert(self, incident_id: str) -> Alert:
         with self._connect() as con:
             row = con.execute(

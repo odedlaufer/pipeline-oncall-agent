@@ -24,13 +24,20 @@ RETRY = RetryPolicy(
     maximum_interval=timedelta(minutes=2),
     maximum_attempts=8,
 )
+# How long a verified fix waits for a decision.
+PATIENCE = timedelta(days=7)
+APPLY_ATTEMPTS = 4
+APPLY_RETRY = RetryPolicy(initial_interval=timedelta(seconds=10), maximum_attempts=APPLY_ATTEMPTS)
 
 
 @workflow.defn
 class InvestigateIncident:
+    def __init__(self) -> None:
+        self._decision: str | None = None
+
     @workflow.run
     async def run(self, incident_id: str) -> str:
-        """Investigates, then tries a fix for what was found. Returns the incident's status."""
+        """Investigates, tries a fix, and applies it once a person has approved it."""
         await workflow.sleep(SETTLE)
         try:
             status: str = await workflow.execute_activity(
@@ -48,13 +55,40 @@ class InvestigateIncident:
                 result_type=str,
                 start_to_close_timeout=timedelta(minutes=1),
             )
-        if status == "reported":
-            await workflow.execute_activity(
-                "try_fix",
-                incident_id,
+        if status != "reported":
+            return status
+        fix: str = await workflow.execute_activity(
+            "try_fix",
+            incident_id,
+            result_type=str,
+            start_to_close_timeout=timedelta(minutes=10),
+            heartbeat_timeout=SILENCE,
+            retry_policy=RETRY,
+        )
+        return await self._decided(incident_id) if fix == "verified" else status
+
+    async def _decided(self, incident_id: str) -> str:
+        """Waits for a person, then applies the fix. A refused approval can be given again."""
+        while True:
+            try:
+                await workflow.wait_condition(lambda: self._decision is not None, timeout=PATIENCE)
+            except TimeoutError:
+                return "no decision"
+            token, self._decision = self._decision, None
+            if not token:
+                return "rejected"
+            outcome: str = await workflow.execute_activity(
+                "apply_fix",
+                args=[incident_id, token],
                 result_type=str,
-                start_to_close_timeout=timedelta(minutes=10),
+                start_to_close_timeout=timedelta(minutes=20),
                 heartbeat_timeout=SILENCE,
-                retry_policy=RETRY,
+                retry_policy=APPLY_RETRY,
             )
-        return status
+            if outcome not in ("refused", "failed"):
+                return outcome
+
+    @workflow.signal
+    def decide(self, token: str) -> None:
+        """A person's signed approval, or an empty text for no (intake/approve.py)."""
+        self._decision = token
