@@ -28,7 +28,7 @@ a human approval.
 
 ### Approval tokens
 
-An approval from Slack produces a signed token scoped to one action and one incident, valid for
+An approval (in the terminal, see ADR-006) produces a signed token scoped to one action and one incident, valid for
 one hour. Write tools verify signature, scope and expiry before acting; a missing or invalid token
 is a blocked call, logged to `tool_calls` with the reason.
 

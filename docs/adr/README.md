@@ -7,3 +7,4 @@
 | ADR-003 | Evals in replay mode with a strict held-out split | Accepted (to be written in Phase 2) |
 | ADR-004 | Agent topology (single agent vs planner + specialists) | Pending (Phase 6 ablation) |
 | ADR-005 | Default models per node | Pending (Phase 0-3 measurements) |
+| [ADR-006](ADR-006-terminal-instead-of-slack.md) | Reports and approvals in the terminal instead of Slack | Accepted |

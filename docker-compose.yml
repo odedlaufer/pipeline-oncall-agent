@@ -274,7 +274,15 @@ services:
       LAB_C_DATA_DIR: /opt/oncall/data/lab_c
       LAB_C_WAREHOUSE: /opt/oncall/data/lab_c/warehouse.duckdb
       LAB_C_API_URL: http://lab-api:8000
+      # Failed runs are reported to the on-call service on the host (make oncall).
+      AIRFLOW__CORE__PLUGINS_FOLDER: /opt/oncall/infra/airflow/plugins
+      ONCALL_ALERT_URL: http://host.docker.internal:58100/alerts/airflow
+      ONCALL_ALERT_TOKEN: ${ONCALL_ALERT_TOKEN:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
+      - ./infra/airflow/plugins:/opt/oncall/infra/airflow/plugins:ro
       - ./lab:/opt/oncall/lab:ro
       - ./data/lab_c:/opt/oncall/data/lab_c
       - airflow_logs:/opt/airflow/logs

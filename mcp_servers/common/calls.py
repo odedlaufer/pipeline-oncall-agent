@@ -1,8 +1,8 @@
 """One record per tool call (FR-MCP5), written by every MCP server.
 
-The record has the columns of the tool_calls table in the PRD's data model. Until the Postgres and
-Langfuse sinks exist, the default sink writes one JSON line per call to stderr (stdout carries the
-MCP protocol over stdio).
+The record has the columns of the tool_calls table in the PRD's data model. The default sink writes
+one JSON line per call to stderr (stdout carries the MCP protocol over stdio); the on-call service
+reads those lines and saves them with the incident.
 """
 
 from __future__ import annotations
