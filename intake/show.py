@@ -1,0 +1,52 @@
+"""Reports in the terminal, in place of a chat message (ADR-006)."""
+
+from __future__ import annotations
+
+import textwrap
+from typing import Any
+
+from agent.schemas import Report
+
+WIDTH = 92
+
+
+def _fill(text: str, indent: str = "  ") -> str:
+    return textwrap.fill(text, WIDTH, initial_indent=indent, subsequent_indent=indent)
+
+
+def report(incident_id: str, r: Report) -> str:
+    f = r.finding
+    calls = {c.split(":")[0]: c.split(": ", 1)[1] for c in r.checked}
+    if r.status == "finding" and f.category:
+        head = f"{f.category.value}, confidence {f.confidence:.0%}"
+    else:
+        head = f"{r.status}: {r.reason}"
+    lines = [incident_id, head, "", _fill(f.summary)]
+    if f.location:
+        lines += ["", "WHERE", _fill(f.location)]
+    if f.claims:
+        lines += ["", "WHY"]
+        for claim in f.claims:
+            lines.append(textwrap.fill(f"- {claim.text}", WIDTH, subsequent_indent="  "))
+            lines += [f"    {i} {calls.get(i, '')}"[:WIDTH] for i in claim.citations]
+    if f.proposed_fix:
+        lines += ["", "PROPOSED FIX", _fill(f.proposed_fix)]
+    u = r.usage
+    lines += ["", f"{u.tool_calls} tool calls, {u.model_calls} model calls, {u.seconds:.0f} s"]
+    return "\n".join(lines)
+
+
+def table(rows: list[dict[str, Any]]) -> str:
+    if not rows:
+        return "no incidents yet"
+    lines = []
+    for row in rows:
+        result = row["category"] or row["problem"] or ""
+        sure = f" {row['confidence']:.0%}" if row["category"] else ""
+        again = f" ({row['alerts']} alerts)" if row["alerts"] > 1 else ""
+        when = row["opened_at"].astimezone()
+        lines.append(
+            f"{when:%d %b %H:%M}  {row['incident_id']:<36} {row['status']:<13} "
+            f"{result}{sure}{again}"[: WIDTH + 20].rstrip()
+        )
+    return "\n".join(lines)

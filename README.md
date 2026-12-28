@@ -86,6 +86,14 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 - State is checkpointed after every step, so an interrupted investigation continues where it
   stopped.
 
+### On call
+
+`make up PROFILES="lab-c llm"`, then `make oncall`, starts the on-call service. Airflow reports every
+failed run to it (`infra/airflow/plugins/oncall_alerts.py`); it waits 30 seconds for the logs,
+investigates and saves the report. The same run reported again within 15 minutes is one incident.
+`make incidents` lists them and `make incident ID=...` shows a report. Alerts need the token
+`ONCALL_ALERT_TOKEN` in `.env`, and other tools can post theirs to `/alerts/generic`.
+
 Prompts are the Markdown files in `agent/prompts/`; every report records their version.
 `make prompts-sync` mirrors them into Langfuse as `oncall-agent/<name>`, where the label
 `agent-<version>` gives the exact text behind a finding. Each step's

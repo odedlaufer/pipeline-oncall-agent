@@ -1,0 +1,46 @@
+-- The oncall schema (PRD section 5). Applied at every start, so every statement can run again.
+CREATE TABLE IF NOT EXISTS incidents (
+    incident_id text PRIMARY KEY,
+    source text NOT NULL,
+    pipeline text NOT NULL,
+    run_id text NOT NULL,
+    asset text,
+    status text NOT NULL DEFAULT 'open'
+        CHECK (status IN ('open', 'investigating', 'reported', 'abstained', 'escalated', 'failed')),
+    alert jsonb NOT NULL,
+    alerts integer NOT NULL DEFAULT 1,
+    opened_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    problem text
+);
+CREATE INDEX IF NOT EXISTS incidents_by_run ON incidents (source, pipeline, run_id, opened_at);
+CREATE INDEX IF NOT EXISTS incidents_by_status ON incidents (status, opened_at);
+
+CREATE TABLE IF NOT EXISTS findings (
+    incident_id text NOT NULL REFERENCES incidents,
+    version integer NOT NULL,
+    category text,
+    location text,
+    confidence double precision NOT NULL,
+    summary text NOT NULL,
+    proposed_fix text,
+    prompt_version text NOT NULL,
+    report jsonb NOT NULL,
+    created_at timestamptz NOT NULL,
+    PRIMARY KEY (incident_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS tool_calls (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    incident_id text NOT NULL REFERENCES incidents,
+    server text NOT NULL,
+    tool text NOT NULL,
+    arguments_hash text NOT NULL,
+    duration_ms integer NOT NULL,
+    result_size integer NOT NULL,
+    allowed boolean NOT NULL,
+    blocked_reason text,
+    error text,
+    details jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tool_calls_by_incident ON tool_calls (incident_id);

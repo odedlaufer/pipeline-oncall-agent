@@ -12,6 +12,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      ONCALL_TEST_DSN: postgresql://postgres:ci@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,4 +31,4 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - run: uv run pytest
+      - run: uv run pytest -n auto --dist loadfile
