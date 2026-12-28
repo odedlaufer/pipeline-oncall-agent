@@ -162,6 +162,12 @@ dataset-validate:
 dataset-sync:
 	set -a; . ./.env; set +a; uv run python -m evals.langfuse_sync $(if $(DRY_RUN),--dry-run)
 
+.PHONY: prompts-sync
+# Mirrors agent/prompts into Langfuse prompt management (needs the tracing profile up and the
+# Langfuse API keys in .env). DRY_RUN=1 reports changes, writes nothing.
+prompts-sync:
+	set -a; . ./.env; set +a; uv run python -m evals.prompt_sync $(if $(DRY_RUN),--dry-run)
+
 .PHONY: lab-c-scenario
 
 .PHONY: eval

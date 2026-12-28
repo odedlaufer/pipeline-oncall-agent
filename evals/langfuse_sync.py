@@ -111,7 +111,7 @@ class Langfuse:
         self.headers = {"Authorization": f"Basic {token}", "Content-Type": "application/json"}
         self.timeout = timeout
 
-    def _call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    def call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(  # noqa: S310 - scheme validated in __init__
             self.url + path, data=data, headers=self.headers, method=method
@@ -131,7 +131,7 @@ class Langfuse:
             "description": dataset.description,
             "metadata": dataset.metadata,
         }
-        self._call("POST", "/api/public/v2/datasets", body)
+        self.call("POST", "/api/public/v2/datasets", body)
 
     def items(self, dataset: str) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = []
@@ -140,14 +140,14 @@ class Langfuse:
             query = urllib.parse.urlencode(
                 {"datasetName": dataset, "page": page, "limit": PAGE_LIMIT}
             )
-            result = self._call("GET", f"/api/public/dataset-items?{query}")
+            result = self.call("GET", f"/api/public/dataset-items?{query}")
             found.extend(result["data"])
             if page >= result["meta"]["totalPages"]:
                 return found
             page += 1
 
     def upsert_item(self, body: dict[str, Any]) -> None:
-        self._call("POST", "/api/public/dataset-items", body)
+        self.call("POST", "/api/public/dataset-items", body)
 
 
 def _same(existing: dict[str, Any], item: Item) -> bool:
