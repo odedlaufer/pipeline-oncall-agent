@@ -213,6 +213,10 @@ class AirflowAdapter:
         data = self._get(f"{base}/logs/{int(try_number)}?full_content=true")
         return task_log(pipeline, run_id, task_id, try_number, data.get("content") or [])
 
+    def pools(self) -> list[str]:
+        """The names of the pools that exist (not a tool: the fix sandbox needs them)."""
+        return [str(p["name"]) for p in self._get("/api/v2/pools?limit=100")["pools"]]
+
     def get_definition(self, pipeline: str) -> dict[str, Any]:
         dag = self._dag(pipeline)
         tasks = self._get(f"/api/v2/dags/{dag}/tasks")

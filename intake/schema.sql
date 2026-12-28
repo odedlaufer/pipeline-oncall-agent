@@ -44,3 +44,16 @@ CREATE TABLE IF NOT EXISTS tool_calls (
     details jsonb NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tool_calls_by_incident ON tool_calls (incident_id);
+
+-- What was tried as a fix, in the sandbox. Only a verified one may be offered for approval.
+CREATE TABLE IF NOT EXISTS fixes (
+    incident_id text PRIMARY KEY REFERENCES incidents,
+    status text NOT NULL,
+    reason text NOT NULL,
+    commit_id text,
+    title text,
+    patch text,
+    before_output text,
+    after_output text,
+    created_at timestamptz NOT NULL
+);

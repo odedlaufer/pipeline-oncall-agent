@@ -127,7 +127,7 @@ async def serve(store: Store, activities: Activities, token: str, host: str, por
         client,
         task_queue=TASK_QUEUE,
         workflows=[InvestigateIncident],
-        activities=[activities.investigate, activities.give_up],
+        activities=[activities.investigate, activities.try_fix, activities.give_up],
         max_concurrent_activities=1,  # a laptop runs one local model
     )
     async with worker:

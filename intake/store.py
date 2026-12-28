@@ -16,6 +16,7 @@ from psycopg.types.json import Jsonb
 
 from agent.schemas import Report
 from intake.alerts import Alert
+from sandbox.fix import Fix
 
 SCHEMA = (Path(__file__).parent / "schema.sql").read_text()
 SAME_ALERT = timedelta(minutes=15)  # FR-IN2
@@ -157,6 +158,41 @@ class Store:
                 "WHERE incident_id = %s AND status IN ('open', 'investigating')",
                 [problem[:1000], now, incident_id],
             )
+
+    def save_fix(self, incident_id: str, fix: Fix, now: datetime) -> None:
+        with self._connect() as con:
+            con.execute(
+                "INSERT INTO fixes (incident_id, status, reason, commit_id, title, patch, "
+                "before_output, after_output, created_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (incident_id) DO UPDATE "
+                "SET (status, reason, commit_id, title, patch, before_output, after_output, "
+                "created_at) = (EXCLUDED.status, EXCLUDED.reason, EXCLUDED.commit_id, "
+                "EXCLUDED.title, EXCLUDED.patch, EXCLUDED.before_output, EXCLUDED.after_output, "
+                "EXCLUDED.created_at)",
+                [
+                    incident_id,
+                    *(fix.status, fix.reason, fix.commit, fix.title, fix.patch),
+                    *(fix.before, fix.after, now),
+                ],
+            )
+
+    def fix(self, incident_id: str) -> Fix | None:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT status, reason, commit_id AS commit, title, patch, "
+                "before_output AS before, after_output AS after FROM fixes WHERE incident_id = %s",
+                [incident_id],
+            ).fetchone()
+        return Fix(**row) if row else None
+
+    def alert(self, incident_id: str) -> Alert:
+        with self._connect() as con:
+            row = con.execute(
+                "SELECT alert FROM incidents WHERE incident_id = %s", [incident_id]
+            ).fetchone()
+        if row is None:
+            raise LookupError(f"no incident {incident_id}")
+        return Alert.model_validate(row["alert"])
 
     def latest(self, limit: int = 15) -> list[dict[str, Any]]:
         with self._connect() as con:

@@ -204,5 +204,10 @@ judge-sample judge-calibrate:
 judge-score:
 	@uv run python -m evals.judge score
 
+# Breaks the pipeline with a real fault and leaves it broken, for the on-call service to find.
+# make lab-c-reset repairs it.
+lab-c-break:
+	uv run python -m lab.scenarios break $(FAULT) --day $(LAB_C_DAY)
+
 lab-c-scenario:
 	uv run python -m lab.scenarios run $(FAULT) --day $(LAB_C_DAY) --out $(SCENARIO_OUT) $(if $(VARIANT),--variant $(VARIANT)) $(if $(RED_HERRING),--red-herring)

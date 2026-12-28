@@ -8,3 +8,4 @@
 | ADR-004 | Agent topology (single agent vs planner + specialists) | Pending (Phase 6 ablation) |
 | ADR-005 | Default models per node | Pending (Phase 0-3 measurements) |
 | [ADR-006](ADR-006-terminal-instead-of-slack.md) | Reports and approvals in the terminal instead of Slack | Accepted |
+| [ADR-007](ADR-007-fix-by-undoing-the-commit.md) | A fix undoes the commit that broke the pipeline, proven in a sandbox | Accepted |

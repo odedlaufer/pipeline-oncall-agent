@@ -16,7 +16,7 @@ from typing import Any
 
 from lab.faults.registry import REGISTRY
 from lab.scenarios import dataset
-from lab.scenarios.runner import run_scenario
+from lab.scenarios.runner import break_pipeline, run_scenario
 from lab.scenarios.variants import VARIANTS
 
 
@@ -34,6 +34,10 @@ def main(argv: list[str] | None = None) -> int:
     # Runs are local working output (gitignored); the labelled dataset is written on purpose.
     run.add_argument("--out", default="data/scenarios/lab_c")
 
+    broken = sub.add_parser("break", help="break the pipeline and leave it broken")
+    broken.add_argument("fault_id", choices=sorted(REGISTRY))
+    broken.add_argument("--day", required=True)
+
     for name, text in (
         ("batch", "run the plan's missing or invalid incidents"),
         ("validate", "check every incident and write the manifest"),
@@ -45,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
             cmd.add_argument("--limit", type=int, help="run at most N incidents")
     args = parser.parse_args(argv)
 
+    factory: Any = REGISTRY[getattr(args, "fault_id", "missing_delivery")]
+    if args.action == "break":
+        print(f"broken: {break_pipeline(factory(args.day), args.day).location}")
+        return 0
     if args.action == "batch":
         return 1 if dataset.run_batch(dataset.load_plan(args.plan), args.out, args.limit) else 0
     if args.action == "validate":
@@ -63,7 +71,6 @@ def main(argv: list[str] | None = None) -> int:
     for item in args.param:
         key, _, value = item.partition("=")
         params[key] = value
-    factory: Any = REGISTRY[args.fault_id]
     fault = factory(day=args.day, **params)
     summary = run_scenario(
         fault, args.day, Path(args.out), args.red_herring, args.history, args.variant
