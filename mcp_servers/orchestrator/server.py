@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from mcp_servers.common.calls import CallSink, stderr_sink
+from mcp_servers.common.platform import LAB_C
 from mcp_servers.common.redaction import Redactor
 from mcp_servers.common.tools import READ_ONLY, ToolRunner
 from mcp_servers.orchestrator.adapters import (
@@ -22,9 +23,8 @@ from mcp_servers.orchestrator.adapters import (
 )
 
 NAME = "orchestrator-mcp"
-DEFAULT_PIPELINE = "lab_c_daily"
 INSTRUCTIONS = (
-    "Read-only access to the orchestrator (Airflow for Lab C): recent runs, one run's task states, "
+    "Read-only access to the orchestrator (Airflow): recent runs, one run's task states, "
     "a task try's log, and the pipeline's tasks and source code. A pipeline is an Airflow DAG or a "
     "Prefect flow."
 )
@@ -33,7 +33,10 @@ RunId = Annotated[str, Field(description="Run id, e.g. from the alert", max_leng
 
 
 def build_server(
-    orchestrator: Orchestrator, redactor: Redactor, sink: CallSink = stderr_sink
+    orchestrator: Orchestrator,
+    redactor: Redactor,
+    sink: CallSink = stderr_sink,
+    default_pipeline: str = LAB_C.pipeline,
 ) -> MCPServer:
     server = MCPServer(NAME, instructions=INSTRUCTIONS)
     call = ToolRunner(NAME, redactor, sink, failures=(OrchestratorError,)).call
@@ -44,7 +47,7 @@ def build_server(
         structured_output=False,
     )
     def list_runs(
-        pipeline: Pipeline = DEFAULT_PIPELINE,
+        pipeline: Pipeline = default_pipeline,
         limit: Annotated[int, Field(description="Runs to return", ge=1, le=MAX_RUNS)] = 10,
         state: Annotated[
             str | None, Field(description="queued, running, success or failed", max_length=20)
@@ -60,7 +63,7 @@ def build_server(
         annotations=READ_ONLY,
         structured_output=False,
     )
-    def get_run(run_id: RunId, pipeline: Pipeline = DEFAULT_PIPELINE) -> str:
+    def get_run(run_id: RunId, pipeline: Pipeline = default_pipeline) -> str:
         args = {"pipeline": pipeline, "run_id": run_id}
         return call("get_run", args, lambda: orchestrator.get_run(pipeline, run_id))
 
@@ -76,7 +79,7 @@ def build_server(
         run_id: RunId,
         task_id: Annotated[str, Field(description="Task id", max_length=250)],
         try_number: Annotated[int | None, Field(description="Try number", ge=1, le=100)] = None,
-        pipeline: Pipeline = DEFAULT_PIPELINE,
+        pipeline: Pipeline = default_pipeline,
     ) -> str:
         args = {
             "pipeline": pipeline,
@@ -98,7 +101,7 @@ def build_server(
         annotations=READ_ONLY,
         structured_output=False,
     )
-    def get_dag_or_flow_definition(pipeline: Pipeline = DEFAULT_PIPELINE) -> str:
+    def get_dag_or_flow_definition(pipeline: Pipeline = default_pipeline) -> str:
         return call(
             "get_dag_or_flow_definition",
             {"pipeline": pipeline},
@@ -113,7 +116,7 @@ def main() -> None:
         url=os.environ.get("AIRFLOW_URL", "http://localhost:58080"),
         username=os.environ.get("AIRFLOW_VIEWER_USER", "oncall_viewer"),
         password=os.environ["AIRFLOW_VIEWER_PASSWORD"],
-        pipelines=frozenset(os.environ.get("ORCHESTRATOR_PIPELINES", DEFAULT_PIPELINE).split(",")),
+        pipelines=frozenset(os.environ.get("ORCHESTRATOR_PIPELINES", LAB_C.pipeline).split(",")),
     )
     build_server(adapter, Redactor.from_env()).run("stdio")
 

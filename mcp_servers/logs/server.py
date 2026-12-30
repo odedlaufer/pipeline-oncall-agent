@@ -9,12 +9,12 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from mcp_servers.common.calls import CallSink, stderr_sink
+from mcp_servers.common.platform import LAB_C
 from mcp_servers.common.redaction import Redactor
 from mcp_servers.common.tools import READ_ONLY, ToolRunner
 from mcp_servers.logs.backend import MAX_LINES, Backend, LokiBackend, LokiError
 
 NAME = "logs-mcp"
-LAB_LABELS = {"lab": "lab-c"}
 INSTRUCTIONS = (
     'Read-only access to the pipeline\'s logs in Loki. Streams: job="airflow" (task logs, '
     'labelled dag_id, run_id, task_id, attempt) and job="airflow-service" (scheduler and other '
@@ -76,7 +76,9 @@ def build_server(backend: Backend, redactor: Redactor, sink: CallSink = stderr_s
 
 def main() -> None:
     url = os.environ.get("LOKI_URL", "http://localhost:53100")
-    build_server(LokiBackend(url, LAB_LABELS), Redactor.from_env()).run("stdio")
+    build_server(LokiBackend(url, dict(LAB_C.log_labels), LAB_C.pipeline), Redactor.from_env()).run(
+        "stdio"
+    )
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ from typing import Any
 
 import duckdb
 
+from mcp_servers.common.platform import Platform
 from mcp_servers.common.tools import Blocked
 from mcp_servers.logs.backend import Line, LokiBackend, LokiError
 from mcp_servers.logs.logql import parse_selector
@@ -126,8 +127,11 @@ class ReplayWarehouse(DuckDBBackend):
     """The live warehouse backend on the rebuilt warehouse; compare_schema reads the recorded
     landing schemas, and a day whose file could not be read raises the recorded error."""
 
-    def __init__(self, warehouse: Path, landing: dict[str, list[dict[str, str]]]) -> None:
-        super().__init__(warehouse, {"raw.green_trips": Path("recorded")} if landing else {})
+    def __init__(
+        self, warehouse: Path, landing: dict[str, list[dict[str, str]]], platform: Platform
+    ) -> None:
+        kept = dict.fromkeys(platform.schema_history, Path("recorded")) if landing else {}
+        super().__init__(warehouse, kept, platform=platform)
         self.recorded = landing
 
     def _landing_schema(self, landing_dir: Path, day: str) -> list[tuple[str, str]]:  # type: ignore[override]
@@ -143,6 +147,7 @@ class ReplayOrchestrator:
     evidence: Path
     workspace: Path | None
     dag_id: str
+    dags_dir: str = "dags"
 
     def _json(self, name: str) -> Any:
         path = self.evidence / name
@@ -213,7 +218,8 @@ class ReplayOrchestrator:
 
     def get_definition(self, pipeline: str) -> dict[str, Any]:
         self._dag(pipeline)
-        source_path = self.workspace / "dags" / f"{self.dag_id}.py" if self.workspace else None
+        folder = self.workspace / self.dags_dir if self.workspace else None
+        source_path = folder / f"{self.dag_id}.py" if folder else None
         if source_path is None or not source_path.exists():
             raise LookupError("the pipeline definition was not recorded for this incident")
         source = source_path.read_text()

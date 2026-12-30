@@ -10,6 +10,8 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+from mcp_servers.common.platform import LAB_C, Platform
+
 _NAME = re.compile(r"^[\w.]+$")
 _SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 
@@ -51,8 +53,8 @@ CHECKS: dict[str, tuple[str, Callable[[str], dict[str, Any] | None]]] = {
     "get_check_results": ("quality checks of a table; argument: its name", _named("asset")),
     "describe_table": ("a table's columns and row count; argument: its name", _named("table")),
     "run_readonly_sql": (
-        "one DuckDB SELECT on tables of the raw and main schemas; it cannot read files such as "
-        "parquet or csv, the raw tables hold what was delivered; argument: the SQL",
+        "one DuckDB SELECT on tables of the {schemas} schemas; it cannot read files such as "
+        "parquet or csv, the {raw} tables hold what was delivered; argument: the SQL",
         _sql,
     ),
     "query_logs": ("task log lines of all runs that contain a text; argument: the text", _log_text),
@@ -60,8 +62,10 @@ CHECKS: dict[str, tuple[str, Callable[[str], dict[str, Any] | None]]] = {
 }
 
 
-def menu() -> str:
-    lines = [f"- {tool}: {text}" for tool, (text, _) in CHECKS.items()]
+def menu(platform: Platform = LAB_C) -> str:
+    *others, last = platform.schemas
+    names = {"schemas": f"{', '.join(others)} and {last}", "raw": platform.schemas[0]}
+    lines = [f"- {tool}: {text.format(**names)}" for tool, (text, _) in CHECKS.items()]
     return "\n".join([*lines, f"- {NO_CHECK}: the evidence above is already enough"])
 
 

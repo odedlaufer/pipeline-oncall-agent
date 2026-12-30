@@ -66,7 +66,9 @@ def ask_agent(folder: Path, gateway: Gateway, seed: int, hypotheses: bool = True
 
     async def run() -> Report:
         async with Toolbox(session.servers) as tools:
-            agent = Investigator(tools, gateway, hypotheses=hypotheses)
+            agent = Investigator(
+                tools, gateway, hypotheses=hypotheses, platform=session.world.platform
+            )
             return await investigate(agent, session.world.alert, f"{folder.name}:{seed}", seed)
 
     with replay(folder) as session:

@@ -1,9 +1,9 @@
-"""What quality-mcp reads for Lab C (an adapter per platform, FR-MCP4).
+"""What quality-mcp reads on a platform that uses dbt (FR-MCP4).
 
 - dbt test and model results, from the run_results.json files the DAG archives after each build;
   each test is mapped to its asset through the dbt manifest (the lineage graph);
-- data contract results per delivery day, from raw.contract_results;
-- quarantined rows and their reasons, from raw.green_trips_quarantine.
+- data contract results per delivery day, on a platform with contracts;
+- quarantined rows and their reasons, on a platform with a quarantine table.
 The warehouse is read on the same locked-down, read-only connection as warehouse-mcp.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Protocol
@@ -19,6 +19,7 @@ from typing import Any, Protocol
 import duckdb
 
 from mcp_servers.common.clock import Clock, utc_now
+from mcp_servers.common.platform import LAB_C, Platform
 from mcp_servers.common.tools import Blocked
 from mcp_servers.lineage.backend import DbtLineage
 from mcp_servers.logs.logql import parse_time
@@ -50,16 +51,12 @@ def _tables(con: duckdb.DuckDBPyConnection) -> set[str]:
 
 
 @dataclass
-class LabCQuality:
+class DbtQuality:
     warehouse: Path
     run_results_dir: Path
     lineage: DbtLineage
-    # Assets whose loads are checked by a data contract, with the table holding the results.
-    contracts: dict[str, str] = field(
-        default_factory=lambda: {"raw.green_trips": "raw.contract_results"}
-    )
-    quarantine_table: str = "raw.green_trips_quarantine"
     now: Clock = utc_now
+    platform: Platform = LAB_C
 
     def _dbt_results(self, asset_key: str, since: datetime) -> list[dict[str, Any]]:
         graph = self.lineage.graph()
@@ -125,8 +122,8 @@ class LabCQuality:
         graph, key = self.lineage.resolve(asset)
         name = graph.nodes[key]["name"]
         results = self._dbt_results(key, since)
-        if name in self.contracts:
-            results += self._contract_results(self.contracts[name], since)
+        if name in self.platform.contracts:
+            results += self._contract_results(self.platform.contracts[name], since)
         results.sort(key=lambda r: r["at"], reverse=True)
         latest: dict[str, dict[str, Any]] = {}
         for result in results:
@@ -149,7 +146,9 @@ class LabCQuality:
             except ValueError as e:
                 raise Blocked(f"day must be YYYY-MM-DD, got {day!r}") from e
         since = _since(window, self.now())
-        table = self.quarantine_table
+        table = self.platform.quarantine_table
+        if table is None:
+            return {"table": None, "days": [], "note": "this platform has no quarantine table"}
         with readonly.connect(self.warehouse) as con:
             if table not in _tables(con):
                 return {"table": table, "days": [], "note": "nothing has been quarantined yet"}
@@ -162,7 +161,7 @@ class LabCQuality:
                 f"SELECT delivery_date, reject_reasons FROM {table} WHERE {where}",  # noqa: S608
                 params,
             ).fetchall()
-            contract_table = next(iter(self.contracts.values()), None)
+            contract_table = next(iter(self.platform.contracts.values()), None)
             contracts = {}
             if contract_table and contract_table in _tables(con):
                 for r in con.execute(

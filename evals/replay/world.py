@@ -24,6 +24,7 @@ from typing import Any
 import duckdb
 
 from lab.scenarios import snapshot
+from mcp_servers.common.platform import PLATFORMS, Platform
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,7 @@ class World:
     workspace: Path | None
     landing: dict[str, list[dict[str, str]]]
     run_results: Path
+    platform: Platform
 
 
 def _q(name: str) -> str:
@@ -96,6 +98,7 @@ def open_world(incident: Path) -> Iterator[World]:
             workspace=_workspace(evidence, root / "workspace"),
             landing=_landing(evidence),
             run_results=evidence / snapshot.RUN_RESULTS_DIR,
+            platform=PLATFORMS[scenario["lab"]],
         )
     finally:
         shutil.rmtree(root, ignore_errors=True)

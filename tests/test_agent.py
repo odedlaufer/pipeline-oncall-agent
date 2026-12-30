@@ -2,7 +2,9 @@
 
 import asyncio
 import json
+import shutil
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,7 @@ from evals.replay.harness import Session, replay
 from gateway.client import Gateway, GatewayError, GatewayTimeout, PromptTooLong, Reply
 from lab.faults.base import Category
 from mcp_servers.common.output import wrap
+from mcp_servers.common.platform import LAB_C, PLATFORMS
 
 DATASET = Path("evals/datasets/lab_c")
 INCIDENT = "lab_c__code_regression_zone_id_tinyint__2024-01-09"
@@ -154,6 +157,27 @@ def test_without_hypotheses_it_decides_on_the_evidence(session: Session) -> None
     report = asyncio.run(inside())
     assert model.asked == ["triage", "decide"] and report.status == "finding"
     assert report.hypotheses == [] and len(report.checked) == 9
+
+
+def test_the_agent_skips_what_the_platform_does_not_have(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bare = replace(LAB_C, name="bare", schema_history=(), quarantine_table=None, contracts={})
+    monkeypatch.setitem(PLATFORMS, "bare", bare)
+    incident = tmp_path / "incident"
+    shutil.copytree(DATASET / INCIDENT, incident)
+    scenario = json.loads((incident / "scenario.json").read_text())
+    (incident / "scenario.json").write_text(json.dumps(scenario | {"lab": "bare"}))
+
+    async def run() -> str:
+        async with Toolbox(opened.servers) as tools:
+            agent = Investigator(tools, Scripted(), platform=opened.world.platform)
+            return (await investigate(agent, opened.world.alert, "bare")).status
+
+    with replay(incident) as opened:
+        assert asyncio.run(run()) == "finding"
+        used = {call.tool for call in opened.calls}
+    assert "get_check_results" in used and not used & {"compare_schema", "get_quarantine_stats"}
 
 
 def test_the_model_reads_how_many_rows_break_a_rule(investigated: Run) -> None:

@@ -14,6 +14,7 @@ from typing import Any
 
 import duckdb
 
+from mcp_servers.common.platform import LAB_C, Platform
 from mcp_servers.warehouse.sql_guard import Policy, guard
 
 TIMEOUT_S = 30.0
@@ -64,10 +65,16 @@ def execute(
     return columns, rows
 
 
-def run_readonly_sql(warehouse: Path, sql: str, timeout_s: float = TIMEOUT_S) -> Result:
+def policy(catalog: str, platform: Platform) -> Policy:
+    return Policy(catalog, frozenset(platform.schemas), platform.default_schema)
+
+
+def run_readonly_sql(
+    warehouse: Path, sql: str, timeout_s: float = TIMEOUT_S, platform: Platform = LAB_C
+) -> Result:
     """Guards sql (SqlBlocked if not allowed), then runs it read-only (SqlTimeout if too slow)."""
     with connect(warehouse) as con:
         catalog = str(con.execute("SELECT current_database()").fetchall()[0][0])
-        guarded = guard(sql, Policy(catalog=catalog))
+        guarded = guard(sql, policy(catalog, platform))
         columns, rows = execute(con, guarded.sql, timeout_s)
     return Result(guarded.sql, columns, rows, guarded.tables, guarded.notes)

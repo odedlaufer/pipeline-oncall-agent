@@ -29,13 +29,12 @@ from agent.evidence import Evidence, found_nothing, label, render, shorten, show
 from agent.schemas import Finding, Report, Usage
 from agent.tools import Toolbox
 from gateway.client import GatewayTimeout, PromptTooLong, Reply
+from mcp_servers.common.platform import LAB_C, Platform
 
 ROUTING = Path("gateway/routing.yaml")
 MIN_CONFIDENCE = 0.5  # FR-AG4
 MAX_ROUNDS = 2  # of hypothesise and test
 MAX_DIFFS = 3
-# Tables whose source schema is kept per day, for compare_schema.
-SCHEMA_HISTORY = ("raw.green_trips",)
 EVIDENCE_CHARS = 12_000  # per prompt
 SHORTER = (1.0, 0.6, 0.35)  # shares of it tried in turn when the model counts too many tokens
 
@@ -194,9 +193,11 @@ class Investigator:
         models: dict[str, str] | None = None,
         limits: Limits | None = None,
         hypotheses: bool = True,
+        platform: Platform = LAB_C,
     ) -> None:
         """hypotheses=False decides right after gathering, to measure what the testing adds."""
         self.hypotheses = hypotheses
+        self.platform = platform
         self.tools = tools
         self.model = model
         self.models = models or routes()
@@ -233,9 +234,10 @@ class Investigator:
                 for commit in answers.commit_ids(commits["text"])[:MAX_DIFFS]:
                     await work.tool("get_diff", commit=commit)
             if good:
-                for table in SCHEMA_HISTORY:
+                for table in self.platform.schema_history:
                     await work.tool("compare_schema", table=table, t1=good.day, t2=day)
-            await work.tool("get_quarantine_stats", day=day)
+            if self.platform.quarantine_table:
+                await work.tool("get_quarantine_stats", day=day)
             if checks.arguments("get_check_results", state.get("failed_asset", "")):
                 asset = state["failed_asset"]
                 lineage = await work.tool("upstream", asset=asset)
@@ -252,7 +254,8 @@ class Investigator:
     async def hypothesise(self, state: State) -> dict[str, Any]:
         work = _Work(self, state)
         known = state.get("hypotheses", [])
-        task = prompts.prompt("hypothesise", categories=prompts.categories(), checks=checks.menu())
+        menu = checks.menu(self.platform)
+        task = prompts.prompt("hypothesise", categories=prompts.categories(), checks=menu)
         if known:
             task += "\n\nThe candidates so far were not confirmed: list better or more exact ones."
         try:
