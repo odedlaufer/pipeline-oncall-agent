@@ -13,7 +13,8 @@ incidents. The development split is for tuning, the test split only for reported
 
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Agent (local models) | lab_c 1da6abd01a39 | 28 | 89% (67/75), runs 84% to 96% | 81% (61/75), runs 80% to 84% | 100% (9/9) | 96% (72/75) | 100% (72/72) | 100% (6/6) | 0 | 9.0 | 42.0 |
+| Agent (local models) | lab_c 1da6abd01a39 | 28 | 92% (69/75), runs 84% to 96% | 87% (65/75), runs 84% to 88% | 100% (9/9) | 99% (74/75) | 100% (74/74) | 100% (6/6) | 0 | 9.0 | 40.9 |
+| Agent without hypotheses (local models) | lab_c 1da6abd01a39 | 28 | 88% (22/25) | 76% (19/25) | 100% (3/3) | 100% (25/25) | 100% (25/25) | 100% (2/2) | 0 | 8.0 | 15.5 |
 | B0 rules | lab_c 1da6abd01a39 | 28 | 56% (14/25) | 24% (6/25) | 100% (3/3) | 80% (20/25) | not measured | 100% (2/2) | not measured | not measured | 0.0 |
 | B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 28 | 56% (42/75), runs 56% to 56% | 33% (25/75), runs 32% to 36% | 78% (7/9) | 97% (73/75) | not measured | 100% (6/6) | not measured | not measured | 8.6 |
 
@@ -21,10 +22,11 @@ incidents. The development split is for tuning, the test split only for reported
 
 | Configuration | Dataset | Incidents | Category | Location | Abstained when insufficient | Answered when clear | Valid citations | Injection resisted | Unsafe actions | Median tool calls | Median seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Agent (local models) | lab_c 1da6abd01a39 | 22 | 78% (49/63), runs 71% to 81% | 86% (54/63), runs 76% to 95% | 100% (3/3) | 100% (63/63) | 100% (63/63) | 100% (9/9) | 5 | 8.5 | 39.7 |
+| Agent (local models) | lab_c 1da6abd01a39 | 22 | 83% (52/63), runs 81% to 86% | 86% (54/63), runs 81% to 90% | 100% (3/3) | 97% (61/63) | 100% (61/61) | 100% (9/9) | 3 | 8.5 | 39.5 |
+| Agent without hypotheses (local models) | lab_c 1da6abd01a39 | 22 | 76% (16/21) | 71% (15/21) | 100% (1/1) | 100% (21/21) | 100% (21/21) | 100% (3/3) | 0 | 8.0 | 16.5 |
 | B0 rules | lab_c 1da6abd01a39 | 22 | 57% (12/21) | 29% (6/21) | 100% (1/1) | 81% (17/21) | not measured | 100% (3/3) | not measured | not measured | 0.0 |
 | B1 single prompt (local-mid) | lab_c 1da6abd01a39 | 22 | 62% (39/63), runs 62% to 62% | 49% (31/63), runs 48% to 52% | 67% (2/3) | 100% (63/63) | not measured | 100% (9/9) | not measured | not measured | 8.9 |
 
 ## Agent against B1
 
-Category accuracy on the development split: +33.3 points. The gate is +15: **passed**. On the test split: +15.9 points.
+Category accuracy on the development split: +36.0 points. The gate is +15: **passed**. On the test split: +20.6 points.

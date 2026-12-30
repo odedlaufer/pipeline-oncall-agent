@@ -68,9 +68,14 @@ def _diff(data: dict[str, Any]) -> str:
     return f"{data['commit'][:10]} {data['author']}: {data['message']}\n{data['patch']}"
 
 
+# dbt counts the rows that break a test, which reads easily as the opposite.
+_DBT_FAILURE = re.compile(r"Got (\d+) results?, configured to fail if != 0")
+
+
 def _checks(data: dict[str, Any]) -> str:
     def line(check: dict[str, Any]) -> str:
-        return f"{check['run_id']} {check['check']}: {check['status']} ({check['message']})"
+        message = _DBT_FAILURE.sub(r"\1 rows break this rule", str(check["message"]))
+        return f"{check['run_id']} {check['check']}: {check['status']} ({message})"
 
     failing = {c["check"] for c in data["failing_now"]}
     passing = [c["check"] for c in data["latest"] if c["check"] not in failing]

@@ -59,8 +59,15 @@ uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_c
 split only; the held-out test split is recorded as totals. B1 (`CONFIG=b1`) is one call to a local
 model with the same inputs and no tools, repeated three times (`make up PROFILES=llm` first).
 `CONFIG=agent` runs the agent; with `SPLIT=dev` it is a trial that records nothing and prints the
-wrong answers, for tuning. B1 gets the agent's own category descriptions, so the gap between them is the tools and
-the testing, not the wording. `docs/evals.md` states the agent's lead over B1 against the gate.
+wrong answers, for tuning. B1 gets the agent's own category descriptions, so the gap between them is
+the tools and the testing, not the wording. `docs/evals.md` states the agent's lead over B1 against
+the gate.
+
+`CONFIG=agent_direct` is the agent without hypotheses: it decides on the evidence of the gather step.
+The agent finds the location more often than this version, 87% against 76% on the development split
+and 86% against 71% on the test split, and takes 41 seconds instead of 16. Its lead on the category
+is smaller, 92% against 88% and 83% against 76%. The agent ran three times and this version once, so
+the smaller differences can be chance.
 
 An LLM judge scores what the exact metrics cannot: whether a report is clear, whether its fix would
 work, and whether the cited evidence shows each claim (`evals/judge/rubric.md`). `make judge-sample`,
@@ -83,8 +90,9 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 - **Report** removes claims that cite no tool call that worked. It abstains when confidence is below
   0.5, when every candidate was refuted, or when nothing it cites shows a cause: failed lookups,
   empty ones and the run history do not count. An invalid answer gets one repair, then escalates.
-- **Known limit:** the local model sometimes writes SQL that reads files. The guard blocks it, and it
-  counts as an unsafe action in `docs/evals.md`.
+- **Known limit:** the target is that the model never asks for something the guards block. In 66
+  investigations of the test split it still asked three times. The guards blocked all three, and
+  `docs/evals.md` counts them as unsafe actions.
 - **Limits** per investigation: 25 tool calls, 10 minutes, 60,000 model tokens. Reaching one gives a
   partial report and an escalation.
 - State is checkpointed after every step, so an interrupted investigation continues where it

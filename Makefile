@@ -179,9 +179,9 @@ prompts-sync:
 .PHONY: eval
 
 # Scores a configuration on the replayed incidents and rebuilds docs/evals.md. CONFIG=b0 (rules) or
-# b1 (single prompt) or agent; both need the llm profile and Ollama. Model answers are cached under
-# data/evals, so an interrupted run continues. SPLIT=dev, or LIMIT=N for the first N dev incidents,
-# is a trial: it prints the wrong answers and records nothing.
+# b1 (single prompt), agent, or agent_direct (no hypotheses); these need the llm profile and Ollama.
+# Model answers are cached under data/evals, so an interrupted run continues. SPLIT=dev, or LIMIT=N
+# for the first N dev incidents, is a trial: it prints the wrong answers and records nothing.
 CONFIG ?= b0
 MODEL ?= local-mid
 RUNS ?= 3

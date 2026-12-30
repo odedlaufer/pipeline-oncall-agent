@@ -50,7 +50,11 @@ CHECKS: dict[str, tuple[str, Callable[[str], dict[str, Any] | None]]] = {
     "recent_commits": ("commits that touched a file; argument: its path", _path),
     "get_check_results": ("quality checks of a table; argument: its name", _named("asset")),
     "describe_table": ("a table's columns and row count; argument: its name", _named("table")),
-    "run_readonly_sql": ("one DuckDB SELECT on the raw and main schemas; argument: the SQL", _sql),
+    "run_readonly_sql": (
+        "one DuckDB SELECT on tables of the raw and main schemas; it cannot read files such as "
+        "parquet or csv, the raw tables hold what was delivered; argument: the SQL",
+        _sql,
+    ),
     "query_logs": ("task log lines of all runs that contain a text; argument: the text", _log_text),
     "get_dag_or_flow_definition": ("the pipeline's tasks and code; no argument", lambda _: {}),
 }

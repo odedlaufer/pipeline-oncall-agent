@@ -120,7 +120,7 @@ def test_cli_syncs_every_source(
     monkeypatch.setenv("LANGFUSE_URL", client.url)
     assert prompt_sync.main([]) == 0
     files = {p.stem for p in Path("agent/prompts").glob("*.md")}
-    assert set(prompts.sources()) == files | {"categories", "untrusted-data-rule"}
+    assert set(prompts.sources()) == files | {"categories", "checks", "untrusted-data-rule"}
     assert set(state.versions) == {f"oncall-agent/{n}" for n in prompts.sources()}
     total = len(prompts.sources())
     out = capsys.readouterr().out.strip()
