@@ -21,7 +21,7 @@ from lab.lab_c.data import ingest
 from mcp_servers.common.calls import ToolCall
 from mcp_servers.common.redaction import Redactor
 from mcp_servers.lineage.backend import DbtLineage
-from mcp_servers.quality.backend import LabCQuality
+from mcp_servers.quality.backend import DbtQuality
 from mcp_servers.quality.server import build_server
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +54,7 @@ def _uid(lineage: DbtLineage, label: str, asset: str = "model.lab_c.stg_green_tr
 
 
 @pytest.fixture
-def lab(tmp_path: Path, lineage: DbtLineage) -> LabCQuality:
+def lab(tmp_path: Path, lineage: DbtLineage) -> DbtQuality:
     landing, warehouse = tmp_path / "landing", tmp_path / "warehouse.duckdb"
     _deliver(landing, "2024-01-05", bad=1, total=200)
     _deliver(landing, "2024-01-06", bad=50, total=200)
@@ -99,11 +99,11 @@ def lab(tmp_path: Path, lineage: DbtLineage) -> LabCQuality:
     build(NOW - timedelta(days=10), "manual__2023-12-20", "pass", 0)  # outside the 7-day window
     build(NOW - timedelta(days=2), "manual__2024-01-04", "pass", 0)
     build(NOW - timedelta(hours=1), "manual__2024-01-05", "fail", 12)
-    return LabCQuality(warehouse, results, lineage)
+    return DbtQuality(warehouse, results, lineage)
 
 
 def _run(
-    quality: LabCQuality, fn: Callable[[Client], Coroutine[Any, Any, Any]]
+    quality: DbtQuality, fn: Callable[[Client], Coroutine[Any, Any, Any]]
 ) -> tuple[Any, list[ToolCall]]:
     calls: list[ToolCall] = []
     server = build_server(quality, Redactor(), calls.append)
@@ -124,7 +124,7 @@ def _body(result: CallToolResult) -> Any:
     return json.loads(_text(result).split("\n---\n", 1)[1].rsplit("\n", 1)[0])
 
 
-def test_check_results_show_what_fails_now(lab: LabCQuality) -> None:
+def test_check_results_show_what_fails_now(lab: DbtQuality) -> None:
     async def fn(c: Client) -> Any:
         return await c.call_tool("get_check_results", {"asset": "stg_green_trips"})
 
@@ -146,7 +146,7 @@ def test_check_results_show_what_fails_now(lab: LabCQuality) -> None:
     assert calls[0].allowed and calls[0].error is None
 
 
-def test_window_limits_the_history(lab: LabCQuality) -> None:
+def test_window_limits_the_history(lab: DbtQuality) -> None:
     async def fn(c: Client) -> Any:
         recent = await c.call_tool(
             "get_check_results", {"asset": "stg_green_trips", "window": "3h"}
@@ -159,7 +159,7 @@ def test_window_limits_the_history(lab: LabCQuality) -> None:
     assert len(_body(old)["history"]) == 9
 
 
-def test_contract_results_for_the_raw_table(lab: LabCQuality) -> None:
+def test_contract_results_for_the_raw_table(lab: DbtQuality) -> None:
     async def fn(c: Client) -> Any:
         return await c.call_tool("get_check_results", {"asset": "raw.green_trips"})
 
@@ -172,7 +172,7 @@ def test_contract_results_for_the_raw_table(lab: LabCQuality) -> None:
     assert [f["delivery_date"] for f in body["failing_now"]] == ["2024-01-06", "2024-01-05"]
 
 
-def test_quarantine_stats(lab: LabCQuality) -> None:
+def test_quarantine_stats(lab: DbtQuality) -> None:
     async def fn(c: Client) -> Any:
         everything = await c.call_tool("get_quarantine_stats", {})
         one_day = await c.call_tool("get_quarantine_stats", {"day": "2024-01-05"})
@@ -195,7 +195,7 @@ def test_quarantine_stats(lab: LabCQuality) -> None:
 def test_empty_lab_and_bad_input(tmp_path: Path, lineage: DbtLineage) -> None:
     warehouse = tmp_path / "warehouse.duckdb"
     duckdb.connect(str(warehouse)).close()
-    quality = LabCQuality(warehouse, tmp_path / "none", lineage)
+    quality = DbtQuality(warehouse, tmp_path / "none", lineage)
 
     async def fn(c: Client) -> Any:
         return (
@@ -214,7 +214,7 @@ def test_empty_lab_and_bad_input(tmp_path: Path, lineage: DbtLineage) -> None:
     )
 
 
-def test_unreadable_results_file_is_reported(lab: LabCQuality) -> None:
+def test_unreadable_results_file_is_reported(lab: DbtQuality) -> None:
     (lab.run_results_dir / f"{NOW:%Y%m%dT%H%M%S%f}Z__broken.json").write_text("{not json")
 
     async def fn(c: Client) -> Any:
@@ -283,7 +283,7 @@ def test_fault_anchors_still_match_the_dag() -> None:
     assert '        task_id="dbt_build",\n' in text  # orchestration_missing_pool
 
 
-def test_runs_as_a_stdio_server(lab: LabCQuality) -> None:
+def test_runs_as_a_stdio_server(lab: DbtQuality) -> None:
     params = StdioServerParameters(
         command=sys.executable,
         args=["-m", "mcp_servers.quality"],

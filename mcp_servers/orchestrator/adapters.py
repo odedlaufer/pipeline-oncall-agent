@@ -14,6 +14,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from mcp_servers.common.platform import LAB_C
 from mcp_servers.common.tools import Blocked
 from mcp_servers.logs.backend import LINES_BUDGET, compact_event, is_noise, pick_lines
 
@@ -123,7 +124,7 @@ class AirflowAdapter:
     url: str
     username: str
     password: str = field(repr=False)
-    pipelines: frozenset[str] = frozenset({"lab_c_daily"})
+    pipelines: frozenset[str] = frozenset({LAB_C.pipeline})
     timeout_s: float = 30
     _token: str | None = field(default=None, init=False, repr=False)
 

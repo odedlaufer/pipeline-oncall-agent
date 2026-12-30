@@ -10,7 +10,6 @@ from typing import Any
 
 from evals.replay.backends import ReplayLoki, ReplayOrchestrator
 from evals.replay.world import World
-from mcp_servers.logs.server import LAB_LABELS
 
 
 @dataclass(frozen=True)
@@ -23,7 +22,9 @@ class Context:
 
 def build(world: World) -> Context:
     run_id, dag_id = world.alert["run_id"], world.alert["dag_id"]
-    loki = ReplayLoki(world.evidence, world.alert, LAB_LABELS, lambda: world.now)
+    loki = ReplayLoki(
+        world.evidence, world.alert, dict(world.platform.log_labels), lambda: world.now
+    )
     airflow = ReplayOrchestrator(world.evidence, None, dag_id)
     errors = loki.error_context(run_id, None, before=30, after=5, since=None)
     lines = [line for t in errors["tasks"] if t["error_lines"] for line in t["lines"]]

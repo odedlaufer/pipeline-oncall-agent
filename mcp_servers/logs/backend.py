@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from mcp_servers.common.clock import Clock, utc_now
+from mcp_servers.common.platform import LAB_C
 from mcp_servers.logs.logql import MAX_LOOKBACK, label_value, scope, window
 
 MAX_LINES = 500
@@ -126,7 +127,7 @@ def _keep(line: Line) -> bool:
 class LokiBackend:
     url: str
     labels: dict[str, str]  # forced into every query, e.g. {"lab": "lab-c"}
-    dag_id: str = "lab_c_daily"
+    dag_id: str = LAB_C.pipeline
     timeout_s: float = 30
     now: Clock = utc_now
 

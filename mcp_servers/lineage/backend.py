@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
+from mcp_servers.common.platform import LAB_C
 from mcp_servers.common.tools import Blocked
 
 MAX_DEPTH = 5
@@ -102,7 +103,7 @@ def build_graph(manifest: dict[str, Any]) -> Graph:
 class DbtLineage:
     project: Path
     # Environment the project's profile needs to parse; the warehouse is never opened.
-    extra_env: dict[str, str] = field(default_factory=lambda: {"LAB_C_WAREHOUSE": "unused.duckdb"})
+    extra_env: dict[str, str] = field(default_factory=lambda: dict(LAB_C.dbt_env))
     _cache: tuple[tuple[Any, ...], Graph] | None = field(default=None, init=False, repr=False)
     parses: int = field(default=0, init=False)
 

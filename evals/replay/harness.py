@@ -31,7 +31,7 @@ from mcp_servers.lineage.backend import DbtLineage
 from mcp_servers.logs import server as logs_server
 from mcp_servers.orchestrator import server as orchestrator_server
 from mcp_servers.quality import server as quality_server
-from mcp_servers.quality.backend import LabCQuality
+from mcp_servers.quality.backend import DbtQuality
 from mcp_servers.warehouse import server as warehouse_server
 
 # A folder made by tempfile for a replayed world or a dbt run, with everything before it.
@@ -63,29 +63,32 @@ def _clock(world: World) -> Any:
 def replay(incident: Path) -> Iterator[Session]:
     with open_world(incident) as world:
         calls: list[ToolCall] = []
+        platform = world.platform
         redactor, sink, now = ReplayRedactor(), calls.append, _clock(world)
         if world.warehouse:
-            warehouse: Any = ReplayWarehouse(world.warehouse, world.landing)
+            warehouse: Any = ReplayWarehouse(world.warehouse, world.landing, platform)
         else:
             warehouse = Unavailable("the warehouse")
         if world.workspace:
-            lineage: Any = DbtLineage(world.workspace / "dbt")
+            lineage: Any = DbtLineage(world.workspace / "dbt", dict(platform.dbt_env))
             git: Any = GitBackend(world.workspace, now=now)
         else:
             lineage, git = Unavailable("the dbt project"), Unavailable("the code repository")
         if world.warehouse and world.workspace:
-            quality: Any = LabCQuality(world.warehouse, world.run_results, lineage, now=now)
+            quality: Any = DbtQuality(world.warehouse, world.run_results, lineage, now, platform)
         else:
             quality = Unavailable("data quality results")
-        loki = ReplayLoki(world.evidence, world.alert, logs_server.LAB_LABELS, now)
-        orchestrator = ReplayOrchestrator(world.evidence, world.workspace, world.alert["dag_id"])
+        loki = ReplayLoki(world.evidence, world.alert, dict(platform.log_labels), now)
+        orchestrator = ReplayOrchestrator(
+            world.evidence, world.workspace, platform.pipeline, platform.dags_dir
+        )
         servers = {
             warehouse_server.NAME: warehouse_server.build_server(
                 cast(Any, warehouse), redactor, sink
             ),
             logs_server.NAME: logs_server.build_server(loki, redactor, sink),
             orchestrator_server.NAME: orchestrator_server.build_server(
-                orchestrator, redactor, sink
+                orchestrator, redactor, sink, platform.pipeline
             ),
             git_server.NAME: git_server.build_server(git, redactor, sink),
             lineage_server.NAME: lineage_server.build_server(lineage, redactor, sink),

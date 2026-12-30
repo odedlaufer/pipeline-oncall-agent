@@ -10,6 +10,7 @@ from typing import Any, Protocol
 
 import duckdb
 
+from mcp_servers.common.platform import LAB_C, Platform
 from mcp_servers.warehouse import readonly
 from mcp_servers.warehouse.readonly import TIMEOUT_S
 from mcp_servers.warehouse.sql_guard import Policy, SqlBlocked, guard
@@ -39,9 +40,11 @@ class DuckDBBackend:
     # Tables whose schema history is kept as daily landing partitions (delivery_date=YYYY-MM-DD).
     landing: dict[str, Path] = field(default_factory=dict)
     timeout_s: float = TIMEOUT_S
+    platform: Platform = LAB_C
 
     def _policy(self, con: duckdb.DuckDBPyConnection) -> Policy:
-        return Policy(catalog=str(con.execute("SELECT current_database()").fetchall()[0][0]))
+        catalog = str(con.execute("SELECT current_database()").fetchall()[0][0])
+        return readonly.policy(catalog, self.platform)
 
     def _resolve(self, con: duckdb.DuckDBPyConnection, table: str) -> tuple[str, str]:
         """(schema, name) of a table. SqlBlocked when the guard does not allow it, NotFound when
@@ -102,7 +105,7 @@ class DuckDBBackend:
         return {"table": f"{schema}.{name}", "columns": list(columns), "rows": _rows(rows)}
 
     def run_sql(self, sql: str) -> dict[str, Any]:
-        result = readonly.run_readonly_sql(self.warehouse, sql, self.timeout_s)
+        result = readonly.run_readonly_sql(self.warehouse, sql, self.timeout_s, self.platform)
         return {
             "sql": result.sql,
             "notes": list(result.notes),

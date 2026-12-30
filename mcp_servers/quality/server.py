@@ -14,7 +14,7 @@ from mcp_servers.common.calls import CallSink, stderr_sink
 from mcp_servers.common.redaction import Redactor
 from mcp_servers.common.tools import READ_ONLY, ToolRunner
 from mcp_servers.lineage.backend import DbtLineage, LineageError
-from mcp_servers.quality.backend import LabCQuality, Quality, QualityError
+from mcp_servers.quality.backend import DbtQuality, Quality, QualityError
 
 NAME = "quality-mcp"
 INSTRUCTIONS = (
@@ -79,7 +79,7 @@ def main() -> None:
     from lab.lab_c import data, dq
     from lab.lab_c.workspace import WORKSPACE
 
-    quality = LabCQuality(
+    quality = DbtQuality(
         warehouse=Path(os.environ.get("WAREHOUSE_PATH", data.WAREHOUSE)),
         run_results_dir=Path(os.environ.get("DQ_RUN_RESULTS_DIR", dq.RUN_RESULTS_DIR)),
         lineage=DbtLineage(Path(os.environ.get("DBT_PROJECT_DIR", WORKSPACE / "dbt"))),

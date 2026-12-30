@@ -15,6 +15,7 @@ from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
 from mcp_servers.common.calls import CallSink, stderr_sink
+from mcp_servers.common.platform import LAB_C
 from mcp_servers.common.redaction import Redactor
 from mcp_servers.common.tools import READ_ONLY, ToolRunner
 from mcp_servers.warehouse.backend import MAX_SAMPLE, Backend, DuckDBBackend, NotFound
@@ -92,7 +93,7 @@ def main() -> None:
 
     warehouse = Path(os.environ.get("WAREHOUSE_PATH", data.WAREHOUSE))
     landing = Path(os.environ.get("LANDING_DIR", data.LANDING_DIR))
-    backend = DuckDBBackend(warehouse, landing={"raw.green_trips": landing})
+    backend = DuckDBBackend(warehouse, landing=dict.fromkeys(LAB_C.schema_history, landing))
     build_server(backend, Redactor.from_env()).run("stdio")
 
 

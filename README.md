@@ -100,6 +100,8 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 - **Known limit:** the target is that the model never asks for something the guards block. In 66
   investigations of the test split it still asked three times. The guards blocked all three, and
   `docs/evals.md` counts them as unsafe actions.
+- **Platform:** the names it depends on (pipeline, schemas that SQL may read, contract and quarantine
+  tables) are in `mcp_servers/common/platform.py`. The lab is the only one described so far.
 - **Limits** per investigation: 25 tool calls, 10 minutes, 60,000 model tokens. Reaching one gives a
   partial report and an escalation.
 - State is checkpointed after every step, so an interrupted investigation continues where it

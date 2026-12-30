@@ -18,7 +18,7 @@ from mcp_servers.common.redaction import Redactor
 from mcp_servers.common.tools import Blocked
 from mcp_servers.logs import logql
 from mcp_servers.logs.backend import LokiBackend, pick_lines
-from mcp_servers.logs.server import LAB_LABELS, build_server
+from mcp_servers.logs.server import build_server
 
 INCIDENT = Path("evals/datasets/lab_c/lab_c__contract_payment_type_code__2024-01-14/evidence")
 RUN_ID = "manual__2024-01-14"
@@ -123,7 +123,7 @@ def loki() -> Iterator[tuple[FakeLoki, str]]:
 
 def _run(url: str, fn: Callable[[Client], Coroutine[Any, Any, Any]]) -> tuple[Any, list[ToolCall]]:
     calls: list[ToolCall] = []
-    server = build_server(LokiBackend(url, LAB_LABELS), Redactor(), calls.append)
+    server = build_server(LokiBackend(url, {"lab": "lab-c"}), Redactor(), calls.append)
 
     async def main() -> Any:
         async with Client(server) as client:
