@@ -193,7 +193,10 @@ class Investigator:
         model: ChatModel,
         models: dict[str, str] | None = None,
         limits: Limits | None = None,
+        hypotheses: bool = True,
     ) -> None:
+        """hypotheses=False decides right after gathering, to measure what the testing adds."""
+        self.hypotheses = hypotheses
         self.tools = tools
         self.model = model
         self.models = models or routes()
@@ -398,9 +401,8 @@ def build(agent: Investigator, checkpointer: BaseCheckpointSaver[Any] | None = N
     graph.add_node("report", agent.report)
     graph.add_edge(START, "triage")
     graph.add_conditional_edges("triage", _unless_escalated("gather"), ["gather", "report"])
-    graph.add_conditional_edges(
-        "gather", _unless_escalated("hypothesise"), ["hypothesise", "report"]
-    )
+    after_gather = "hypothesise" if agent.hypotheses else "decide"
+    graph.add_conditional_edges("gather", _unless_escalated(after_gather), [after_gather, "report"])
     graph.add_conditional_edges("hypothesise", _after_hypotheses, ["test", "decide", "report"])
     graph.add_conditional_edges("test", _after_test, ["hypothesise", "decide", "report"])
     graph.add_conditional_edges("decide", _after_decision, ["repair", "report"])

@@ -10,6 +10,7 @@ import hashlib
 from collections.abc import Collection
 from pathlib import Path
 
+from agent import checks
 from lab.faults.base import Category
 from mcp_servers.common.output import UNTRUSTED_DATA_RULE
 
@@ -52,9 +53,14 @@ def system() -> str:
 
 def sources() -> dict[str, str]:
     """Every text that shapes a prompt, by name: all that version() covers."""
-    return {**_FILES, "categories": categories(), "untrusted-data-rule": UNTRUSTED_DATA_RULE}
+    return {
+        **_FILES,
+        "categories": categories(),
+        "checks": checks.menu(),
+        "untrusted-data-rule": UNTRUSTED_DATA_RULE,
+    }
 
 
 def version() -> str:
-    text = "\n".join([*(f"{k}:{v}" for k, v in _FILES.items()), categories(), UNTRUSTED_DATA_RULE])
+    text = "\n".join(f"{name}:{text}" for name, text in sources().items())
     return hashlib.sha256(text.encode()).hexdigest()[:12]

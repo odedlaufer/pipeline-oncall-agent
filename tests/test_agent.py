@@ -143,6 +143,32 @@ def test_the_steps_in_order_with_a_cited_finding(investigated: Run) -> None:
     assert "try_cast(pulocationid as tinyint)" in decide and "judged: supports" in decide
 
 
+def test_without_hypotheses_it_decides_on_the_evidence(session: Session) -> None:
+    model = Scripted()
+
+    async def inside() -> Report:
+        async with Toolbox(session.servers) as tools:
+            agent = Investigator(tools, model, hypotheses=False)
+            return await investigate(agent, session.world.alert, "direct")
+
+    report = asyncio.run(inside())
+    assert model.asked == ["triage", "decide"] and report.status == "finding"
+    assert report.hypotheses == [] and len(report.checked) == 9
+
+
+def test_the_model_reads_how_many_rows_break_a_rule(investigated: Run) -> None:
+    model = Scripted()
+    investigated(model)
+    text = model.prompts[-1][1]["content"]
+    assert "rows break this rule" in text
+    shown = text.split("get_check_results(asset=")[1].split("### ")[0]
+    assert "configured to fail" not in shown
+
+
+def test_the_prompt_version_covers_the_menu_of_checks() -> None:
+    assert prompts.sources()["checks"] == checks.menu()
+
+
 def test_claims_without_a_real_citation_are_removed(investigated: Run) -> None:
     claims = [
         {"text": "Shown.", "citations": ["E4", "E99"]},
@@ -350,7 +376,7 @@ def test_the_eval_scores_the_agent(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert result["model"]["triage"] == "ollama_chat/qwen3:4b"
     lines = run.misses(result)
     assert len(lines) == 2 and "code_regression, expected" in lines[0]
-    assert len(list(tmp_path.glob("*.json"))) == 2
+    assert len(list((tmp_path / "agent").glob("*.json"))) == 2
     text = run.explain(result)
     assert text.count("## ") == 2 and "- H1 code_regression supports 0.9" in text
 
