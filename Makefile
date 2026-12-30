@@ -190,6 +190,11 @@ eval:
 	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m evals.run $(CONFIG) \
 		--model $(MODEL) --runs $(RUNS) $(if $(LIMIT),--limit $(LIMIT)) $(if $(SPLIT),--split $(SPLIT))
 
+.PHONY: evals-gate
+# May the recorded agent results be merged? Compares them with main's, without a model (evals.yml).
+evals-gate:
+	@uv run python -m evals.gate
+
 .PHONY: oncall incidents incident approve
 # The on-call service: receives Airflow's alerts and investigates them (PROFILES="lab-c llm temporal" up).
 oncall:
