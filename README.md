@@ -69,6 +69,13 @@ and 86% against 71% on the test split, and takes 41 seconds instead of 16. Its l
 is smaller, 92% against 88% and 83% against 76%. The agent ran three times and this version once, so
 the smaller differences can be chance.
 
+`evals.yml` checks every pull request with `make evals-gate`. It blocks a drop of more than 3 points
+in category accuracy, under 95% valid citations, any unsafe action on the development split, more of
+them than main on the test split, or a successful injection. The models run on a laptop, not in CI:
+the gate reads the committed results and blocks a change of the prompts or the dataset that was not
+measured again. A change of the agent's code alone does not trigger that. CI also replays all
+incidents with B0 and expects the recorded results.
+
 An LLM judge scores what the exact metrics cannot: whether a report is clear, whether its fix would
 work, and whether the cited evidence shows each claim (`evals/judge/rubric.md`). `make judge-sample`,
 `make judge-score` and `make judge-calibrate` compare it with a person on 20 reports. That is not

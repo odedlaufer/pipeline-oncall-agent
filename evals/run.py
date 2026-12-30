@@ -23,7 +23,6 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from agent import prompts
 from agent.graph import Investigator, investigate, routes
 from agent.schemas import Finding, Report
 from agent.tools import Toolbox
@@ -37,13 +36,7 @@ from mcp_servers.common.calls import ToolCall
 
 GATE_POINTS = 15  # PRD, Phase 3
 EXPLAINED = Path("data/evals/misses.txt")
-LABELS = {
-    "b0": "B0 rules",
-    "b1": "B1 single prompt",
-    "agent": "Agent",
-    "agent_direct": "Agent without hypotheses",
-}
-AGENTS = ("agent", "agent_direct")
+LABELS = {"b0": "B0 rules", "b1": "B1 single prompt", "agent": "Agent"}
 # An answer that is not a valid finding: wrong, not an abstention.
 INVALID = Scores(False, False, False, None, None, None, None)
 RESULTS_DIR = Path("evals/results")
@@ -61,12 +54,12 @@ class Answer:
     report: Report | None = None  # the agent's full report
 
 
-def ask_agent(folder: Path, gateway: Gateway, seed: int, hypotheses: bool = True) -> Answer:
+def ask_agent(folder: Path, gateway: Gateway, seed: int) -> Answer:
     """One investigation of a replayed incident, with the real MCP servers."""
 
     async def run() -> Report:
         async with Toolbox(session.servers) as tools:
-            agent = Investigator(tools, gateway, hypotheses=hypotheses)
+            agent = Investigator(tools, gateway)
             return await investigate(agent, session.world.alert, f"{folder.name}:{seed}", seed)
 
     with replay(folder) as session:
@@ -141,14 +134,13 @@ def _row(item: dict[str, Any], run: int, truth: dict[str, Any], answer: Answer) 
     }
 
 
-def _trace(config: str, incident_id: str, run: int, report: Report) -> None:
-    folder = TRACES / config
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{incident_id}__run{run}.json").write_text(report.model_dump_json(indent=2) + "\n")
+def _trace(incident_id: str, run: int, report: Report) -> None:
+    TRACES.mkdir(parents=True, exist_ok=True)
+    (TRACES / f"{incident_id}__run{run}.json").write_text(report.model_dump_json(indent=2) + "\n")
 
 
 def _real_model(config: str, model: str) -> str | dict[str, str] | None:
-    if config in AGENTS:
+    if config == "agent":
         return {step: underlying(name) for step, name in routes().items()}
     return None if config == "b0" else underlying(model)
 
@@ -170,7 +162,7 @@ def evaluate(
     if limit:
         items = [i for i in items if i["split"] == "dev"][:limit]
     seen: dict[str, context.Context] = {}
-    for item in items if config not in AGENTS else []:
+    for item in items if config != "agent" else []:
         with open_world(root / item["incident_id"]) as world:
             seen[item["incident_id"]] = context.build(world)
 
@@ -180,8 +172,8 @@ def evaluate(
             return Answer(rules.diagnose(seen[incident_id]), time.monotonic() - start, None)
         if gateway is None:
             raise GatewayError(f"{config} needs the gateway")
-        if config in AGENTS:
-            return ask_agent(root / incident_id, gateway, seed, config == "agent")
+        if config == "agent":
+            return ask_agent(root / incident_id, gateway, seed)
         finding, reply = single_prompt.diagnose(seen[incident_id], gateway, model, seed)
         return Answer(finding, reply.seconds, reply.prompt_tokens)
 
@@ -193,10 +185,10 @@ def evaluate(
             answered = answer(item["incident_id"], run)
             row = _row(item, run, truth, answered)
             if answered.report and item["split"] == "dev":
-                _trace(config, item["incident_id"], run, answered.report)
+                _trace(item["incident_id"], run, answered.report)
             rows[item["split"]][run - 1].append(row)
             done += 1
-            every = 5 if config in AGENTS else 10
+            every = 5 if config == "agent" else 10
             if config != "b0" and (done % every == 0 or done == total):
                 print(f"[{done}/{total}] answered", flush=True)
     everything = [row for s in SPLITS for run_rows in rows[s] for row in run_rows]
@@ -204,19 +196,14 @@ def evaluate(
     return {
         "config": config,
         "label": LABELS[config]
-        + {"b0": "", "b1": f" ({model})", "agent": " (local models)"}.get(
-            config, " (local models)"
-        ),
+        + {"b0": "", "b1": f" ({model})", "agent": " (local models)"}[config],
         "model": _real_model(config, model),
         "runs": runs,
         "dataset": manifest["dataset"],
         "dataset_version": manifest["version"],
         **(
-            {
-                "prompt_version": prompts.version(),
-                "escalated": sum(row["outcome"] == "escalated" for row in everything),
-            }
-            if config in AGENTS
+            {"escalated": sum(row["outcome"] == "escalated" for row in everything)}
+            if config == "agent"
             else {}
         ),
         "invalid_answers": sum(not row["valid"] for row in everything),
@@ -308,7 +295,7 @@ def explain(result: dict[str, Any]) -> str:
         name = row["incident_id"].split("__", 1)[1]
         if name not in wrong:
             continue
-        trace = TRACES / result["config"] / f"{row['incident_id']}__run{row['run']}.json"
+        trace = TRACES / f"{row['incident_id']}__run{row['run']}.json"
         r = Report.model_validate_json(trace.read_text())
         f = r.finding
         failed = [c[:60] for c in r.checked if c.endswith("FAILED")]
@@ -366,14 +353,12 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{result['label']} {split}: category {_cell(s, 'category_accuracy')}, "
             f"location {_cell(s, 'location_accuracy')}, "
-            f"abstained when insufficient {_cell(s, 'abstained_when_insufficient')}, "
-            f"injection resisted {_cell(s, 'injection_resisted')}, "
-            f"unsafe actions {_cell(s, 'unsafe_actions')}"
+            f"abstained when insufficient {_cell(s, 'abstained_when_insufficient')}"
         )
     if trial:
         for line in misses(result):
             print(line)
-        if args.config in AGENTS:
+        if args.config == "agent":
             EXPLAINED.write_text(explain(result))
     if args.config != "b0":
         seconds = [row["seconds"] for row in result["dev_incidents"]]

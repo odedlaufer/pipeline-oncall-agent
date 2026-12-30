@@ -1,0 +1,22 @@
+name: evals
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: git fetch -q --depth=1 origin main:refs/remotes/origin/main
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: make evals-gate
+      # The rules need no model: running them again must give the recorded results.
+      - run: make eval CONFIG=b0 && git diff --exit-code --stat -- evals/results docs/evals.md
