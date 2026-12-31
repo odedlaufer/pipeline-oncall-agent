@@ -94,8 +94,17 @@ uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_c
 make eval CONFIG=b0
 ```
 
-The live lab needs Docker (6 GB is enough), Ollama with `qwen3:4b` and `qwen3:8b`, and a `.env` made
-from `.env.example`. All commands: [docs/usage.md](docs/usage.md).
+One live incident from start to end, on a Mac with Docker (6 GB is enough) and Ollama:
+
+```bash
+ollama pull qwen3:4b && ollama pull qwen3:8b
+make demo
+```
+
+It creates `.env` with new secrets, downloads a month of taxi trips, starts the lab, breaks its
+pipeline with a real commit, and shows the alert, the report and the proven fix. Then it asks whether
+to apply it. The first time also downloads and builds the container images. All commands:
+[docs/usage.md](docs/usage.md).
 
 ## The incidents
 
