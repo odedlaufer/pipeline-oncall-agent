@@ -216,6 +216,26 @@ incident:
 approve:
 	@set -a; . ./.env; set +a; uv run python -m intake approve $(ID)
 
+.PHONY: env demo demo-setup
+# Writes .env with new secrets, unless there is one.
+env:
+	@uv run -q python scripts/make_env.py
+
+# Everything the live lab needs: secrets, a month of taxi trips, a working pipeline, the containers.
+demo-setup: env
+	@[ -f data/lab_c/source/green_tripdata_2024-01.parquet ] || $(MAKE) --no-print-directory lab-c-data 2>&1 | tail -n 3
+	@[ -d data/lab_c/workspace/.git ] || $(MAKE) --no-print-directory lab-c-reset 2>&1 | tail -n 3
+	@$(MAKE) --no-print-directory up PROFILES="lab-c llm temporal" 2>&1 | tail -n 15
+
+# One incident from start to end: breaks the lab, shows the report, asks for the approval.
+demo:
+	@docker info >/dev/null 2>&1 || { echo "FAILED: Docker is not running"; exit 1; }
+	@for m in qwen3:4b qwen3:8b; do ollama list 2>/dev/null | grep "^$$m " >/dev/null || { \
+		echo "FAILED: Ollama is not running or has no $$m (ollama pull $$m)"; exit 1; }; done
+	@$(MAKE) --no-print-directory demo-setup
+	@set -a; . ./.env; set +a; \
+	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m intake demo
+
 .PHONY: judge-sample judge-score judge-calibrate
 # Calibrates the LLM judge: picks 20 development reports (from saved answers of the agent), lets a
 # person score them in the terminal (resumable), then compares the judge's scores with theirs.

@@ -113,6 +113,10 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
 
 ### On call
 
+`make demo` does all of this once, on its own: it prepares what is missing (`make demo-setup`), breaks
+the pipeline, waits for the report and asks for the approval. It uses the service below if that is
+running, and otherwise its own.
+
 `make up PROFILES="lab-c llm temporal"`, then `make oncall`, starts the on-call service. Airflow reports every
 failed run to it (`infra/airflow/plugins/oncall_alerts.py`); it waits 30 seconds for the logs,
 investigates and saves the report. The same run reported again within 15 minutes is one incident.

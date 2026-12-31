@@ -3,6 +3,8 @@
 uv run python -m intake serve          receives alerts and investigates them
 uv run python -m intake list           the latest incidents
 uv run python -m intake show ID        one report (without an id, the latest)
+uv run python -m intake approve ID     asks whether to apply a proven fix
+uv run python -m intake demo           breaks the lab and goes through all of it
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from actions.approval import NotApproved
 from gateway.client import Gateway
 from intake import show
 from intake.approve import approve
+from intake.demo import demo
 from intake.service import serve
 from intake.store import Store
 from lab.lab_c.data import LANDING_DIR, WAREHOUSE
@@ -66,13 +69,15 @@ def _serve(store: Store) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("command", choices=("serve", "list", "show", "approve"))
+    parser.add_argument("command", choices=("serve", "list", "show", "approve", "demo"))
     parser.add_argument("incident", nargs="?")
     args = parser.parse_args(argv)
     try:
         store = _store()
         if args.command == "serve":
             return _serve(store)
+        if args.command == "demo":
+            return demo(store)
         store.migrate()
         if args.command == "approve":
             return approve(store, args.incident)

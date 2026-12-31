@@ -1,0 +1,42 @@
+name: fresh clone
+
+# The lab from nothing, as make demo sets it up on a new machine: secrets, data, containers, one good
+# run and one broken run. No model and no agent. Started by hand: gh workflow run fresh-clone.yml
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      # Docker on Linux keeps file owners, unlike on a Mac: the lab's files are written both by this
+      # machine and by Airflow's user, so everything runs as root and open to all.
+      - name: set up and break the pipeline
+        run: |
+          cat > /tmp/lab.sh <<'SCRIPT'
+          set -eo pipefail
+          umask 000
+          make demo-setup
+          test "$(stat -c %a .env)" = 600
+          uv run python -m lab.scenarios break code_regression_zone_id_tinyint --day 2024-01-10
+          make check-airflow-auth
+          make check-temporal
+          docker compose --profile lab-c exec -T airflow \
+            airflow dags state lab_c_daily 2024-01-09T00:00:00+00:00 | tail -n 1 | grep -x success
+          docker compose --profile lab-c exec -T airflow \
+            airflow dags state lab_c_daily 2024-01-10T00:00:00+00:00 | tail -n 1 | grep -x failed
+          SCRIPT
+          sudo env "PATH=$PATH" bash /tmp/lab.sh
+      - name: what happened
+        if: failure()
+        run: |
+          sudo docker compose --profile '*' ps -a
+          sudo docker compose --profile '*' logs --no-color --tail=60 | tail -n 200
