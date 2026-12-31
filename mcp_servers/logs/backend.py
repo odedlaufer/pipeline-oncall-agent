@@ -16,6 +16,7 @@ from mcp_servers.common.platform import LAB_C
 from mcp_servers.logs.logql import MAX_LOOKBACK, label_value, scope, window
 
 MAX_LINES = 500
+_COLOUR = re.compile(r"\x1b\[[0-9;]*m")  # dbt colours its output
 _CARETS = re.compile(r"^[\s^~]*$")  # Python's traceback markers under a source line
 _ERROR_TEXT = re.compile(r"Traceback|Error|Exception|FAILED")
 
@@ -102,7 +103,8 @@ def pick_lines(
 def compact_event(event: dict[str, Any]) -> str:
     """An Airflow structured log event as "LEVEL event", with each exception as type: value and
     where it was raised, instead of the full frames."""
-    text = f"{str(event.get('level', '')).upper()} {event.get('event', '')}".strip()
+    message = _COLOUR.sub("", str(event.get("event", "")))
+    text = f"{str(event.get('level', '')).upper()} {message}".strip()
     for err in event.get("error_detail") or []:
         frames = err.get("frames") or [{}]
         last = frames[-1]

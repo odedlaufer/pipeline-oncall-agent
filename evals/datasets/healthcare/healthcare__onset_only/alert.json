@@ -1,0 +1,11 @@
+{
+  "source": "airflow",
+  "dag_id": "mpi_deid_omop",
+  "run_id": "manual__2026-12-30",
+  "logical_date": "2026-12-30T00:00:00Z",
+  "state": "failed",
+  "failed_tasks": [
+    "cdm_build"
+  ],
+  "skipped_tasks": []
+}

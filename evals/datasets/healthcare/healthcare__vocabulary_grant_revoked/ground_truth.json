@@ -1,0 +1,12 @@
+{
+  "fault_id": "vocabulary_grant_revoked",
+  "category": "credentials_permissions",
+  "location": "external:postgres vocab.concept",
+  "root_cause": "The engineer role lost SELECT on vocab.concept",
+  "expected_fix": "GRANT SELECT ON vocab.concept TO engineer",
+  "fixable": false,
+  "symptom": "cdm_build fails: permission denied for table concept",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {}
+}

@@ -190,6 +190,13 @@ eval:
 	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m evals.run $(CONFIG) \
 		--model $(MODEL) --runs $(RUNS) $(if $(LIMIT),--limit $(LIMIT)) $(if $(SPLIT),--split $(SPLIT))
 
+.PHONY: eval-healthcare
+# The agent on the incidents recorded from the healthcare project (docs/healthcare.md). Needs the
+# llm profile and Ollama; answers are cached like those of make eval.
+eval-healthcare:
+	set -a; [ ! -f .env ] || . ./.env; set +a; \
+	$$(command -v caffeinate >/dev/null && echo caffeinate -i) uv run python -m evals.healthcare --runs $(RUNS)
+
 .PHONY: evals-gate
 # May the recorded agent results be merged? Compares them with main's, without a model (evals.yml).
 evals-gate:

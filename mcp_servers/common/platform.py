@@ -38,4 +38,21 @@ LAB_C = Platform(
     contracts={"raw.green_trips": "raw.contract_results"},
     quarantine_table="raw.green_trips_quarantine",
 )
-PLATFORMS = {p.name: p for p in (LAB_C,)}
+# https://github.com/odedlaufer/healthcare-data-platform. The schemas that identify patients
+# (raw_phi, mpi, truth, audit) are left out on purpose.
+HEALTHCARE = Platform(
+    name="healthcare",
+    pipeline="mpi_deid_omop",
+    log_labels={"lab": "healthcare"},
+    schemas=("deid", "omop_stage", "cdm", "vocab", "ops", "marts"),
+    default_schema="cdm",
+    dags_dir="airflow/dags",
+    dbt_env={
+        "HDP_DBT_HOST": "unused",
+        "HDP_DBT_PORT": "5432",
+        "HDP_DBT_USER": "unused",
+        "HDP_DBT_PASSWORD": "unused",
+        "HDP_DBT_DBNAME": "unused",
+    },
+)
+PLATFORMS = {p.name: p for p in (LAB_C, HEALTHCARE)}

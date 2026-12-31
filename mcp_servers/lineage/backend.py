@@ -43,7 +43,9 @@ class Graph:
     nodes: dict[str, dict[str, Any]]  # key -> name, type, owner, materialized, checks, ...
     parents: dict[str, list[str]]
     children: dict[str, list[str]] = field(default_factory=dict)
-    tests: dict[str, tuple[str, str]] = field(default_factory=dict)  # test id -> (asset key, label)
+    tests: dict[str, tuple[list[str], str]] = field(
+        default_factory=dict
+    )  # test id -> (asset keys, label)
 
     def __post_init__(self) -> None:
         for child, parents in self.parents.items():
@@ -59,14 +61,18 @@ def _dbt() -> str:
 def build_graph(manifest: dict[str, Any]) -> Graph:
     nodes: dict[str, dict[str, Any]] = {}
     checks: dict[str, list[str]] = {}
-    tests: dict[str, tuple[str, str]] = {}
+    tests: dict[str, tuple[list[str], str]] = {}
     for uid, node in manifest["nodes"].items():
-        if node["resource_type"] == "test" and node.get("attached_node"):
+        if node["resource_type"] == "test":
             name = (node.get("test_metadata") or {}).get("name") or node["name"]
             column = node.get("column_name")
             label = f"{name}({column})" if column else name
-            checks.setdefault(node["attached_node"], []).append(label)
-            tests[uid] = (node["attached_node"], label)
+            # A test in its own SQL file is attached to nothing: it checks every table it reads.
+            attached = node.get("attached_node")
+            assets = [attached] if attached else manifest["parent_map"].get(uid, [])
+            tests[uid] = (assets, label)
+            for asset in assets:
+                checks.setdefault(asset, []).append(label)
     everything = {**manifest["nodes"], **manifest["sources"]}
     for uid, node in everything.items():
         if node["resource_type"] not in _ASSET_TYPES:

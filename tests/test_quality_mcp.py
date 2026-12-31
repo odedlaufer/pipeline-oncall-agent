@@ -50,7 +50,7 @@ def lineage(tmp_path_factory: pytest.TempPathFactory) -> DbtLineage:
 
 def _uid(lineage: DbtLineage, label: str, asset: str = "model.lab_c.stg_green_trips") -> str:
     graph = lineage.graph()
-    return next(uid for uid, (key, lab) in graph.tests.items() if key == asset and lab == label)
+    return next(uid for uid, (keys, lab) in graph.tests.items() if asset in keys and lab == label)
 
 
 @pytest.fixture
@@ -141,7 +141,8 @@ def test_check_results_show_what_fails_now(lab: DbtQuality) -> None:
         "unique(trip_id)": "pass",
         "not_null(pickup_zone_id)": "fail",
     }
-    assert len(body["history"]) == 6  # two builds in the window, three results each
+    # Two builds in the window. What did not fail is only in "latest".
+    assert [r["check"] for r in body["history"]] == ["not_null(pickup_zone_id)"] * 2
     assert "relationships(pickup_zone_id)" in body["checks_known"]
     assert calls[0].allowed and calls[0].error is None
 
@@ -156,7 +157,7 @@ def test_window_limits_the_history(lab: DbtQuality) -> None:
 
     (recent, old), _ = _run(lab, fn)
     assert {r["run_id"] for r in _body(recent)["history"]} == {"manual__2024-01-05"}
-    assert len(_body(old)["history"]) == 9
+    assert len(_body(old)["history"]) == 3
 
 
 def test_contract_results_for_the_raw_table(lab: DbtQuality) -> None:

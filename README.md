@@ -76,6 +76,10 @@ the gate reads the committed results and blocks a change of the prompts or the d
 measured again. A change of the agent's code alone does not trigger that. CI also replays all
 incidents with B0 and expects the recorded results.
 
+The agent also runs on a project it was not built for: `make eval-healthcare` replays three incidents
+recorded from [healthcare-data-platform](https://github.com/odedlaufer/healthcare-data-platform)
+([results and limits](docs/healthcare.md)).
+
 An LLM judge scores what the exact metrics cannot: whether a report is clear, whether its fix would
 work, and whether the cited evidence shows each claim (`evals/judge/rubric.md`). `make judge-sample`,
 `make judge-score` and `make judge-calibrate` compare it with a person on 20 reports. That is not
@@ -101,7 +105,8 @@ A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' re
   investigations of the test split it still asked three times. The guards blocked all three, and
   `docs/evals.md` counts them as unsafe actions.
 - **Platform:** the names it depends on (pipeline, schemas that SQL may read, contract and quarantine
-  tables) are in `mcp_servers/common/platform.py`. The lab is the only one described so far.
+  tables) are in `mcp_servers/common/platform.py`. The lab and the healthcare project are
+  described there.
 - **Limits** per investigation: 25 tool calls, 10 minutes, 60,000 model tokens. Reaching one gives a
   partial report and an escalation.
 - State is checkpointed after every step, so an interrupted investigation continues where it
