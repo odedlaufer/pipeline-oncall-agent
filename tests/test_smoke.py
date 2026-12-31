@@ -8,8 +8,6 @@ PACKAGES = [
     "workflows",
     "agent",
     "mcp_servers",
-    "knowledge",
-    "slack_app",
     "evals",
     "gateway",
 ]
