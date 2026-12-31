@@ -440,6 +440,8 @@ services:
       - "127.0.0.1:58233:8080"
     depends_on:
       temporal: {condition: service_healthy}
+      # up --wait takes a job that has finished for a crash, unless a service waits for its end.
+      temporal-namespace: {condition: service_completed_successfully}
     restart: unless-stopped
 
 volumes:
