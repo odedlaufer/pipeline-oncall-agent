@@ -55,3 +55,15 @@ def test_expected_profiles() -> None:
 
 def test_ci_never_starts_schedulers_or_shippers() -> None:
     assert in_profile("ci").isdisjoint({"airflow", "alloy", "litellm", "langfuse-worker"})
+
+
+def test_a_service_waits_for_the_end_of_every_one_off_job() -> None:
+    """Otherwise docker compose up --wait reports a job that finished in time as a failure."""
+    jobs = {name for name, service in SERVICES.items() if service.get("restart") == "no"}
+    awaited = {
+        name
+        for service in SERVICES.values()
+        for name, on in (service.get("depends_on") or {}).items()
+        if on["condition"] == "service_completed_successfully"
+    }
+    assert jobs and jobs <= awaited

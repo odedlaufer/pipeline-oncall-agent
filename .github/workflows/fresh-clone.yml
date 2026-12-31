@@ -1,8 +1,15 @@
 name: fresh clone
 
 # The lab from nothing, as make demo sets it up on a new machine: secrets, data, containers, one good
-# run and one broken run. No model and no agent. Started by hand: gh workflow run fresh-clone.yml
+# run and one broken run. No model and no agent. Also by hand: gh workflow run fresh-clone.yml
 on:
+  pull_request:
+    paths:
+      - docker-compose.yml
+      - infra/**
+      - .env.example
+      - scripts/make_env.py
+      - .github/workflows/fresh-clone.yml
   workflow_dispatch:
 
 permissions:
