@@ -28,6 +28,10 @@ later Prefect, Spark, ClickHouse) already exist in other portfolio projects.
 | Code actions | GitHub API |
 | Incident store | PostgreSQL (shared) |
 
+Not built in the end (2026-12-31): LanceDB, since the agent has no search over past incidents; Slack
+([ADR-006](ADR-006-terminal-instead-of-slack.md)); the GitHub API
+([ADR-008](ADR-008-approved-fixes-in-the-local-repository.md)); and a hosted model.
+
 ## Implementation notes (Phase 0)
 
 - **Ollama runs natively on macOS**, not in Docker: Docker on macOS has no GPU (Metal) access.

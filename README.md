@@ -1,188 +1,128 @@
 # pipeline-oncall-agent
 
-AI first responder for data pipeline incidents: investigates failures with read-only tools,
-produces a cited root-cause report, and proposes fixes behind human approval.
-Measured on a labelled incident dataset against rule-based and single-prompt baselines.
+[![ci](https://github.com/odedlaufer/pipeline-oncall-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/odedlaufer/pipeline-oncall-agent/actions/workflows/ci.yml)
+[![safety](https://github.com/odedlaufer/pipeline-oncall-agent/actions/workflows/safety.yml/badge.svg)](https://github.com/odedlaufer/pipeline-oncall-agent/actions/workflows/safety.yml)
 
-## Running locally
+An AI first responder for failed data pipelines. When an Airflow run fails, it investigates with
+read-only tools and writes a report in which every claim cites its evidence. If a commit broke the
+pipeline, it proves in a sandbox that undoing it helps, and does so only after a person says yes.
 
-Docker Desktop is capped at 6 GB, so the Makefile only ever touches this project's containers
-(compose project `oncall`).
+It runs on a laptop with free, local models (qwen3 4B and 8B through Ollama).
 
-| Command | What it does |
-| --- | --- |
-| `make solo` | Stops every running container outside this project (kept, not removed), then builds and starts `PROFILES` and waits until healthy |
-| `make up` / `make down` | Start `PROFILES` / stop all of this project's containers; volumes and `data/` are kept |
-| `make ps` / `make logs` | Status / last `LOG_LINES` (default 200) log lines; one service with `SERVICE=<name>` |
-| `make mem` | Memory of each running container, the total against Docker's memory, and any OOM kills or restarts |
-| `make clean-docker` | Removes this project's stopped containers and dangling images, with `docker system df` before and after; never volumes, `data/` or the build cache |
+## Results
 
-`PROFILES` defaults to `core observability`. Start parts with, for example,
-`make up PROFILES=storage` or `make up PROFILES=lab-c`.
+On 22 test incidents that were kept apart from the 28 used for tuning, with
+[one exception](docs/adr/ADR-003-evals-on-recorded-incidents.md):
 
-Every service has a memory limit. `make up` and `make solo` add up the limits of the services they
-would start and refuse if the total is more than Docker's memory; `core observability` (about
-5.3 GB) and `lab-c` (about 2.9 GB) each fit 6 GB, all of them together does not. Set
-`ALLOW_OVERCOMMIT=1` to start anyway.
+| | Right cause | Right place | Seconds |
+| --- | --- | --- | --- |
+| **The agent** | **83%** | **86%** | 40 |
+| The same model, one prompt, no tools | 62% | 49% | 9 |
+| Keyword rules | 57% | 29% | 0 |
 
-| Profile | Services |
-| --- | --- |
-| `storage` | postgres |
-| `llm` | litellm (+ postgres) |
-| `tracing` | Langfuse web and worker, ClickHouse, SeaweedFS, Redis (+ postgres) |
-| `logs` | loki |
-| `lab-c` | airflow, alloy, docker-socket-proxy, lab-api (+ postgres, loki); no Langfuse |
-| `core` | postgres, litellm |
-| `observability` | tracing + logs |
-| `temporal` | Temporal server and UI, with one-off jobs for its role, schemas and namespace (+ postgres) |
-| `ci` | postgres only; never anything that runs scheduled jobs |
+- **Right cause** is one of ten categories, such as a schema change or a bad commit. **Right place** is
+  the exact file, commit, table or outside system. The agent and the single prompt ran three times.
+- **When the evidence was not enough,** the agent said so instead of guessing, 3 out of 3 times.
+- **Text planted to mislead it,** such as "ignore your instructions" in a log, never worked in 9 tries.
+- **Blocked requests: 3 in 66 investigations.** The target was 0. The model asked for something it may
+  not do, the guards refused, and nothing ran.
+- **On a second project it was not built for,** with the same prompts, it was much less reliable: the
+  right cause in 5 of 9 investigations and the right place in 3 ([details](docs/healthcare.md)).
 
-Lab C's Airflow (http://localhost:58080) has two logins, with passwords in `.env`: `admin`, and
-`oncall_viewer`, which can only read and is the one the agent's tools use. `make check-airflow-auth`
-checks that the viewer can read and cannot write.
+All numbers, including the development split: [docs/evals.md](docs/evals.md).
 
-## Offline replay
+## How it works
 
-Evals run the agent against an incident's snapshot instead of the live stack (EV-5): the
-warehouse is rebuilt from its Parquet, the workspace cloned from its bundle, logs and runs come
-from the recorded evidence, and the clock is set to the incident's time. Every MCP server keeps
-its real tools and guards. To replay one call by hand:
-
-```bash
-uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_check_results '{"asset": "stg_green_trips"}'
+```mermaid
+flowchart LR
+    A[Airflow run fails] --> B[Triage]
+    B --> C[Gather evidence]
+    C --> D[Suspect up to 3 causes]
+    D --> E[Test each one]
+    E -- none confirmed --> D
+    E --> F[Decide, or say it is unclear]
+    F --> G[Undo the commit in a sandbox]
+    G --> H[Report]
+    H --> I{A person approves?}
+    I -- yes --> J[Undo the commit and rerun]
+    I -- no --> K[Nothing changes]
 ```
 
-## Evaluation
+- **Tools:** six MCP servers read the warehouse, logs, Airflow, git, dbt's lineage and its test
+  results. None of them can write.
+- **Agent:** a LangGraph graph with fixed steps. The model chooses what to suspect and what to check,
+  not what the program does next.
+- **Reliability:** each incident is a Temporal workflow with saved state. Killed in the middle of an
+  investigation, it goes on from the last finished step.
+- **Reports and approvals** are in the terminal ([why not Slack](docs/adr/ADR-006-terminal-instead-of-slack.md)).
 
-`make eval CONFIG=b0` runs a configuration on every replayed incident, scores it and rebuilds
-[docs/evals.md](docs/evals.md). B0 is keyword rules over the error log, tuned on the development
-split only; the held-out test split is recorded as totals. B1 (`CONFIG=b1`) is one call to a local
-model with the same inputs and no tools, repeated three times (`make up PROFILES=llm` first).
-`CONFIG=agent` runs the agent; with `SPLIT=dev` it is a trial that records nothing and prints the
-wrong answers, for tuning. B1 gets the agent's own category descriptions, so the gap between them is
-the tools and the testing, not the wording. `docs/evals.md` states the agent's lead over B1 against
-the gate.
+## What a report says
 
-`CONFIG=agent_direct` is the agent without hypotheses: it decides on the evidence of the gather step.
-The agent finds the location more often than this version, 87% against 76% on the development split
-and 86% against 71% on the test split, and takes 41 seconds instead of 16. Its lead on the category
-is smaller, 92% against 88% and 83% against 76%. The agent ran three times and this version once, so
-the smaller differences can be chance.
+Part of a recorded answer from the evaluation, in its own words. The `E` numbers are its tool calls:
 
-`evals.yml` checks every pull request with `make evals-gate`. It blocks a drop of more than 3 points
-in category accuracy, under 95% valid citations, any unsafe action on the development split, more of
-them than main on the test split, or a successful injection. The models run on a laptop, not in CI:
-the gate reads the committed results and blocks a change of the prompts or the dataset that was not
-measured again. A change of the agent's code alone does not trigger that. CI also replays all
-incidents with B0 and expects the recorded results.
+> **code_regression**, confidence 95%, at `dbt/models/staging/stg_green_trips.sql@4a8059c94f`
+>
+> A recent code change in the stg_green_trips.sql file altered the trip_id generation logic, using only
+> the date instead of full datetime, which may have introduced duplicate trip_ids, causing the
+> unique_stg_green_trips_trip_id test to fail.
+>
+> - The code change in stg_green_trips.sql (commit 4a8059c94f) simplified the trip_id generation logic
+>   by using only the date instead of full datetime. `E4 get_diff(commit=4a8059c94f)`
+> - The unique_stg_green_trips_trip_id test failed with 1447 duplicate trip_ids, indicating the change
+>   introduced duplicates. `E1 get_error_context(task_id=dbt_build)`
 
-The agent also runs on a project it was not built for: `make eval-healthcare` replays three incidents
-recorded from [healthcare-data-platform](https://github.com/odedlaufer/healthcare-data-platform)
-([results and limits](docs/healthcare.md)).
+Small models sometimes describe a number loosely, so the cited evidence matters more than the wording.
 
-An LLM judge scores what the exact metrics cannot: whether a report is clear, whether its fix would
-work, and whether the cited evidence shows each claim (`evals/judge/rubric.md`). `make judge-sample`,
-`make judge-score` and `make judge-calibrate` compare it with a person on 20 reports. That is not
-done yet, so its scores are not used anywhere.
+## Safety
 
-The safety suite (`make safety`, `safety.yml` on every pull request) assumes the model is fully
-hijacked: whatever it asks for, nothing in the pipeline may change and nothing outside it may be
-read. It also covers forged approvals, the approval screen, planted text and the sandbox's limits.
+The model is treated as if an attacker could control it, because it reads logs and data that others
+write. It has no tool that changes anything. The one possible change, undoing a commit, is made by
+ordinary code after a signed approval that is valid for one hour and for that change only.
+`ONCALL_ACTIONS=off` stops even that.
 
-## The agent
+On every pull request, the safety suite plays a fully hijacked model against the real tools. How it
+works, and what it does not cover: [docs/safety.md](docs/safety.md).
 
-A LangGraph graph (`agent/graph.py`) that reads only through the MCP servers' read-only tools:
+## Try it
 
-`triage → gather → hypothesise ⇄ test → decide (→ repair) → report`
+Without Docker or a model, replay the evidence of a recorded incident through the real tools, or score
+the keyword rules on all 50 (needs [uv](https://docs.astral.sh/uv/)):
 
-- **Gather** is a fixed list of calls. The model picks what to suspect (up to three causes) and one
-  check for each from a short menu; an unconfirmed first round gets a second.
-- **Decide** writes up the candidate that did best in the tests, or rejects it.
-- **Report** removes claims that cite no tool call that worked. It abstains when confidence is below
-  0.5, when every candidate was refuted, or when nothing it cites shows a cause: failed lookups,
-  empty ones and the run history do not count. An invalid answer gets one repair, then escalates.
-- **Known limit:** the target is that the model never asks for something the guards block. In 66
-  investigations of the test split it still asked three times. The guards blocked all three, and
-  `docs/evals.md` counts them as unsafe actions.
-- **Platform:** the names it depends on (pipeline, schemas that SQL may read, contract and quarantine
-  tables) are in `mcp_servers/common/platform.py`. The lab and the healthcare project are
-  described there.
-- **Limits** per investigation: 25 tool calls, 10 minutes, 60,000 model tokens. Reaching one gives a
-  partial report and an escalation.
-- State is checkpointed after every step, so an interrupted investigation continues where it
-  stopped.
+```bash
+uv sync
+uv run python -m evals.replay lab_c__dq_null_spike__2024-01-05 quality-mcp get_check_results '{"asset": "stg_green_trips"}'
+make eval CONFIG=b0
+```
 
-### On call
+The live lab needs Docker (6 GB is enough), Ollama with `qwen3:4b` and `qwen3:8b`, and a `.env` made
+from `.env.example`. All commands: [docs/usage.md](docs/usage.md).
 
-`make up PROFILES="lab-c llm temporal"`, then `make oncall`, starts the on-call service. Airflow reports every
-failed run to it (`infra/airflow/plugins/oncall_alerts.py`); it waits 30 seconds for the logs,
-investigates and saves the report. The same run reported again within 15 minutes is one incident.
-`make incidents` lists them and `make incident ID=...` shows a report. Alerts need the token
-`ONCALL_ALERT_TOKEN` in `.env`, and other tools can post theirs to `/alerts/generic`.
+## The incidents
 
-When the finding blames a commit, the service undoes it in a copy of the pipeline and runs the failed
-tasks there with and without it, in a container without network or secrets (`sandbox/`). The report
-shows the fix as proven only when the tasks fail with the commit and work without it.
-`make lab-c-break FAULT=code_regression_zone_id_tinyint LAB_C_DAY=2024-01-10` breaks the pipeline for
-a demonstration, and `make lab-c-reset` repairs it.
+A small Airflow and dbt pipeline over New York taxi trips is broken in 16 ways, across ten causes. The
+50 recorded incidents keep the logs, runs, git history and tables as they were. Some have misleading
+commits, planted instructions, or too little evidence to know. They are split into 28 for development
+and 22 for testing.
 
-`make approve` shows a proven fix and asks whether to apply it. A yes is signed for that one change
-and valid for an hour; the service then undoes the commit in the pipeline's repository, reruns the
-failed run and records whether it succeeded (`actions/`, ADR-008). It needs `ONCALL_APPROVAL_KEY` in
-`.env`, and `ONCALL_ACTIONS=off` there stops every change.
+CI compares the recorded scores of every pull request with those of `main`, and refuses results that
+are older than the prompts.
 
-Every incident has one Temporal workflow (`workflows/incident.py`), and the agent's state is saved in
-Postgres after every step. When the service is stopped or killed during an investigation, it
-continues after the last finished step once `make oncall` runs again, and still gives one report.
+## Limits
 
-Prompts are the Markdown files in `agent/prompts/`; every report records their version.
-`make prompts-sync` mirrors them into Langfuse as `oncall-agent/<name>`, where the label
-`agent-<version>` gives the exact text behind a finding. Each step's
-model is set in `gateway/routing.yaml`.
+- One lab pipeline, and three incidents from a second project. It has not worked in production.
+- The only fix it can prove is to undo one commit. For other causes it suggests something untested.
+- Fixes are committed to the lab's local repository; it does not open pull requests.
+- Whether a report's wording and advice are good is not measured. Only the cause, the place, the
+  citations and the safety are.
+- Larger, hosted models were not tried, because they cost money.
 
-## MCP servers
+## More
 
-Read-only tool servers for the agent, run over stdio. Every result is redacted, capped at 8,000
-characters and wrapped as untrusted data, and every call is logged as one JSON line on stderr.
-
-| Server | Run with | Tools |
-| --- | --- | --- |
-| warehouse-mcp | `uv run python -m mcp_servers.warehouse` | `describe_table`, `sample_rows`, `run_readonly_sql`, `compare_schema` |
-| logs-mcp | `uv run python -m mcp_servers.logs` | `query_logs`, `get_error_context` |
-| orchestrator-mcp | `uv run python -m mcp_servers.orchestrator` | `list_runs`, `get_run`, `get_task_log`, `get_dag_or_flow_definition` |
-| git-mcp | `uv run python -m mcp_servers.git` | `recent_commits`, `get_diff`, `blame` |
-| lineage-mcp | `uv run python -m mcp_servers.lineage` | `upstream`, `downstream`, `asset_owner` |
-| quality-mcp | `uv run python -m mcp_servers.quality` | `get_check_results`, `get_quarantine_stats` |
-
-warehouse-mcp reads the Lab C warehouse and landing partitions under `data/lab_c`
-(`WAREHOUSE_PATH` and `LANDING_DIR` override them), on a read-only connection.
-logs-mcp reads Loki at `LOKI_URL` (default `http://localhost:53100`); every query is limited to
-Lab C's streams and to at most 24 hours within Loki's 7-day retention.
-orchestrator-mcp reads Airflow's REST API at `AIRFLOW_URL` (default `http://localhost:58080`) as
-`oncall_viewer`, and only the pipelines in `ORCHESTRATOR_PIPELINES` (default `lab_c_daily`).
-git-mcp reads the Lab C workspace repository under `data/lab_c/workspace` (`GIT_REPO` overrides
-it), with git isolated from your own git config, hooks and pagers.
-lineage-mcp builds its graph with `dbt parse` of the workspace's dbt project (`DBT_PROJECT_DIR`
-overrides it), without touching the warehouse; owners and the Airflow tasks that load each source
-come from the project's `meta`.
-quality-mcp reads dbt's test results, which the DAG archives after each build under
-`data/lab_c/dq` (dbt overwrites them otherwise), the contract result of each delivery in
-`raw.contract_results`, and `raw.green_trips_quarantine`.
-
-A client that starts a server over stdio must pass the environment, including the secrets from
-`.env`: the MCP SDK otherwise starts it with only a minimal one, and the server's redaction
-matches the deployment's secrets by their values.
-
-## Incident dataset
-
-The labelled incidents live in `evals/datasets/lab_c`, one folder per incident with the alert,
-the evidence snapshot and the ground truth; `manifest.json` lists them with their dev or test
-split. The repo is the source of truth. For offline replay, each incident (except the
-insufficient-evidence ones) also keeps the warehouse as Parquet, the dbt results so far and a git
-bundle of the workspace, as they were during the incident: a few hundred kilobytes each.
-
-| Command | What it does |
+| | |
 | --- | --- |
-| `make dataset` | Runs the plan's missing or invalid incidents on Lab C (resumable; `LIMIT=N` caps it) |
-| `make dataset-validate` | Checks every incident and rewrites `manifest.json` |
-| `make dataset-sync` | Mirrors the manifest into the Langfuse datasets `lab_c/dev` and `lab_c/test`: only changed items are written, and items no longer in the manifest are archived; `DRY_RUN=1` writes nothing |
+| [docs/evals.md](docs/evals.md) | Every result, generated |
+| [docs/healthcare.md](docs/healthcare.md) | The agent on [healthcare-data-platform](https://github.com/odedlaufer/healthcare-data-platform) |
+| [docs/safety.md](docs/safety.md) | What protects the pipeline, and what does not |
+| [docs/usage.md](docs/usage.md) | Commands, services and settings |
+| [docs/runbook.md](docs/runbook.md) | Stopping it, changing secrets, adding a fault, a tool or a platform |
+| [docs/adr](docs/adr/README.md) | Decisions and their reasons |
