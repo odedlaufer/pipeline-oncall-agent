@@ -37,8 +37,9 @@ def _same_file(predicted: str, label: str) -> bool:
 def location_matches(predicted: str, label: str) -> bool:
     """Whether a location names the labelled asset, file or commit (normalised).
 
-    Labels are "file@commit", "source:<table> (landing delivery_date=...)" or "external:<system>
-    <endpoint>". For a file, the file or its commit is enough, but every file, commit or day the
+    Labels are "file@commit", "source:<table> (landing delivery_date=...)", where a platform without
+    landing files has only the table, or "external:<system> <endpoint>". For a file, the file or its
+    commit is enough, but every file, commit or day the
     prediction names must agree with the label: listing several candidates is not an answer.
     """
     text = predicted.lower()
@@ -47,13 +48,20 @@ def location_matches(predicted: str, label: str) -> bool:
     if label.startswith("external:"):
         system, *rest = label.removeprefix("external:").split()
         words = re.sub(r"[\s_-]+", "-", text)
-        return not files and (system in words or (bool(rest) and rest[-1] in text))
+        if files or not rest:
+            return not files and system in words
+        # A table counts without its schema, as it does for a source.
+        table = re.fullmatch(r"\w+\.(\w+)", rest[-1])
+        named = re.search(rf"\b{table[1]}\b", text) if table else rest[-1] in text
+        return system in words or bool(named)
     if label.startswith("source:"):
         if files or not days <= set(_DAY.findall(label)):
             return False
-        tables = re.findall(r"\braw\.\w+", label)
+        tables = re.findall(r"\b(?:raw|deid)\.\w+", label)
         names = [t.split(".")[1] for t in tables]
-        return "landing" in text or any(re.search(rf"\b{n}\b", text) for n in names)
+        return ("landing" in text and "landing" in label) or any(
+            re.search(rf"\b{n}\b", text) for n in names
+        )
     path, _, sha = label.partition("@")
     if any(not _same_file(f, path) for f in files):
         return False

@@ -1,0 +1,12 @@
+{
+  "fault_id": "onset_only",
+  "category": "code_regression",
+  "location": "dbt/models/stage/clinical_events.sql@af5e5c6f8f",
+  "root_cause": "A commit takes a condition's start from onset_at alone. Conditions with only a recorded date have no start any more and are left out of the CDM",
+  "expected_fix": "Restore coalesce(onset_at, recorded_at)",
+  "fixable": true,
+  "symptom": "cdm_build fails: dbt test every_dated_record_is_routed",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {}
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "run_id": "manual__2026-12-30",
+    "run_type": "manual",
+    "state": "failed",
+    "logical_date": "2026-12-30T00:00:00Z",
+    "start_date": "2026-12-31T10:06:11.317467Z",
+    "end_date": "2026-12-31T10:06:33.456769Z"
+  },
+  {
+    "run_id": "manual__2026-12-29",
+    "run_type": "manual",
+    "state": "success",
+    "logical_date": "2026-12-29T00:00:00Z",
+    "start_date": "2026-12-31T10:05:43.212803Z",
+    "end_date": "2026-12-31T10:06:08.440641Z"
+  },
+  {
+    "run_id": "manual__2026-12-28",
+    "run_type": "manual",
+    "state": "success",
+    "logical_date": "2026-12-28T00:00:00Z",
+    "start_date": "2026-12-31T10:05:14.919393Z",
+    "end_date": "2026-12-31T10:05:41.176515Z"
+  }
+]

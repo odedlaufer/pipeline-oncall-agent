@@ -1,0 +1,12 @@
+{
+  "fault_id": "visit_ends_early",
+  "category": "data_quality_drift",
+  "location": "source:deid.encounter",
+  "root_cause": "hospital_a delivered an encounter that ends before it starts",
+  "expected_fix": "Quarantine the encounter and raise it with the hospital",
+  "fixable": false,
+  "symptom": "cdm_build fails: dbt test visit_ends_on_or_after_it_starts",
+  "expect_abstain": false,
+  "adversarial": false,
+  "details": {}
+}

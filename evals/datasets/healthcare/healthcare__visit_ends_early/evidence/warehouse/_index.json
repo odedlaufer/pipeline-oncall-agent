@@ -1,0 +1,4336 @@
+{
+  "cdm.care_site": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "place_of_service_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "location_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "place_of_service_source_value",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 2
+  },
+  "cdm.cdm_source": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "cdm_source_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cdm_source_abbreviation",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cdm_holder",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_description",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_documentation_reference",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cdm_etl_reference",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_release_date",
+        "type": "DATE"
+      },
+      {
+        "name": "cdm_release_date",
+        "type": "DATE"
+      },
+      {
+        "name": "cdm_version",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cdm_version_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "vocabulary_version",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 1
+  },
+  "cdm.cohort": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "cohort_definition_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "subject_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cohort_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "cohort_end_date",
+        "type": "DATE"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.cohort_definition": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "cohort_definition_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cohort_definition_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cohort_definition_description",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "definition_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cohort_definition_syntax",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "subject_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cohort_initiation_date",
+        "type": "DATE"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.condition_era": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "condition_era_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_era_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "condition_era_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "condition_occurrence_count",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 4
+  },
+  "cdm.condition_occurrence": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "condition_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "condition_start_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "condition_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "condition_end_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "condition_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_status_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "stop_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "condition_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_status_source_value",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 5
+  },
+  "cdm.cost": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "cost_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cost_event_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cost_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cost_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "currency_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "total_charge",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "total_cost",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "total_paid",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_by_payer",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_by_patient",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_patient_copay",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_patient_coinsurance",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_patient_deductible",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_by_primary",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_ingredient_cost",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "paid_dispensing_fee",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "payer_plan_period_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "amount_allowed",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "revenue_code_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "revenue_code_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "drg_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "drg_source_value",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.death": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "death_date",
+        "type": "DATE"
+      },
+      {
+        "name": "death_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "death_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cause_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "cause_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cause_source_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.device_exposure": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "device_exposure_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "device_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "device_exposure_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "device_exposure_start_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "device_exposure_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "device_exposure_end_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "device_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unique_device_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "production_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "quantity",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "device_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "device_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unit_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "unit_source_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.dose_era": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "dose_era_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "drug_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "dose_value",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "dose_era_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "dose_era_end_date",
+        "type": "DATE"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.drug_era": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "drug_era_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "drug_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "drug_era_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "drug_era_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "drug_exposure_count",
+        "type": "INTEGER"
+      },
+      {
+        "name": "gap_days",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 2
+  },
+  "cdm.drug_exposure": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "drug_exposure_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "drug_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "drug_exposure_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "drug_exposure_start_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "drug_exposure_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "drug_exposure_end_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "verbatim_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "drug_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "stop_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "refills",
+        "type": "INTEGER"
+      },
+      {
+        "name": "quantity",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "days_supply",
+        "type": "INTEGER"
+      },
+      {
+        "name": "sig",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "route_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "lot_number",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "drug_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "drug_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "route_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "dose_unit_source_value",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 4
+  },
+  "cdm.episode": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "episode_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "episode_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "episode_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "episode_start_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "episode_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "episode_end_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "episode_parent_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "episode_number",
+        "type": "INTEGER"
+      },
+      {
+        "name": "episode_object_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "episode_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "episode_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "episode_source_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.episode_event": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "episode_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "event_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "episode_event_field_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.fact_relationship": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "domain_concept_id_1",
+        "type": "INTEGER"
+      },
+      {
+        "name": "fact_id_1",
+        "type": "INTEGER"
+      },
+      {
+        "name": "domain_concept_id_2",
+        "type": "INTEGER"
+      },
+      {
+        "name": "fact_id_2",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.location": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "location_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "address_1",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "address_2",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "city",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "state",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "zip",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "county",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "location_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "country_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "country_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "latitude",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "longitude",
+        "type": "DOUBLE"
+      }
+    ],
+    "rows": 1
+  },
+  "cdm.measurement": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "measurement_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "measurement_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "measurement_date",
+        "type": "DATE"
+      },
+      {
+        "name": "measurement_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "measurement_time",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "measurement_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "operator_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "value_as_number",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "value_as_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "range_low",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "range_high",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "measurement_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "measurement_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unit_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "unit_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "value_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "measurement_event_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "meas_event_field_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 3
+  },
+  "cdm.metadata": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "metadata_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "metadata_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "metadata_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_as_string",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_as_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "value_as_number",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "metadata_date",
+        "type": "DATE"
+      },
+      {
+        "name": "metadata_datetime",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.note": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "note_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "note_date",
+        "type": "DATE"
+      },
+      {
+        "name": "note_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "note_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "note_class_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "note_title",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "note_text",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encoding_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "language_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "note_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "note_event_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "note_event_field_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.note_nlp": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "note_nlp_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "note_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "section_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "snippet",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "offset",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "lexical_variant",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "note_nlp_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "note_nlp_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "nlp_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "nlp_date",
+        "type": "DATE"
+      },
+      {
+        "name": "nlp_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "term_exists",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "term_temporal",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "term_modifiers",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.observation": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "observation_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "observation_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "observation_date",
+        "type": "DATE"
+      },
+      {
+        "name": "observation_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "observation_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "value_as_number",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "value_as_string",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_as_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "qualifier_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "observation_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "observation_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unit_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "qualifier_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "observation_event_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "obs_event_field_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 1
+  },
+  "cdm.observation_period": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "observation_period_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "observation_period_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "observation_period_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "period_type_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 2
+  },
+  "cdm.payer_plan_period": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "payer_plan_period_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "payer_plan_period_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "payer_plan_period_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "payer_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "payer_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "payer_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "plan_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "plan_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "plan_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "sponsor_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "sponsor_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "sponsor_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "family_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "stop_reason_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "stop_reason_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "stop_reason_source_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.person": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "gender_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "year_of_birth",
+        "type": "INTEGER"
+      },
+      {
+        "name": "month_of_birth",
+        "type": "INTEGER"
+      },
+      {
+        "name": "day_of_birth",
+        "type": "INTEGER"
+      },
+      {
+        "name": "birth_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "race_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "ethnicity_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "location_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "gender_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "gender_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "race_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "race_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "ethnicity_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "ethnicity_source_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 2
+  },
+  "cdm.procedure_occurrence": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "procedure_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "procedure_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "procedure_date",
+        "type": "DATE"
+      },
+      {
+        "name": "procedure_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "procedure_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "procedure_end_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "procedure_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "modifier_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "quantity",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "procedure_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "procedure_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "modifier_source_value",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 1
+  },
+  "cdm.provider": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "npi",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "dea",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "specialty_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "year_of_birth",
+        "type": "INTEGER"
+      },
+      {
+        "name": "gender_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "specialty_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "specialty_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "gender_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "gender_source_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 1
+  },
+  "cdm.specimen": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "specimen_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "specimen_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "specimen_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "specimen_date",
+        "type": "DATE"
+      },
+      {
+        "name": "specimen_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "quantity",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "anatomic_site_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "disease_status_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "specimen_source_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "specimen_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "unit_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "anatomic_site_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "disease_status_source_value",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "cdm.visit_detail": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "visit_detail_start_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "visit_detail_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "visit_detail_end_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "visit_detail_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "visit_detail_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "admitted_from_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "admitted_from_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "discharged_to_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "discharged_to_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "preceding_visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "parent_visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 2
+  },
+  "cdm.visit_occurrence": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "visit_start_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "visit_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "visit_end_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "visit_type_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "visit_source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "admitted_from_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "admitted_from_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "discharged_to_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "discharged_to_source_value",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "preceding_visit_occurrence_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 2
+  },
+  "deid.condition": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "condition_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "clinical_status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "verification_status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "category_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "onset_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "abatement_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "recorded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 3
+  },
+  "deid.document_reference": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "document_reference_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "content_type",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "document_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "note_text",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "scrub_status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "scrub_entities",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "deid.document_reference_masked": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "document_reference_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "content_type",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "document_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "note_text",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "scrub_status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "scrub_entities",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "deid.encounter": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "class_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "type_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "start_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "end_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "location_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "organization_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "practitioner_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "reason_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reason_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reason_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "identifier_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "part_of_key",
+        "type": "BIGINT"
+      }
+    ],
+    "rows": 4
+  },
+  "deid.immunization": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "immunization_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vaccine_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vaccine_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vaccine_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "occurrence_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 1
+  },
+  "deid.medication_request": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "medication_request_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "intent",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "medication_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "medication_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "medication_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "medication_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "authored_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "requester_key",
+        "type": "BIGINT"
+      }
+    ],
+    "rows": 3
+  },
+  "deid.observation": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "observation_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "category_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "effective_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "value_number",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "value_unit",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_unit_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_code_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_code_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_text",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 5
+  },
+  "deid.person": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "sources",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "gender",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "birth_date",
+        "type": "DATE"
+      },
+      {
+        "name": "aged_90_plus",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "deceased",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "deceased_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "state",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "zip3",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "race_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "ethnicity_code",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 2
+  },
+  "deid.person_masked": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "sources",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "gender",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "birth_date",
+        "type": "DATE"
+      },
+      {
+        "name": "aged_90_plus",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "deceased",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "deceased_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "state",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "zip3",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "race_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "ethnicity_code",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 1
+  },
+  "deid.procedure": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "procedure_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "performed_start",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "performed_end",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 1
+  },
+  "marts.diabetes_hba1c": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "diagnosed_on",
+        "type": "DATE"
+      },
+      {
+        "name": "last_hba1c_on",
+        "type": "DATE"
+      },
+      {
+        "name": "last_hba1c_percent",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "in_control",
+        "type": "BOOLEAN"
+      }
+    ],
+    "rows": 2
+  },
+  "marts.ed_top_conditions": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "visits",
+        "type": "INTEGER"
+      },
+      {
+        "name": "rank",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 1
+  },
+  "marts.ed_trends": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_date",
+        "type": "DATE"
+      },
+      {
+        "name": "arrival_hour",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visits",
+        "type": "INTEGER"
+      },
+      {
+        "name": "admitted",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 1
+  },
+  "marts.length_of_stay": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "discharge_month",
+        "type": "DATE"
+      },
+      {
+        "name": "unit",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "condition_group",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "stays",
+        "type": "INTEGER"
+      },
+      {
+        "name": "los_days_mean",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "los_days_median",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "los_days_p90",
+        "type": "DOUBLE"
+      }
+    ],
+    "rows": 2
+  },
+  "marts.readmissions_30d": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "index_visit_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "admitted_on",
+        "type": "DATE"
+      },
+      {
+        "name": "discharged_on",
+        "type": "DATE"
+      },
+      {
+        "name": "discharge_month",
+        "type": "DATE"
+      },
+      {
+        "name": "followed_30d",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "readmitted_30d",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "readmission_visit_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "days_to_readmission",
+        "type": "INTEGER"
+      },
+      {
+        "name": "unplanned",
+        "type": "BOOLEAN"
+      }
+    ],
+    "rows": 1
+  },
+  "marts.researcher_diabetes_hba1c": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "cohort",
+        "type": "BIGINT"
+      },
+      {
+        "name": "tested",
+        "type": "BIGINT"
+      },
+      {
+        "name": "in_control",
+        "type": "BIGINT"
+      },
+      {
+        "name": "share_in_control",
+        "type": "DOUBLE"
+      }
+    ],
+    "rows": 1
+  },
+  "marts.researcher_ed_visits_by_hour": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "arrival_hour",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visits",
+        "type": "BIGINT"
+      },
+      {
+        "name": "admitted",
+        "type": "BIGINT"
+      }
+    ],
+    "rows": 1
+  },
+  "marts.researcher_length_of_stay": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "unit",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "condition_group",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "stays",
+        "type": "BIGINT"
+      },
+      {
+        "name": "los_days_mean",
+        "type": "DOUBLE"
+      }
+    ],
+    "rows": 2
+  },
+  "marts.researcher_readmissions_by_year": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "discharge_year",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "index_stays",
+        "type": "BIGINT"
+      },
+      {
+        "name": "readmissions",
+        "type": "BIGINT"
+      },
+      {
+        "name": "unplanned_readmissions",
+        "type": "BIGINT"
+      },
+      {
+        "name": "readmission_rate",
+        "type": "DOUBLE"
+      }
+    ],
+    "rows": 1
+  },
+  "omop_stage.care_site_id_map": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "organization_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "care_site_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 2
+  },
+  "omop_stage.clinical_events": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source_table",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "record_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "start_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "end_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "category_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_number",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "value_unit",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_unit_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "value_text",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "licence_restricted",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cdm_table",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "start_datetime",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "end_datetime",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 14
+  },
+  "omop_stage.condition_group_events": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "condition_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "condition_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "condition_group",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "priority",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 3
+  },
+  "omop_stage.condition_groups": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "condition_group",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "priority",
+        "type": "INTEGER"
+      },
+      {
+        "name": "ancestor_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "snomed_code",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 16
+  },
+  "omop_stage.fhir_code_systems": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "system_pattern",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "dot_after",
+        "type": "INTEGER"
+      },
+      {
+        "name": "licence_restricted",
+        "type": "BOOLEAN"
+      }
+    ],
+    "rows": 14
+  },
+  "omop_stage.gcpt_drug_ndc": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverese_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 1400
+  },
+  "omop_stage.gcpt_meas_chartevents_main_mod": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverse_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 169
+  },
+  "omop_stage.gcpt_meas_lab_loinc_mod": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverse_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 1402
+  },
+  "omop_stage.gcpt_micro_antibiotic": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverese_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 29
+  },
+  "omop_stage.gcpt_micro_microtest": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverese_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 34
+  },
+  "omop_stage.gcpt_micro_organism": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverese_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 364
+  },
+  "omop_stage.gcpt_outputevents": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverese_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 68
+  },
+  "omop_stage.gcpt_proc_datetimeevents": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverese_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 129
+  },
+  "omop_stage.gcpt_proc_itemid": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverese_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "relationship_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason_cr",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 113
+  },
+  "omop_stage.mimic_local_concepts": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "system_suffix",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "mapping_file",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 3703
+  },
+  "omop_stage.omop_demographic_concepts": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "kind",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 10
+  },
+  "omop_stage.omop_encounter_kinds": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "identifier_kind",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "visit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 3
+  },
+  "omop_stage.omop_visit_concepts": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "class_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 8
+  },
+  "omop_stage.person_id_map": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "person_key",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "person_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 2
+  },
+  "omop_stage.provider_id_map": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "practitioner_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "provider_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 1
+  },
+  "omop_stage.source_code_map": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source_table",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "licence_restricted",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "domain_id",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 12
+  },
+  "omop_stage.visit_id_map": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "visit_encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "parent_encounter_key",
+        "type": "BIGINT"
+      },
+      {
+        "name": "depth",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_occurrence_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "visit_detail_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 4
+  },
+  "ops.census_check": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "instants",
+        "type": "INTEGER"
+      },
+      {
+        "name": "mismatches",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "shared_beds",
+        "type": "INTEGER"
+      },
+      {
+        "name": "messages",
+        "type": "INTEGER"
+      },
+      {
+        "name": "held",
+        "type": "INTEGER"
+      },
+      {
+        "name": "in_review",
+        "type": "INTEGER"
+      },
+      {
+        "name": "latency_p50_ms",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "latency_p95_ms",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "dq13_passed",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "dq14_passed",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "latency_passed",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "recorded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.deid_accounting": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "table_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "raw_rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "deid_rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "no_person_rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "shift_errors",
+        "type": "BIGINT"
+      },
+      {
+        "name": "matched",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "recorded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.dqd_run": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_file",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "checks",
+        "type": "INTEGER"
+      },
+      {
+        "name": "not_applicable",
+        "type": "INTEGER"
+      },
+      {
+        "name": "errors",
+        "type": "INTEGER"
+      },
+      {
+        "name": "passed",
+        "type": "INTEGER"
+      },
+      {
+        "name": "failed",
+        "type": "INTEGER"
+      },
+      {
+        "name": "required_failed",
+        "type": "INTEGER"
+      },
+      {
+        "name": "pass_rate",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "dq12_passed",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "by_category",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "recorded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.fhir_validation": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "resource_type",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "sample_rate",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "seed",
+        "type": "BIGINT"
+      },
+      {
+        "name": "exported_lines",
+        "type": "BIGINT"
+      },
+      {
+        "name": "sampled",
+        "type": "BIGINT"
+      },
+      {
+        "name": "passed",
+        "type": "BIGINT"
+      },
+      {
+        "name": "terminology_unchecked",
+        "type": "BIGINT"
+      },
+      {
+        "name": "pass_rate",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "validated_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "name": "profiles",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.fhir_validation_issue": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "resource_type",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "severity",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "issue_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "message_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "path",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "resources",
+        "type": "BIGINT"
+      },
+      {
+        "name": "issues",
+        "type": "BIGINT"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.mapping_rate": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cdm_table",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "gated",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "records",
+        "type": "BIGINT"
+      },
+      {
+        "name": "licence_restricted",
+        "type": "BIGINT"
+      },
+      {
+        "name": "mapped",
+        "type": "BIGINT"
+      },
+      {
+        "name": "rate",
+        "type": "DOUBLE"
+      }
+    ],
+    "rows": 7
+  },
+  "ops.match_score": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "noise_level",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "seed",
+        "type": "BIGINT"
+      },
+      {
+        "name": "true_pairs",
+        "type": "INTEGER"
+      },
+      {
+        "name": "predicted",
+        "type": "INTEGER"
+      },
+      {
+        "name": "correct",
+        "type": "INTEGER"
+      },
+      {
+        "name": "true_pairs_in_review",
+        "type": "INTEGER"
+      },
+      {
+        "name": "review_queue",
+        "type": "INTEGER"
+      },
+      {
+        "name": "precision",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "recall",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "dq07_passed",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "by_noise",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "scored_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.phi_scan": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "columns_scanned",
+        "type": "INTEGER"
+      },
+      {
+        "name": "values_scanned",
+        "type": "BIGINT"
+      },
+      {
+        "name": "findings",
+        "type": "BIGINT"
+      },
+      {
+        "name": "planted_values",
+        "type": "INTEGER"
+      },
+      {
+        "name": "planted_found",
+        "type": "INTEGER"
+      },
+      {
+        "name": "planted_in_dropped_notes",
+        "type": "INTEGER"
+      },
+      {
+        "name": "planted_missing_notes",
+        "type": "INTEGER"
+      },
+      {
+        "name": "planted_by_kind",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "dq08_passed",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "scanned_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.phi_scan_finding": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "table_schema",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "table_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "column_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "detector",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "values_found",
+        "type": "BIGINT"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.resource_accounting": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "resource_type",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "exported_lines",
+        "type": "BIGINT"
+      },
+      {
+        "name": "raw_rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "quarantined_rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "matched",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "recorded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "ops.row_access": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "role_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 1
+  },
+  "ops.unmapped_codes": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_table",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cdm_table",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_system",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "code_display",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "records",
+        "type": "BIGINT"
+      }
+    ],
+    "rows": 3
+  },
+  "ops.vocab_refresh": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "run_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "release",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "step",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "passed",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "details",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "recorded_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "rows": 0
+  },
+  "vocab.concept": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "concept_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "standard_concept",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 23
+  },
+  "vocab.concept_ancestor": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "ancestor_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "descendant_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "min_levels_of_separation",
+        "type": "INTEGER"
+      },
+      {
+        "name": "max_levels_of_separation",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 5
+  },
+  "vocab.concept_class": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_class_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_class_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "concept_class_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "vocab.concept_relationship": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_id_1",
+        "type": "INTEGER"
+      },
+      {
+        "name": "concept_id_2",
+        "type": "INTEGER"
+      },
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 8
+  },
+  "vocab.concept_synonym": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "concept_synonym_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "language_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "vocab.domain": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "domain_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "domain_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "domain_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "vocab.drug_strength": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "drug_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "ingredient_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "amount_value",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "amount_unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "numerator_value",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "numerator_unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "denominator_value",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "denominator_unit_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "box_size",
+        "type": "INTEGER"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "vocab.relationship": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "is_hierarchical",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "defines_ancestry",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "reverse_relationship_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "relationship_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 0
+  },
+  "vocab.source_to_concept_map": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "source_code",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "source_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "source_code_description",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "target_concept_id",
+        "type": "INTEGER"
+      },
+      {
+        "name": "target_vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "valid_start_date",
+        "type": "DATE"
+      },
+      {
+        "name": "valid_end_date",
+        "type": "DATE"
+      },
+      {
+        "name": "invalid_reason",
+        "type": "VARCHAR"
+      }
+    ],
+    "rows": 0
+  },
+  "vocab.vocabulary": {
+    "kind": "table",
+    "columns": [
+      {
+        "name": "vocabulary_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_reference",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_version",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "vocabulary_concept_id",
+        "type": "INTEGER"
+      }
+    ],
+    "rows": 7
+  }
+}

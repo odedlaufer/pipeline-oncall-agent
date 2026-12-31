@@ -1,0 +1,98 @@
+[
+  {
+    "task_id": "mpi_standardise",
+    "state": "success",
+    "try_number": 1,
+    "start_date": "2026-12-31T10:04:44.750842Z",
+    "end_date": "2026-12-31T10:04:44.861625Z",
+    "duration": 0.111
+  },
+  {
+    "task_id": "mpi_match",
+    "state": "success",
+    "try_number": 1,
+    "start_date": "2026-12-31T10:04:45.818822Z",
+    "end_date": "2026-12-31T10:04:45.937341Z",
+    "duration": 0.118
+  },
+  {
+    "task_id": "mpi_score",
+    "state": "success",
+    "try_number": 1,
+    "start_date": "2026-12-31T10:04:46.882914Z",
+    "end_date": "2026-12-31T10:04:46.990826Z",
+    "duration": 0.108
+  },
+  {
+    "task_id": "deid_build",
+    "state": "success",
+    "try_number": 1,
+    "start_date": "2026-12-31T10:04:47.954939Z",
+    "end_date": "2026-12-31T10:04:48.650750Z",
+    "duration": 0.696
+  },
+  {
+    "task_id": "deid_notes",
+    "state": "success",
+    "try_number": 1,
+    "start_date": "2026-12-31T10:04:48.891488Z",
+    "end_date": "2026-12-31T10:04:49.009192Z",
+    "duration": 0.118
+  },
+  {
+    "task_id": "phi_scan_deid",
+    "state": "success",
+    "try_number": 1,
+    "start_date": "2026-12-31T10:04:49.112636Z",
+    "end_date": "2026-12-31T10:04:49.231501Z",
+    "duration": 0.119
+  },
+  {
+    "task_id": "cdm_build",
+    "state": "failed",
+    "try_number": 1,
+    "start_date": "2026-12-31T10:04:49.786976Z",
+    "end_date": "2026-12-31T10:05:00.194550Z",
+    "duration": 10.408
+  },
+  {
+    "task_id": "phi_scan",
+    "state": "upstream_failed",
+    "try_number": 0,
+    "start_date": "2026-12-31T10:05:00.873943Z",
+    "end_date": "2026-12-31T10:05:00.873943Z",
+    "duration": 0.0
+  },
+  {
+    "task_id": "dq11_gate",
+    "state": "upstream_failed",
+    "try_number": 0,
+    "start_date": "2026-12-31T10:05:01.905831Z",
+    "end_date": "2026-12-31T10:05:01.905831Z",
+    "duration": 0.0
+  },
+  {
+    "task_id": "dqd",
+    "state": "upstream_failed",
+    "try_number": 0,
+    "start_date": "2026-12-31T10:05:02.928170Z",
+    "end_date": "2026-12-31T10:05:02.928170Z",
+    "duration": 0.0
+  },
+  {
+    "task_id": "dq12_gate",
+    "state": "upstream_failed",
+    "try_number": 0,
+    "start_date": "2026-12-31T10:05:03.952134Z",
+    "end_date": "2026-12-31T10:05:03.952134Z",
+    "duration": 0.0
+  },
+  {
+    "task_id": "achilles",
+    "state": "upstream_failed",
+    "try_number": 0,
+    "start_date": "2026-12-31T10:05:04.134078Z",
+    "end_date": "2026-12-31T10:05:04.134078Z",
+    "duration": 0.0
+  }
+]

@@ -77,7 +77,7 @@ class DbtQuality:
                 uid = result.get("unique_id", "")
                 if uid == asset_key:
                     kind, label = "dbt_build", "build"
-                elif graph.tests.get(uid, ("", ""))[0] == asset_key:
+                elif asset_key in graph.tests.get(uid, ([], ""))[0]:
                     kind, label = "dbt_test", graph.tests[uid][1]
                 else:
                     continue
@@ -129,13 +129,14 @@ class DbtQuality:
         for result in results:
             latest.setdefault(f"{result['kind']}:{result['check']}", result)
         failing = [r for r in latest.values() if r["status"] not in ("pass", "success", "passed")]
+        failed = {r["check"] for r in failing}  # what always passed would only fill the result
         return {
             "asset": name,
             "since": since.isoformat(timespec="seconds"),
             "checks_known": graph.nodes[key].get("checks", []),
             "failing_now": failing,
             "latest": list(latest.values()),
-            "history": results[:MAX_HISTORY],
+            "history": [r for r in results if r["check"] in failed][:MAX_HISTORY],
             "note": None if results else "no results in this window",
         }
 

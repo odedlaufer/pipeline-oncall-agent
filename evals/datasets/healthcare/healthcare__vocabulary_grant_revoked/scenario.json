@@ -1,0 +1,9 @@
+{
+  "incident_id": "healthcare__vocabulary_grant_revoked",
+  "lab": "healthcare",
+  "fault_id": "vocabulary_grant_revoked",
+  "project_commit": "4f5ace5e9ed832a02fd189c822c6bdd3bfdac7c8",
+  "run_state": "failed",
+  "started_at": "2026-12-31T10:05:13.301375+00:00",
+  "finished_at": "2026-12-31T10:06:34.361352+00:00"
+}
